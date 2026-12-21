@@ -78,6 +78,13 @@ nav a:hover{background:#ffffff1a}
 @media(max-width:520px){.fxr{grid-template-columns:76px minmax(0,1fr);}.fxr .ha{grid-column:2;justify-self:start}}
 .note{font-size:14px;color:var(--soft);margin-top:14px}
 
+.crest{width:28px;height:28px;object-fit:contain;vertical-align:middle;margin:0 6px}
+.fxr .t .crest:first-child{margin-left:0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th,.tbl td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.tbl th:nth-child(2),.tbl td:nth-child(2){text-align:left}
+.tbl tr.us td{background:var(--navy);color:#fff;font-weight:600}
+.tbl img{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:8px}
 /* news */
 .alt{background:var(--alt)}
 .news{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -182,7 +189,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
   <aside class="next" aria-labelledby="nxh">
    <span class="tag">Next match</span>
    <h2 id="nxh" style="font-size:34px;margin:10px 0 0">Boxing Day derby</h2>
-   <div class="vs">
+   <div class="vs" id="nxvs">
     <div><img class="badge" src="logo.svg" alt="">Warrenpoint Town</div>
     <b>v</b>
     <div><div class="badge" style="background:#e8eef5;color:#000D52">NC</div>Newry City</div>
@@ -206,7 +213,11 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
    <button role="tab" id="t-res" aria-selected="false">Recent</button>
   </div>
   <div class="fx" id="fx"></div>
-  <p class="note">Fixtures and scores taken from the club's own matchday graphics and league listings. On the live site the club adds these in the editor after each game.</p>
+  <p class="note" id="fxnote">Fixtures and scores from the club's matchday graphics and league listings.</p>
+  <div id="tblwrap" hidden>
+   <h3 style="margin-top:40px;font-size:36px" id="tblh">League table</h3>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Pos</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody id="tbl"></tbody></table></div>
+  </div>
  </div>
 </section>
 
@@ -327,7 +338,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 <footer class="band">
  <div class="wrap">
   <div><h3>Warrenpoint Town FC</h3><img src="logo.svg" alt="" width="88" height="88" style="margin-bottom:12px"><p>The Point. Founded 1987.<br>Milltown, 88 Upper Dromore Road, Warrenpoint BT34 3PN.</p></div>
-  <div><h3>Football</h3><ul><li><a href="#fixtures">Fixtures and results</a></li><li><a href="#teams">Teams</a><a href="#squad">Squad</a></li><li><a href="#news">News</a></li></ul></div>
+  <div><h3>Football</h3><ul><li><a href="#fixtures">Fixtures and results</a></li><li><a href="#teams">Teams</a></li><li><a href="#squad">Squad</a></li><li><a href="#news">News</a></li></ul></div>
   <div><h3>Club</h3><ul><li><a href="#club">History and honours</a></li><li><a href="#milltown">Milltown</a></li><li><a href="#join">Sponsorship</a></li><li><a href="#info">Officials and policies</a></li></ul></div>
   <div><h3>Follow</h3><ul><li><a href="https://www.facebook.com/">Facebook</a></li><li><a href="https://x.com/">X</a></li><li><a href="https://www.instagram.com/">Instagram</a></li></ul></div>
  </div>
@@ -336,7 +347,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 
 <script>
 {
-const fixtures=[
+let fixtures=[
  {d:'',opp:'Rathfriland',ha:'A',comp:'2026/27 season',ven:'Away',sc:'0–2 win'},
  {d:'',opp:'Annagh United',ha:'H',comp:'2026/27 season',ven:'Milltown',sc:'1–1'},
  {d:'2026-10-10',opp:'Strabane Athletic',ha:'H',comp:'BOYLE Sports Championship',ven:'Milltown',sc:'1–0 win'},
@@ -371,21 +382,23 @@ function show(which){
  let rows=fixtures.filter(f=>which==='up'?day(f.d)>=today:day(f.d)<today);
  if(which!=='up')rows=rows.reverse();
  fx.innerHTML=rows.length?rows.map(f=>{const dt=day(f.d);const [a,b]=f.ha==='H'?['Warrenpoint Town',f.opp]:[f.opp,'Warrenpoint Town'];
-  return `<div class="fxr"><div class="d">${f.d?esc(dt.getDate())+' '+esc(dt.toLocaleDateString('en-GB',{month:'short'})):'Earlier'}<small>${f.d?esc(dt.toLocaleDateString('en-GB',{weekday:'long'})):'this season'}</small></div><div class="t">${esc(a)} v ${esc(b)}<small>${esc(f.comp)} · ${esc(f.ven)}${which==='up'?' · '+esc(f.ko||'KO TBC'):''}</small></div><span class="ha ${f.ha==='H'?'h':''}">${which==='up'?(f.ha==='H'?'Home':'Away'):(f.sc?esc(f.sc):'Score to add')}</span></div>`}).join(''):'<p>No matches to show.</p>';
+  const ca=f.hl?`<img class="crest" src="${esc(f.ha==='H'?f.ul:f.ol)}" alt="">`:'',cb=f.hl?`<img class="crest" src="${esc(f.ha==='H'?f.ol:f.ul)}" alt="">`:'';
+  return `<div class="fxr"><div class="d">${f.d?esc(dt.getDate())+' '+esc(dt.toLocaleDateString('en-GB',{month:'short'})):'Earlier'}<small>${f.d?esc(dt.toLocaleDateString('en-GB',{weekday:'long'})):'this season'}</small></div><div class="t">${ca}${esc(a)} v ${cb}${esc(b)}<small>${esc(f.comp)} · ${esc(f.ven)}${which==='up'?' · '+esc(f.ko||'KO TBC'):''}</small></div><span class="ha ${f.ha==='H'?'h':''}">${which==='up'?(f.ha==='H'?'Home':'Away'):(f.sc?esc(f.sc):'Score to add')}</span></div>`}).join(''):'<p>No matches to show.</p>';
 }
-document.getElementById('t-up').addEventListener('click',()=>show('up'));
-document.getElementById('t-res').addEventListener('click',()=>show('res'));
+let cur='up';
+document.getElementById('t-up').addEventListener('click',()=>show(cur='up'));
+document.getElementById('t-res').addEventListener('click',()=>show(cur='res'));
 show('up');
 
 document.getElementById('newslist').innerHTML=news.map(n=>`<article><img class="pic" src="${esc(n.img)}" alt="" loading="lazy"><div class="body"><span class="k">${esc(n.k)}</span><h3>${esc(n.t)}</h3><p>${esc(n.s)}</p></div></article>`).join('');
 
 document.getElementById('hon').innerHTML=honours.map(h=>`<li><span class="n">${h.n}</span><span><strong>${esc(h.t)}</strong><small>${esc(h.y)}</small></span></li>`).join('');
 
-const next=fixtures.find(f=>f.d&&day(f.d)>=today);
+let next=fixtures.find(f=>f.d&&day(f.d)>=today);
 const cnt=document.getElementById('count');
 function tick(){
  if(!next){cnt.style.display='none';return}
- const [h,m]='15:00'.split(':').map(Number);const t=day(next.d);t.setHours(h,m);
+ const [h,m]=(next.t||'15:00').split(':').map(Number);const t=day(next.d);t.setHours(h,m);
  let s=Math.max(0,(t-new Date())/1000);
  const parts=[[Math.floor(s/86400),'days'],[Math.floor(s%86400/3600),'hours'],[Math.floor(s%3600/60),'mins'],[Math.floor(s%60),'secs']];
  cnt.innerHTML=parts.map(([v,l])=>`<div>${v}<small>${l}</small></div>`).join('');
@@ -409,6 +422,32 @@ const officials=['Chairperson','Club secretary','First team manager','Media offi
 document.getElementById('off').innerHTML=officials.map(o=>`<li><strong>${esc(o)}</strong><small>Name and contact to be added</small></li>`).join('');
 const policies=['Anti-discrimination policy','Equal opportunities policy','Safeguarding policy','Volunteer policy','Codes of conduct','Privacy notice'];
 document.getElementById('pol').innerHTML=policies.map(p=>`<li>${esc(p)}<small>PDF to upload</small></li>`).join('');
+
+// Live data from /api/football (Cloudflare function over API-Football). Static list above stays if it fails.
+fetch('/api/football').then(r=>r.ok?r.json():Promise.reject(r.status)).then(data=>{
+ if(!data.fixtures||!data.fixtures.length)return;
+ fixtures=data.fixtures.map(x=>{const home=x.home.id===data.team;const o=home?x.away:x.home,u=home?x.home:x.away;
+  const fin=['FT','AET','PEN'].includes(x.status);const gu=home?x.gh:x.ga,go=home?x.ga:x.gh;
+  return {d:x.date,t:x.time,opp:o.name,ha:home?'H':'A',comp:x.league,ven:x.venue||(home?'Milltown':'Away'),hl:1,ul:u.logo,ol:o.logo,
+   ko:x.time,sc:fin?`${gu}–${go} ${gu>go?'win':gu<go?'loss':'draw'}`:(x.status==='PST'?'Postponed':(['1H','2H','HT','ET','LIVE'].includes(x.status)?`Live ${gu}–${go}`:''))}});
+ fixtures.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+ show(cur);
+ document.getElementById('fxnote').textContent='Fixtures, results and crests update automatically through the day.';
+ next=fixtures.find(f=>f.d&&day(f.d)>=today&&!f.sc);
+ if(next){
+  const us=`<div><img class="badge" src="logo.svg" alt="">Warrenpoint Town</div>`,them=`<div><img class="badge" src="${esc(next.ol)}" alt="" style="object-fit:contain;background:#fff">${esc(next.opp)}</div>`;
+  document.getElementById('nxvs').innerHTML=next.ha==='H'?us+'<b>v</b>'+them:them+'<b>v</b>'+us;
+  const dt=day(next.d);
+  document.getElementById('nxh').textContent=next.comp;
+  document.getElementById('nxmeta').textContent=`${fmt(dt)} · ${next.ven} · ${next.t} kick-off`;
+  tick();
+ }
+ if(data.table&&data.table.length){
+  document.getElementById('tblh').textContent=data.tableName||'League table';
+  document.getElementById('tbl').innerHTML=data.table.map(r=>`<tr class="${r.id===data.team?'us':''}"><td>${esc(r.rank)}</td><td><img src="${esc(r.logo)}" alt="">${esc(r.name)}</td><td>${esc(r.p)}</td><td>${esc(r.w)}</td><td>${esc(r.d)}</td><td>${esc(r.l)}</td><td>${esc(r.gd)}</td><td><strong>${esc(r.pts)}</strong></td></tr>`).join('');
+  document.getElementById('tblwrap').hidden=false;
+ }
+}).catch(()=>{});
 document.getElementById('yr').textContent=new Date().getFullYear();
 }
 </script>
