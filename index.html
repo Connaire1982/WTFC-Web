@@ -253,7 +253,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
   <h2>Follow the 'Point</h2>
   <p class="lede">Matchday updates, team news and goals, as they happen.</p>
   <div class="soc">
-   <article class="sc fb"><h3>Facebook</h3><div class="feed" id="fbfeed"><p>Latest posts, photos and matchday graphics.</p></div><a class="btn p" href="https://www.facebook.com/share/1djKR5mxG3/" rel="noopener" target="_blank">Follow on Facebook</a></article>
+   <article class="sc fb"><h3>Facebook</h3><div class="feed" id="fbfeed"><p>Latest posts, photos and matchday graphics.</p></div><a class="btn p" href="https://www.facebook.com/warrenpoint.town" rel="noopener" target="_blank">Follow on Facebook</a></article>
    <article class="sc ig"><h3>Instagram</h3><div class="feed" id="igfeed"><p class="handle">@warrenpointtownofficial</p><p>Photos and reels from Milltown and on the road.</p></div><a class="btn p" href="https://www.instagram.com/warrenpointtownofficial/" rel="noopener" target="_blank">Follow on Instagram</a></article>
    <article class="sc x"><h3>X</h3><div class="feed" id="xfeed"><p class="handle">@thepointfc</p><p>Live match updates and results.</p></div><a class="btn p" href="https://x.com/thepointfc" rel="noopener" target="_blank">Follow on X</a></article>
   </div>
@@ -372,7 +372,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
   <div><h3>Warrenpoint Town FC</h3><img src="logo.svg" alt="" width="88" height="88" style="margin-bottom:12px"><p>The Point. Founded 1987.<br>Milltown, 88 Upper Dromore Road, Warrenpoint BT34 3PN.</p></div>
   <div><h3>Football</h3><ul><li><a href="#fixtures">Fixtures and results</a></li><li><a href="#teams">Teams</a></li><li><a href="#squad">Squad</a></li><li><a href="#news">News</a></li></ul></div>
   <div><h3>Club</h3><ul><li><a href="#club">History and honours</a></li><li><a href="#milltown">Milltown</a></li><li><a href="#join">Sponsorship</a></li><li><a href="#info">Officials and policies</a></li></ul></div>
-  <div><h3>Follow</h3><ul><li><a href="https://www.facebook.com/share/1djKR5mxG3/" rel="noopener">Facebook</a></li><li><a href="https://x.com/thepointfc" rel="noopener">X @thepointfc</a></li><li><a href="https://www.instagram.com/warrenpointtownofficial/" rel="noopener">Instagram @warrenpointtownofficial</a></li></ul></div>
+  <div><h3>Follow</h3><ul><li><a href="https://www.facebook.com/warrenpoint.town" rel="noopener">Facebook</a></li><li><a href="https://x.com/thepointfc" rel="noopener">X @thepointfc</a></li><li><a href="https://www.instagram.com/warrenpointtownofficial/" rel="noopener">Instagram @warrenpointtownofficial</a></li></ul></div>
  </div>
  <div class="wrap legal">© <span id="yr"></span> Warrenpoint Town Football Club. Member of the Northern Ireland Football League.</div>
 </footer>
@@ -440,7 +440,7 @@ fetch('/content/news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.rej
 
 
 // Social feeds. FB_PAGE: the club's facebook.com page address (feed embed). X embeds a timeline.
-const FB_PAGE='';
+const FB_PAGE='https://www.facebook.com/warrenpoint.town';
 if(FB_PAGE){const w=Math.min(500,document.getElementById('fbfeed').clientWidth||340);document.getElementById('fbfeed').innerHTML=`<iframe title="Warrenpoint Town FC on Facebook" src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(FB_PAGE)}&tabs=timeline&width=${w}&height=520&small_header=true&adapt_container_width=true&hide_cta=true" height="520" loading="lazy" allow="encrypted-media"></iframe>`;}
 document.getElementById('hon').innerHTML=honours.map(h=>`<li><span class="n">${h.n}</span><span><strong>${esc(h.t)}</strong><small>${esc(h.y)}</small></span></li>`).join('');
 
