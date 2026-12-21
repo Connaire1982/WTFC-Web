@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warrenpoint Town FC</title>
+<meta name="claude:search" content="A modern club website for a semi-professional football club, with its round crest and a photo of its floodlit ground under mountains beside a lough as its hero picture. Visitors see the next match, fixtures, club news, teams, the ground and its redevelopment, and a contact form. Deep navy, sky blue and gold sports-club design, like a professional football club homepage.">
+<meta name="description" content="Official website of Warrenpoint Town FC, The Point. Fixtures, results, news, teams and tickets from Milltown, Warrenpoint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&family=Rock+Salt&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --navy:#000D52;--deep:#000a3f;--sky:#3DC2FF;--sky2:#bfe9ff;--coral:#FFDB7D;--green:#00FF87;--grey:#C4C4C4;
+ --bg:light-dark(#ffffff,#000a3f);--alt:light-dark(#eef3fb,#000D52);--ink:light-dark(#000D52,#eef3ff);--soft:light-dark(#47507a,#a9b4dc);--line:light-dark(#d6deef,#1b2a78);--card:light-dark(#ffffff,#071a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Proxima Nova",Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;letter-spacing:.01em;margin:0 0 .4em}
+h1{font-size:clamp(52px,8.5vw,104px)}h2{font-size:clamp(40px,5.5vw,64px)}h3{font-size:28px}
+.script{font-family:"Rock Salt",cursive;color:var(--green);font-size:clamp(18px,2.2vw,24px);display:block;margin-bottom:10px;line-height:1.4}
+a{color:inherit}img,svg{max-width:100%}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font:600 17px Figtree,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer}
+.btn.p{background:var(--sky);color:var(--deep)}.btn.g{border-color:currentColor;color:inherit;background:none}
+.btn.p:hover{background:var(--green)}.btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;padding-inline:max(5vw,16px)}
+header .wrap{display:flex;align-items:center;gap:20px;min-height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 26px "Bebas Neue",sans-serif;white-space:nowrap}
+.brand img{width:52px;height:52px;flex:none}
+.crest{width:clamp(96px,12vw,140px);height:auto;margin-bottom:18px}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+nav a:hover{background:#ffffff1a}
+#menu{display:none;margin-left:auto;background:none;border:0;color:#fff;width:48px;height:48px;font-size:28px;cursor:pointer}
+@media(max-width:1080px){#menu{display:block}nav{display:none;position:absolute;inset:68px 0 auto 0;flex-direction:column;background:var(--deep);padding:8px max(5vw,16px) 20px}nav.open{display:flex}nav a{padding:14px 8px;border-bottom:1px solid #ffffff1f}}
+
+/* hero */
+.hero{position:relative;color:#fff;overflow:hidden;padding-bottom:0;background:linear-gradient(90deg,#000D52f2 0%,#000D52b8 45%,#000D5240 100%),linear-gradient(0deg,#000D52 0%,#000D5200 40%),url(img/milltown.jpg) center 70%/cover,var(--navy)}
+@media(max-width:820px){.hero{background:linear-gradient(0deg,#000D52 35%,#000D5299 70%,#000D5240),url(img/milltown.jpg) center top/cover,var(--navy)}}
+.hero svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:end;min-height:min(78vh,680px);padding-bottom:clamp(28px,5vw,56px)}
+.hero p.lede{font-size:clamp(18px,2vw,21px);max-width:34em;color:#d7ecfa}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.next{background:#ffffffee;color:var(--navy);border-radius:18px;padding:22px;box-shadow:0 20px 50px #0007}
+.next .tag{display:inline-block;background:var(--navy);color:var(--green);font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:18px 0;text-align:center;font:400 28px/1.1 "Bebas Neue",sans-serif}
+.vs b{font-size:18px;color:var(--soft);font-weight:600}
+.badge{width:64px;height:64px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font:400 26px "Bebas Neue",sans-serif}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-bottom:14px}
+.count div{background:var(--navy);color:#fff;border-radius:10px;padding:8px 0;font:400 32px/1 "Bebas Neue",sans-serif}
+.count small{display:block;font:500 13px Figtree,sans-serif;color:var(--sky2);margin-top:4px}
+.meta{color:var(--soft);font-size:16px;margin:0 0 14px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr;padding-top:180px}}
+
+/* strip */
+.strip{background:linear-gradient(225deg,var(--green),var(--coral) 55%,var(--grey));color:var(--navy);padding:18px max(5vw,16px)}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-between;font-weight:600}
+.strip b{font:400 34px/1 "Bebas Neue",sans-serif;display:block}
+
+/* fixtures */
+.fx{display:grid;gap:12px}
+.fxr{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.fxr .d{font:400 26px/1 "Bebas Neue",sans-serif}.fxr .d small{display:block;font:500 14px Figtree,sans-serif;color:var(--soft);margin-top:4px}
+.fxr .t{font:400 26px/1.15 "Bebas Neue",sans-serif}.fxr .t small{display:block;font:400 15px Figtree,sans-serif;color:var(--soft)}
+.ha{font-weight:600;font-size:14px;border-radius:999px;padding:4px 12px;background:var(--alt);white-space:nowrap}
+.ha.h{background:var(--navy);color:#fff}
+.tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:none;color:inherit;font:600 16px Figtree,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+:root[data-theme=dark] .tabs button[aria-selected=true]{background:var(--sky);border-color:var(--sky);color:var(--deep)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tabs button[aria-selected=true]{background:var(--sky);border-color:var(--sky);color:var(--deep)}}
+@media(max-width:520px){.fxr{grid-template-columns:76px minmax(0,1fr);}.fxr .ha{grid-column:2;justify-self:start}}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+
+/* news */
+.alt{background:var(--alt)}
+.news{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.news article{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
+.news article:first-child{grid-column:span 2;grid-row:span 2}
+.news .pic{aspect-ratio:16/9;display:block;width:100%;object-fit:cover;object-position:center 20%}
+.news article:first-child .pic{aspect-ratio:16/10}
+.news .body{padding:18px 20px 22px}
+.news .k{font-size:14px;font-weight:600;color:var(--soft)}
+.news article:first-child h3{font-size:32px;font-weight:800}
+@media(max-width:860px){.news{grid-template-columns:minmax(0,1fr)}.news article:first-child{grid-column:auto;grid-row:auto}}
+
+/* teams */
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.team{border-radius:18px;padding:22px;background:var(--navy);color:#fff;min-height:170px;display:flex;flex-direction:column;justify-content:space-between}
+.team:nth-child(2){background:var(--sky);color:var(--deep)}
+.team:nth-child(3){background:var(--coral);color:var(--navy)}
+.team:nth-child(4){background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.team p{margin:0}
+
+.squad{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.squad div{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;display:flex;align-items:baseline;gap:12px}
+.squad b{font:400 40px/1 "Bebas Neue",sans-serif;color:var(--sky);min-width:1.6em}
+.squad span{font:400 26px/1 "Bebas Neue",sans-serif;overflow-wrap:normal}
+.info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:20px}
+.off,.pol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.off li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-bottom:1px solid var(--line);padding:10px 0}
+.off small,.pol small{color:var(--soft);font-size:14px}
+.pol li{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--alt);border-radius:12px;padding:12px 16px;font-weight:600}
+@media(max-width:820px){.info{grid-template-columns:1fr}}
+.team.photo{background:linear-gradient(0deg,#000D52 20%,#000D5200 75%),url(img/potg.jpg) center 15%/cover;min-height:260px}
+/* club */
+.club{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.facts div{border-top:3px solid var(--sky);padding-top:8px}
+.facts b{display:block;font:400 40px/1 "Bebas Neue",sans-serif}
+.honours{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.honours li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.honours .n{font:400 40px/1 "Bebas Neue",sans-serif;color:var(--sky);text-align:center}
+.honours small{display:block;color:var(--soft)}
+@media(max-width:820px){.club{grid-template-columns:1fr}}
+
+/* milltown */
+.mill{background:var(--navy);color:#fff}
+.mill .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.plan{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.plan li{background:#ffffff12;border-radius:12px;padding:14px 16px}
+.plan b{display:block;color:var(--sky);font-weight:600}
+@media(max-width:820px){.mill .wrap{grid-template-columns:1fr}.plan{grid-template-columns:1fr}}
+
+/* join / contact */
+.join{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.join div{border-radius:18px;padding:24px;border:2px solid var(--line)}
+@media(max-width:820px){.join{grid-template-columns:1fr}}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px}
+form{display:grid;gap:14px}
+label{font-weight:600;display:grid;gap:6px}
+input,textarea,select{font:16px Figtree,sans-serif;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+textarea{min-height:130px;resize:vertical}
+#sent{display:none;background:var(--alt);border-radius:12px;padding:14px 16px}
+@media(max-width:820px){.contact{grid-template-columns:1fr}}
+
+/* sponsors + footer */
+.spons{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.spons .glh{grid-column:span 2;border:0;background:var(--navy);color:#fff;font:400 30px/1.1 "Bebas Neue",sans-serif}.spons .glh small{display:block;font:600 14px Figtree,sans-serif;color:var(--green)}
+.spons div{height:90px;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;color:var(--soft);font-weight:600;text-align:center;padding:8px}
+footer{background:var(--deep);color:#cfe3f3}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:28px}
+footer h3{color:#fff;font-size:20px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+.legal{border-top:1px solid #ffffff22;margin-top:32px;padding-top:18px;font-size:14px}
+@media(max-width:820px){footer .wrap{grid-template-columns:1fr 1fr}}
+.preview{background:var(--coral);color:var(--navy);text-align:center;font-size:14px;padding:6px 16px}
+</style>
+</head>
+<body>
+<div class="preview">Welcome to the new Warrenpoint Town FC website. More news, results and club information coming soon.</div>
+<header>
+ <div class="wrap">
+  <a class="brand" href="#top" aria-label="Warrenpoint Town FC home">
+   <img src="logo.svg" alt="">
+   Warrenpoint Town
+  </a>
+  <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="nav">☰</button>
+  <nav id="nav">
+   <a href="#fixtures">Fixtures</a><a href="#news">News</a><a href="#teams">Teams</a><a href="#squad">Squad</a><a href="#club">Club</a><a href="#milltown">Milltown</a><a href="#join">Get involved</a><a href="#info">Club info</a><a href="#contact">Contact</a>
+  </nav>
+ </div>
+</header>
+
+<section class="band hero" id="top">
+ 
+ <div class="wrap">
+  <div>
+   <img class="crest" src="logo.svg" alt="Warrenpoint Town FC crest">
+   <h1>The Point.<br>Milltown, Warrenpoint.</h1>
+   <span class="script">Back the 'Point, bring the noise!</span>
+   <p class="lede">Senior football under the Mournes since 1987. Fixtures, news, teams and everything happening at Warrenpoint Town FC.</p>
+   <div class="cta"><a class="btn p" href="#fixtures">See fixtures</a><a class="btn g" href="#join">Get involved</a></div>
+  </div>
+  <aside class="next" aria-labelledby="nxh">
+   <span class="tag">Next match</span>
+   <h2 id="nxh" style="font-size:34px;margin:10px 0 0">Boxing Day derby</h2>
+   <div class="vs">
+    <div><img class="badge" src="logo.svg" alt="">Warrenpoint Town</div>
+    <b>v</b>
+    <div><div class="badge" style="background:#e8eef5;color:#000D52">NC</div>Newry City</div>
+   </div>
+   <div class="count" id="count" aria-live="off"></div>
+   <p class="meta" id="nxmeta">Sat 26 December · Milltown · 3pm kick-off to be confirmed</p>
+   <a class="btn p" style="width:100%" href="#contact">Ticket and travel info</a>
+  </aside>
+ </div>
+</section>
+
+<div class="strip"><div class="wrap">
+ <div><b>1987</b>Founded</div><div><b>Milltown</b>Home ground</div><div><b>1,450</b>Capacity</div><div><b>BOYLE Sports Championship</b>2026/27 season</div>
+</div></div>
+
+<section class="band" id="fixtures">
+ <div class="wrap">
+  <h2>Fixtures and results</h2>
+  <div class="tabs" role="tablist" aria-label="Fixtures or results">
+   <button role="tab" id="t-up" aria-selected="true">Upcoming</button>
+   <button role="tab" id="t-res" aria-selected="false">Recent</button>
+  </div>
+  <div class="fx" id="fx"></div>
+  <p class="note">Fixtures and scores taken from the club's own matchday graphics and league listings. On the live site the club adds these in the editor after each game.</p>
+ </div>
+</section>
+
+<section class="band alt" id="news">
+ <div class="wrap">
+  <h2>Club news</h2>
+  <div class="news" id="newslist"></div>
+ </div>
+</section>
+
+<section class="band" id="teams">
+ <div class="wrap">
+  <h2>Our teams</h2>
+  <div class="teams">
+   <div class="team photo"><h3>First team</h3><p>NIFL Championship. Home games at Milltown.</p></div>
+   <div class="team"><h3>Ladies</h3><p>A growing ladies' section, central to the club's plans for Milltown.</p></div>
+   <div class="team"><h3>Youth</h3><p>Boys' and girls' teams from Warrenpoint and the surrounding area. Youth results are published for under-15s and older only.</p></div>
+   <div class="team"><h3>Want to play?</h3><p>Every age, every level. <a href="#contact">Tell us about yourself</a> and the right coach will be in touch.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="squad">
+ <div class="wrap">
+  <h2>First-team squad</h2>
+  <div class="squad" id="sq"></div>
+  <p class="note">Squad numbers from this season's matchday line-ups. Player profiles and photos can be added for each player in the editor.</p>
+ </div>
+</section>
+
+<section class="band alt" id="club">
+ <div class="wrap club">
+  <div>
+   <h2>Warrenpoint Town FC</h2>
+   <p>Founded in 1987, The Point climbed from the Mid-Ulster League to the top flight of Northern Irish football, reaching the Premiership in 2013 through a play-off win over Donegal Celtic and returning in 2017 after relegation the season before.</p>
+   <p>Today the club plays in the NIFL Championship from its home at Milltown on the Upper Dromore Road, with first team, ladies and youth football all under one roof.</p>
+   <div class="facts">
+    <div><b>2013</b>First promotion to the Premiership</div>
+    <div><b>2017</b>Back in the Premiership</div>
+    <div><b>1,450</b>Capacity at Milltown</div>
+    <div><b>150</b>Seats in the stand</div>
+   </div>
+  </div>
+  <div>
+   <h3 style="font-size:30px;font-weight:800">Honours</h3>
+   <ul class="honours" id="hon"></ul>
+  </div>
+ </div>
+</section>
+
+<section class="band mill" id="milltown">
+ <div class="wrap">
+  <div>
+   <span class="script">Home of The Point</span>
+   <h2>A new Milltown</h2>
+   <p>The club has applied for planning permission to redevelop Milltown, because the current facilities can't serve our many teams and the grass pitch is often waterlogged through the winter.</p>
+   <p style="color:var(--sky2)">Plans as reported by the Mourne Observer, December 2025.</p>
+  </div>
+  <ul class="plan">
+   <li><b>3G pitch</b>Main pitch converted to all-weather, with new LED floodlights</li>
+   <li><b>Clubhouse</b>Extended, with a new entrance, function room and offices</li>
+   <li><b>Changing rooms</b>Separate girls' and boys' rooms and better facilities for officials</li>
+   <li><b>Fan zone</b>New turnstile, covered standing, shop and hot food bar</li>
+   <li><b>Gym</b>A new gym for players across the club</li>
+   <li><b>Community</b>A playground and community area for families</li>
+  </ul>
+ </div>
+</section>
+
+<section class="band" id="info">
+ <div class="wrap">
+  <h2>Club information</h2>
+  <p style="max-width:44em">How to reach the people who run the club, and the policies we work to. These cover the officer roles and policies in the Irish FA Championship licence manual for 2026/27.</p>
+  <div class="info">
+   <div><h3>Club officials</h3><ul class="off" id="off"></ul></div>
+   <div><h3>Policies</h3><ul class="pol" id="pol"></ul>
+    <h3 style="margin-top:28px">Accessibility at Milltown</h3>
+    <p>Details of the accessible entrance, wheelchair viewing spaces and accessible toilets will be added here, along with who to contact before your visit.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="join">
+ <div class="wrap">
+  <h2>Get involved</h2>
+  <div class="join">
+   <div><h3>Volunteer</h3><p>Matchday stewards, the bar, the shop, coaching and media. Every bit of help keeps the club going.</p><a class="btn g" href="#contact">Volunteer with us</a></div>
+   <div><h3>Sponsor the club</h3><p>Pitchside boards, kit, match and player sponsorship, seen by supporters home and away.</p><a class="btn g" href="#contact">Sponsorship enquiry</a></div>
+   <div><h3>Hire the clubhouse</h3><p>Rooms for parties, meetings and events, with more space to come in the redeveloped clubhouse.</p><a class="btn g" href="#contact">Ask about bookings</a></div>
+  </div>
+  <h3 style="margin-top:44px">Our sponsors</h3>
+  <div class="spons"><div class="glh"><span>Guiding Light Holdings<small>Front-of-shirt partner</small></span></div><div>McQuillan Process Services</div><div>Iconic</div><div>Klubfunder</div><div>Car+Color</div><div>uhlsport, kit supplier</div><div>MR Mechanical Services</div><div>Church Lane Coffee</div></div>
+ </div>
+</section>
+
+<section class="band alt" id="contact">
+ <div class="wrap contact">
+  <div>
+   <h2>Contact and directions</h2>
+   <p><strong>Milltown</strong><br>88 Upper Dromore Road<br>Warrenpoint BT34 3PN</p>
+   <p>Pay at the turnstile on matchdays. Parking is limited, so please arrive early for big games like the Boxing Day derby.</p>
+   <p><a class="btn g" href="https://www.google.com/maps/search/?api=1&query=88+Upper+Dromore+Road+Warrenpoint+BT34+3PN">Open in Google Maps</a></p>
+  </div>
+  <form id="cf" novalidate>
+   <label for="c-name">Your name<input id="c-name" name="name" autocomplete="name" required></label>
+   <label for="c-email">Email<input id="c-email" name="email" type="email" autocomplete="email" required></label>
+   <label for="c-topic">What's it about?
+    <select id="c-topic" name="topic"><option>Tickets and matchdays</option><option>Playing for the club</option><option>Volunteering</option><option>Sponsorship</option><option>Clubhouse hire</option><option>Something else</option></select>
+   </label>
+   <label for="c-msg">Message<textarea id="c-msg" name="message" required></textarea></label>
+   <button class="btn p" type="submit">Send message</button>
+   <p id="sent" role="status"></p>
+  </form>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <div><h3>Warrenpoint Town FC</h3><img src="logo.svg" alt="" width="88" height="88" style="margin-bottom:12px"><p>The Point. Founded 1987.<br>Milltown, 88 Upper Dromore Road, Warrenpoint BT34 3PN.</p></div>
+  <div><h3>Football</h3><ul><li><a href="#fixtures">Fixtures and results</a></li><li><a href="#teams">Teams</a><a href="#squad">Squad</a></li><li><a href="#news">News</a></li></ul></div>
+  <div><h3>Club</h3><ul><li><a href="#club">History and honours</a></li><li><a href="#milltown">Milltown</a></li><li><a href="#join">Sponsorship</a></li><li><a href="#info">Officials and policies</a></li></ul></div>
+  <div><h3>Follow</h3><ul><li><a href="https://www.facebook.com/">Facebook</a></li><li><a href="https://x.com/">X</a></li><li><a href="https://www.instagram.com/">Instagram</a></li></ul></div>
+ </div>
+ <div class="wrap legal">© <span id="yr"></span> Warrenpoint Town Football Club. Member of the Northern Ireland Football League.</div>
+</footer>
+
+<script>
+{
+const fixtures=[
+ {d:'',opp:'Rathfriland',ha:'A',comp:'2026/27 season',ven:'Away',sc:'0–2 win'},
+ {d:'',opp:'Annagh United',ha:'H',comp:'2026/27 season',ven:'Milltown',sc:'1–1'},
+ {d:'2026-10-10',opp:'Strabane Athletic',ha:'H',comp:'BOYLE Sports Championship',ven:'Milltown',sc:'1–0 win'},
+ {d:'2026-10-13',opp:'Loughgall',ha:'A',comp:'Mid-Ulster Cup',ven:'Lakeview Park'},
+ {d:'2026-10-17',opp:'Ballinamallard United',ha:'A',comp:'BOYLE Sports Championship',ven:'Ferney Park'},
+ {d:'2026-10-21',opp:'Crusaders',ha:'H',comp:'BetMcLean Cup',ven:'Milltown'},
+ {d:'2026-10-24',opp:'Glenavon',ha:'H',comp:'Home fixture',ven:'Milltown'},
+ {d:'2026-12-05',opp:'Ards',ha:'A',comp:'BOYLE Sports Championship',ven:'Away'},
+ {d:'2026-12-11',opp:'Ballinamallard United',ha:'H',comp:'BOYLE Sports Championship',ven:'Milltown'},
+ {d:'2026-12-19',opp:'Armagh City',ha:'A',comp:'BOYLE Sports Championship',ven:'Away'},
+ {d:'2026-12-26',opp:'Newry City',ha:'H',comp:'BOYLE Sports Championship',ven:'Milltown',ko:'3pm (TBC)'}
+];
+const news=[
+ {k:'Matchday',t:'Back the \'Point for the Boxing Day derby',s:'Newry City come to Milltown on Saturday 26 December. Get there early, bring the family and bring the noise.',img:'img/captain.jpg'},
+ {k:'Result',t:'1–0 win over Strabane Athletic',s:'Three points at Milltown in the BOYLE Sports Championship on 10 October. Thanks to Church Lane Coffee, our match sponsor.',img:'img/player-run.jpg'},
+ {k:'Milltown',t:'Plans lodged for a new Milltown',s:'A 3G pitch, LED floodlights and a bigger clubhouse are in the redevelopment plans.',img:'img/milltown.jpg'}
+];
+const honours=[
+ {n:1,t:'NIFL Championship',y:'Champions'},
+ {n:3,t:'Mid-Ulster Football League',y:'2000–01, 2007–08, 2009–10'},
+ {n:2,t:'Mid-Ulster Cup',y:'2016–17, 2021–22'},
+ {n:1,t:'IFA Championship 2',y:'Champions'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=s=>{if(!s)return new Date(2026,6,1);const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=dt=>dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const today=new Date();today.setHours(0,0,0,0);
+const fx=document.getElementById('fx');
+function show(which){
+ document.getElementById('t-up').setAttribute('aria-selected',which==='up');
+ document.getElementById('t-res').setAttribute('aria-selected',which!=='up');
+ let rows=fixtures.filter(f=>which==='up'?day(f.d)>=today:day(f.d)<today);
+ if(which!=='up')rows=rows.reverse();
+ fx.innerHTML=rows.length?rows.map(f=>{const dt=day(f.d);const [a,b]=f.ha==='H'?['Warrenpoint Town',f.opp]:[f.opp,'Warrenpoint Town'];
+  return `<div class="fxr"><div class="d">${f.d?esc(dt.getDate())+' '+esc(dt.toLocaleDateString('en-GB',{month:'short'})):'Earlier'}<small>${f.d?esc(dt.toLocaleDateString('en-GB',{weekday:'long'})):'this season'}</small></div><div class="t">${esc(a)} v ${esc(b)}<small>${esc(f.comp)} · ${esc(f.ven)}${which==='up'?' · '+esc(f.ko||'KO TBC'):''}</small></div><span class="ha ${f.ha==='H'?'h':''}">${which==='up'?(f.ha==='H'?'Home':'Away'):(f.sc?esc(f.sc):'Score to add')}</span></div>`}).join(''):'<p>No matches to show.</p>';
+}
+document.getElementById('t-up').addEventListener('click',()=>show('up'));
+document.getElementById('t-res').addEventListener('click',()=>show('res'));
+show('up');
+
+document.getElementById('newslist').innerHTML=news.map(n=>`<article><img class="pic" src="${esc(n.img)}" alt="" loading="lazy"><div class="body"><span class="k">${esc(n.k)}</span><h3>${esc(n.t)}</h3><p>${esc(n.s)}</p></div></article>`).join('');
+
+document.getElementById('hon').innerHTML=honours.map(h=>`<li><span class="n">${h.n}</span><span><strong>${esc(h.t)}</strong><small>${esc(h.y)}</small></span></li>`).join('');
+
+const next=fixtures.find(f=>f.d&&day(f.d)>=today);
+const cnt=document.getElementById('count');
+function tick(){
+ if(!next){cnt.style.display='none';return}
+ const [h,m]='15:00'.split(':').map(Number);const t=day(next.d);t.setHours(h,m);
+ let s=Math.max(0,(t-new Date())/1000);
+ const parts=[[Math.floor(s/86400),'days'],[Math.floor(s%86400/3600),'hours'],[Math.floor(s%3600/60),'mins'],[Math.floor(s%60),'secs']];
+ cnt.innerHTML=parts.map(([v,l])=>`<div>${v}<small>${l}</small></div>`).join('');
+}
+tick();setInterval(tick,1000);
+
+const nav=document.getElementById('nav'),menu=document.getElementById('menu');
+menu.addEventListener('click',()=>{const o=nav.classList.toggle('open');menu.setAttribute('aria-expanded',o)});
+nav.addEventListener('click',e=>{if(e.target.tagName==='A'){nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}});
+
+document.getElementById('cf').addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,out=document.getElementById('sent');
+ if(!f.checkValidity()){f.reportValidity();return}
+ out.style.display='block';
+ out.textContent='Thanks, '+f.elements.name.value+'. Our online form is still being set up, so for now please message the club on our social media channels.';
+ f.reset();
+});
+const squad=[[1,'Devine'],[2,'Farley'],[4,'Crane'],[5,'Boyle (C)'],[6,'Lynch'],[7,'J O\'Hanlon'],[8,'Powell'],[9,'Carroll'],[10,'Storey'],[11,'D O\'Hanlon'],[12,'Rainey'],[14,'Haughey'],[16,'McLoughlin'],[19,'Jinadu'],[21,'Trainor'],[22,'Prendergast'],[24,'Loye'],[25,'McGrandles'],[26,'Dunne'],[99,'Leddy']];
+document.getElementById('sq').innerHTML=squad.map(([n,p])=>`<div><b>${n}</b><span>${esc(p)}</span></div>`).join('');
+const officials=['Chairperson','Club secretary','First team manager','Media officer','Community relations liaison officer','Designated children\'s safeguarding officer','Disability access officer','Supporter liaison officer'];
+document.getElementById('off').innerHTML=officials.map(o=>`<li><strong>${esc(o)}</strong><small>Name and contact to be added</small></li>`).join('');
+const policies=['Anti-discrimination policy','Equal opportunities policy','Safeguarding policy','Volunteer policy','Codes of conduct','Privacy notice'];
+document.getElementById('pol').innerHTML=policies.map(p=>`<li>${esc(p)}<small>PDF to upload</small></li>`).join('');
+document.getElementById('yr').textContent=new Date().getFullYear();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
