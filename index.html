@@ -96,6 +96,15 @@ nav a:hover{background:#ffffff1a}
 .news .k{font-size:14px;font-weight:600;color:var(--soft)}
 .news article:first-child h3{font-size:32px;font-weight:800}
 @media(max-width:860px){.news{grid-template-columns:minmax(0,1fr)}.news article:first-child{grid-column:auto;grid-row:auto}}
+.news article button{all:unset;cursor:pointer;display:flex;flex-direction:column;height:100%}
+.news article button:focus-visible{outline:3px solid var(--sky);outline-offset:-3px;border-radius:18px}
+.news .more{margin-top:auto;padding:0 20px 18px;color:var(--sky);font-weight:700;font-size:14px}
+dialog.art{max-width:760px;width:calc(100% - 32px);border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink)}
+dialog.art::backdrop{background:rgba(0,5,30,.75)}
+dialog.art img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+dialog.art .in{padding:24px 28px 30px}
+dialog.art h3{font-size:34px;margin:6px 0 14px}
+dialog.art .x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,13,82,.85);color:#fff;font-size:22px;cursor:pointer}
 
 /* teams */
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
@@ -225,6 +234,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
  <div class="wrap">
   <h2>Club news</h2>
   <div class="news" id="newslist"></div>
+  <dialog class="art" id="art" aria-labelledby="arth"><button class="x" aria-label="Close" onclick="this.closest('dialog').close()">×</button><img id="arti" alt=""><div class="in"><span class="k" id="artk"></span><h3 id="arth"></h3><div id="artb"></div></div></dialog>
  </div>
 </section>
 
@@ -390,7 +400,21 @@ document.getElementById('t-up').addEventListener('click',()=>show(cur='up'));
 document.getElementById('t-res').addEventListener('click',()=>show(cur='res'));
 show('up');
 
-document.getElementById('newslist').innerHTML=news.map(n=>`<article><img class="pic" src="${esc(n.img)}" alt="" loading="lazy"><div class="body"><span class="k">${esc(n.k)}</span><h3>${esc(n.t)}</h3><p>${esc(n.s)}</p></div></article>`).join('');
+// News: the club edits content/news.json with Pages CMS; the worker serves the latest copy.
+let articles=news.map(n=>({title:n.t,category:n.k,summary:n.s,image:n.img,body:n.s}));
+const ndate=a=>a.date?day(String(a.date).slice(0,10)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+function renderNews(){
+ const list=articles.length>=6?articles.slice(0,6):articles.slice(0,3);
+ document.getElementById('newslist').innerHTML=list.map((n,i)=>`<article><button type="button" data-i="${i}">${n.image?`<img class="pic" src="${esc(n.image)}" alt="" loading="lazy">`:''}<div class="body"><span class="k">${esc([n.category,ndate(n)].filter(Boolean).join(' · '))}</span><h3>${esc(n.title)}</h3><p>${esc(n.summary||'')}</p></div>${n.body?'<span class="more">Read more</span>':''}</button></article>`).join('');
+}
+document.getElementById('newslist').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const n=articles[+b.dataset.i];const d=document.getElementById('art');
+ const im=document.getElementById('arti');im.hidden=!n.image;if(n.image)im.src=n.image;
+ document.getElementById('artk').textContent=[n.category,ndate(n)].filter(Boolean).join(' · ');document.getElementById('arth').textContent=n.title;
+ document.getElementById('artb').innerHTML=String(n.body||n.summary||'').split(/\n\s*\n/).map(p=>`<p>${esc(p.trim()).replace(/\n/g,'<br>')}</p>`).join('');d.showModal();});
+document.getElementById('art').addEventListener('click',e=>{if(e.target.id==='art')e.target.close()});
+renderNews();
+fetch('/content/news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{const a=(d.articles||[]).filter(x=>x&&x.title);if(!a.length)return;
+ articles=a.sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));renderNews();}).catch(()=>{});
 
 document.getElementById('hon').innerHTML=honours.map(h=>`<li><span class="n">${h.n}</span><span><strong>${esc(h.t)}</strong><small>${esc(h.y)}</small></span></li>`).join('');
 

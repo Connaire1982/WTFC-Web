@@ -1,0 +1,38 @@
+# Pages CMS (https://app.pagescms.org): the club's editor for news articles.
+media:
+  input: img/news
+  output: /img/news
+content:
+  - name: news
+    label: News articles
+    type: file
+    path: content/news.json
+    format: json
+    fields:
+      - name: articles
+        label: Articles (newest first is shown on the site automatically)
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: Headline
+            type: string
+            required: true
+          - name: category
+            label: Category
+            type: select
+            options:
+              values: [Matchday, Result, Club, Milltown, Youth, Community, Partners]
+          - name: date
+            label: Date
+            type: date
+            required: true
+          - name: image
+            label: Photo (landscape works best; no identifiable children)
+            type: image
+          - name: summary
+            label: Short summary (shown on the card)
+            type: text
+          - name: body
+            label: Full article (leave a blank line between paragraphs)
+            type: text
