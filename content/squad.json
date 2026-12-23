@@ -1,0 +1,144 @@
+{
+ "players": [
+  {
+   "number": 1,
+   "name": "Devine",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 2,
+   "name": "Farley",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 4,
+   "name": "Crane",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 5,
+   "name": "Boyle",
+   "captain": true,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 6,
+   "name": "Lynch",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 7,
+   "name": "J O'Hanlon",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 8,
+   "name": "Powell",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 9,
+   "name": "Carroll",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 10,
+   "name": "Storey",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 11,
+   "name": "D O'Hanlon",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 12,
+   "name": "Rainey",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 14,
+   "name": "Haughey",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 16,
+   "name": "McLoughlin",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 19,
+   "name": "Jinadu",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 21,
+   "name": "Trainor",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 22,
+   "name": "Prendergast",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 24,
+   "name": "Loye",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 25,
+   "name": "McGrandles",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 26,
+   "name": "Dunne",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  },
+  {
+   "number": 99,
+   "name": "Leddy",
+   "captain": false,
+   "position": "",
+   "photo": ""
+  }
+ ]
+}

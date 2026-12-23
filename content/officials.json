@@ -1,0 +1,52 @@
+{
+ "officials": [
+  {
+   "role": "Chairperson",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "Club secretary",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "First team manager",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "Media officer",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "Community relations liaison officer",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "Designated children's safeguarding officer",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "Disability access officer",
+   "name": "",
+   "email": "",
+   "phone": ""
+  },
+  {
+   "role": "Supporter liaison officer",
+   "name": "",
+   "email": "",
+   "phone": ""
+  }
+ ]
+}

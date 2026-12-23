@@ -1,7 +1,17 @@
-# Pages CMS (https://app.pagescms.org): the club's editor for news articles.
+# Pages CMS (https://app.pagescms.org): the club's editor for the website.
+# Fixtures, results and the league table update automatically and are not edited here.
 media:
-  input: img/news
-  output: /img/news
+  - name: photos
+    label: Photos
+    input: img
+    output: /img
+  - name: documents
+    label: Policy PDFs
+    input: docs
+    output: /docs
+settings:
+  content:
+    merge: true
 content:
   - name: news
     label: News articles
@@ -10,29 +20,119 @@ content:
     format: json
     fields:
       - name: articles
-        label: Articles (newest first is shown on the site automatically)
+        label: Articles (the site always shows the newest first)
         type: object
-        list: true
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} - {fields.title}"
         fields:
-          - name: title
-            label: Headline
-            type: string
-            required: true
+          - { name: title, label: Headline, type: string, required: true }
           - name: category
             label: Category
             type: select
             options:
               values: [Matchday, Result, Club, Milltown, Youth, Community, Partners]
-          - name: date
-            label: Date
-            type: date
-            required: true
-          - name: image
-            label: Photo (landscape works best; no identifiable children)
-            type: image
-          - name: summary
-            label: Short summary (shown on the card)
-            type: text
-          - name: body
-            label: Full article (leave a blank line between paragraphs)
-            type: text
+          - { name: date, label: Date, type: date, required: true }
+          - { name: image, label: Photo (landscape works best; no identifiable children), type: image, options: { media: photos } }
+          - { name: summary, label: Short summary (shown on the card), type: text }
+          - { name: body, label: Full article (leave a blank line between paragraphs), type: text }
+  - name: squad
+    label: First-team squad
+    type: file
+    path: content/squad.json
+    format: json
+    fields:
+      - name: players
+        label: Players (the site sorts them by number)
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.number} {fields.name}"
+        fields:
+          - { name: number, label: Squad number, type: number }
+          - { name: name, label: Name as shown on the site, type: string, required: true }
+          - { name: captain, label: Captain, type: boolean }
+          - { name: position, label: Position (optional), type: string }
+          - { name: photo, label: Photo (optional; adults only), type: image, options: { media: photos } }
+  - name: sponsors
+    label: Sponsors
+    type: file
+    path: content/sponsors.json
+    format: json
+    fields:
+      - name: sponsors
+        label: Sponsors (shown in this order)
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: name, label: Sponsor name, type: string, required: true }
+          - { name: note, label: Note (for example Front-of-shirt partner), type: string }
+          - { name: main, label: Main sponsor (large navy box), type: boolean }
+          - { name: logo, label: Logo (optional; replaces the name), type: image, options: { media: photos } }
+          - { name: link, label: Website (start with https://), type: string }
+  - name: officials
+    label: Club officials
+    type: file
+    path: content/officials.json
+    format: json
+    fields:
+      - name: officials
+        label: Officials (everything entered here is public)
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.role}"
+        fields:
+          - { name: role, label: Role, type: string, required: true }
+          - { name: name, label: Name, type: string }
+          - { name: email, label: Club email, type: string }
+          - { name: phone, label: Phone (optional), type: string }
+  - name: policies
+    label: Policies
+    type: file
+    path: content/policies.json
+    format: json
+    fields:
+      - name: policies
+        label: Policies
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.title}"
+        fields:
+          - { name: title, label: Policy name, type: string, required: true }
+          - { name: file, label: PDF, type: file, options: { media: documents } }
+  - name: honours
+    label: Honours
+    type: file
+    path: content/honours.json
+    format: json
+    fields:
+      - name: honours
+        label: Honours
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.title}"
+        fields:
+          - { name: count, label: Times won, type: number }
+          - { name: title, label: Competition, type: string, required: true }
+          - { name: years, label: Years, type: string }
+  - name: site
+    label: Banner and matchday notes
+    type: file
+    path: content/site.json
+    format: json
+    fields:
+      - { name: bannerOn, label: Show the banner at the top of the site, type: boolean }
+      - { name: banner, label: Banner message, type: string }
+      - { name: matchday, label: Tickets and parking note (Contact section), type: text }
+      - { name: accessibility, label: Accessibility at Milltown, type: text }

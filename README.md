@@ -2,7 +2,11 @@
 
 Source for warrenpointtownfc.co.uk, hosted free on Cloudflare Pages (project `warrenpointtownfc`, https://warrenpointtownfc.pages.dev).
 
-- `index.html` – the whole site (styles and script inline). Fixtures, news, squad, officials and policies are data arrays near the bottom of the file.
+- `index.html` – the whole site (styles and script inline). Layout and wording of the fixed sections.
+- `content/` – everything the club edits in Pages CMS (https://app.pagescms.org): news, squad, sponsors, officials, policies, honours, and the banner and matchday notes. `.pages.yml` defines the forms. Saved changes show on the site within about 5 minutes, with no redeploy.
+- `docs/` – policy PDFs uploaded through Pages CMS.
+- `data/football.json` – fixtures, results and table, refreshed automatically. Don't edit by hand.
+- `_worker.js` – serves `content/`, `img/`, `docs/` and the football data live from this repo. Changes to this file or `index.html` need a redeploy.
 - `logo.svg` – master digital crest (do not recolour, squash or rotate).
 - `img/` – photos. Adults only; no identifiable children. No CTS branding anywhere on the site.
 
