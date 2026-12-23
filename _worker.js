@@ -6,6 +6,14 @@
 //   /content/*    -> content/*           (edited by the club in Pages CMS, see .pages.yml)
 //   /img/*        -> img/*               (photos uploaded through Pages CMS)
 //   /docs/*       -> docs/*              (policy PDFs uploaded through Pages CMS)
+//
+// POST /api/contact emails the contact form to the club through Cloudflare Email Sending.
+// Project settings: EMAIL_API_TOKEN (secret, "Email Sending: Edit" only) and CF_ACCOUNT_ID.
+// Until both are set it answers 503 and the page points people to social media.
+
+const CONTACT_TO = 'football@warrenpointtownfc.co.uk';
+const CONTACT_FROM = 'website@warrenpointtownfc.co.uk';
+const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Something else'];
 
 const REPO = 'https://raw.githubusercontent.com/Connaire1982/WTFC-Web/main';
 const CACHE_SECONDS = 300;
@@ -17,9 +25,51 @@ function repoPath(pathname) {
   return null;
 }
 
+const reply = (status, ok) => new Response(JSON.stringify({ ok }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+
+async function contact(request, env, url) {
+  if (request.method !== 'POST') return reply(405, false);
+  if (request.headers.get('Origin') !== url.origin) return reply(403, false);
+  if (!env.EMAIL_API_TOKEN || !env.CF_ACCOUNT_ID) return reply(503, false);
+  let d;
+  try {
+    const raw = await request.text();
+    if (raw.length > 20000) return reply(413, false);
+    d = JSON.parse(raw);
+  } catch (e) { return reply(400, false); }
+  if (!d || typeof d !== 'object') return reply(400, false);
+  if (d.website) return reply(200, true); // hidden field only bots fill in
+  const name = line(d.name, 100), email = line(d.email, 200);
+  const topic = TOPICS.includes(d.topic) ? d.topic : 'Something else';
+  const message = String(d.message ?? '').trim().slice(0, 5000);
+  if (!name || !message || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return reply(400, false);
+  try {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.EMAIL_API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: CONTACT_TO,
+        from: { address: CONTACT_FROM, name: 'WTFC website' },
+        reply_to: email,
+        subject: `Website: ${topic} - ${name}`,
+        text: `Name: ${name}\nEmail: ${email}\nAbout: ${topic}\n\n${message}\n\n--\nSent from the contact form on ${url.hostname}. Reply to this email to answer ${name}.`,
+      }),
+    });
+    const j = await r.json();
+    const sent = r.ok && j.success && (j.result?.delivered?.length || j.result?.queued?.length);
+    if (!sent) console.error('contact email failed', r.status, JSON.stringify(j.errors || j.result));
+    return reply(sent ? 200 : 502, !!sent);
+  } catch (e) {
+    console.error('contact email failed', String(e));
+    return reply(502, false);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/contact') return contact(request, env, url);
     const path = repoPath(url.pathname);
     if (!path || path.includes('..')) return env.ASSETS.fetch(request);
     const ext = path.split('.').pop().toLowerCase();

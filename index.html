@@ -357,12 +357,14 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
    <p><a class="btn g" href="https://www.google.com/maps/search/?api=1&query=88+Upper+Dromore+Road+Warrenpoint+BT34+3PN">Open in Google Maps</a></p>
   </div>
   <form id="cf" novalidate>
+   <div hidden><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
    <label for="c-name">Your name<input id="c-name" name="name" autocomplete="name" required></label>
    <label for="c-email">Email<input id="c-email" name="email" type="email" autocomplete="email" required></label>
    <label for="c-topic">What's it about?
     <select id="c-topic" name="topic"><option>Tickets and matchdays</option><option>Playing for the club</option><option>Volunteering</option><option>Sponsorship</option><option>Clubhouse hire</option><option>Something else</option></select>
    </label>
    <label for="c-msg">Message<textarea id="c-msg" name="message" required></textarea></label>
+   <p style="margin:0;color:var(--soft);font-size:14px">Under 18? Please ask a parent or guardian to get in touch for you.</p>
    <button class="btn p" type="submit">Send message</button>
    <p id="sent" role="status"></p>
   </form>
@@ -454,12 +456,14 @@ const nav=document.getElementById('nav'),menu=document.getElementById('menu');
 menu.addEventListener('click',()=>{const o=nav.classList.toggle('open');menu.setAttribute('aria-expanded',o)});
 nav.addEventListener('click',e=>{if(e.target.tagName==='A'){nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}});
 
-document.getElementById('cf').addEventListener('submit',e=>{
- e.preventDefault();const f=e.target,out=document.getElementById('sent');
+document.getElementById('cf').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,out=document.getElementById('sent'),btn=f.querySelector('button[type=submit]');
  if(!f.checkValidity()){f.reportValidity();return}
- out.style.display='block';
- out.textContent='Thanks, '+f.elements.name.value+'. Our online form is still being set up, so for now please message the club on our social media channels.';
- f.reset();
+ btn.disabled=true;btn.textContent='Sending…';out.style.display='none';let ok=false;
+ try{const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});ok=r.ok&&(await r.json()).ok===true}catch(err){}
+ btn.disabled=false;btn.textContent='Send message';out.style.display='block';
+ out.textContent=ok?'Thanks, '+f.elements.name.value+'. Your message has been sent to the club.':'Sorry, your message didn\'t send. Please try again later, or message the club on our social media channels.';
+ if(ok)f.reset();
 });
 // Club content: edited in Pages CMS (see .pages.yml), one file per section in content/.
 const put=(id,html)=>{document.getElementById(id).innerHTML=html};
