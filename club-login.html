@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Club login | Warrenpoint Town FC</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#000D52;--deep:#000a3f;--sky:#3DC2FF;--green:#00FF87}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;color:#fff;font:17px/1.55 "Proxima Nova",Figtree,system-ui,sans-serif;background:linear-gradient(0deg,#000D52 30%,#000D52b8 75%,#000D5280),url(img/milltown.jpg) center top/cover fixed,var(--navy)}
+header{background:var(--deep);padding-inline:max(5vw,16px)}
+header div{max-width:1240px;margin-inline:auto;min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+a{color:inherit}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 26px "Bebas Neue",Impact,sans-serif;white-space:nowrap}
+.brand img{width:52px;height:52px;flex:none}
+.back{padding:12px 0;white-space:nowrap}
+main{flex:1;padding:clamp(40px,8vh,96px) max(5vw,16px)}
+main>div{max-width:1240px;margin-inline:auto}
+main p,main ol{max-width:560px}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;margin:0 0 .3em}
+h1{font-size:clamp(52px,9vw,88px)}h2{font-size:28px;margin-top:40px}
+p{margin:0 0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:8px 26px;border-radius:999px;font:600 18px Figtree,sans-serif;text-align:center;text-decoration:none;background:var(--sky);color:var(--deep)}
+.btn:hover{background:var(--green)}
+a:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+ol{margin:0 0 20px;padding-left:1.3em}li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><div>
+ <a class="brand" href="/" aria-label="Warrenpoint Town FC home"><img src="logo.svg" alt="">Warrenpoint Town</a>
+ <a class="back" href="/">Back to site</a>
+</div></header>
+<main><div>
+ <h1>Club login</h1>
+ <p>For club volunteers and staff. Sign in with Microsoft to open the club's Media and Marketing folder.</p>
+ <!-- Plain folder address, which needs a sign-in. Never swap it for a SharePoint sharing link: this page is public. -->
+ <a class="btn" href="https://guidinglightholdings.sharepoint.com/sites/CompanyData/Shared%20Documents/WTFC/All%20Operations/Media%20and%20Marketing" rel="noopener noreferrer">Sign in with Microsoft</a>
+ <h2>How to sign in</h2>
+ <ol>
+  <li>Enter the email address the club shared the folder with.</li>
+  <li>Enter the code Microsoft emails you, or your usual password if it asks for one.</li>
+  <li>The folder opens in SharePoint.</li>
+ </ol>
+ <p>Can't get in, or need access? <a href="/#contact">Contact the club</a>.</p>
+</div></main>
+</body>
+</html>
