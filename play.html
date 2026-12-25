@@ -73,7 +73,7 @@ dialog::backdrop{background:#00051ecc}
   <div class="score"><output id="score">–</output><div><b>Team score</b><span id="count" aria-live="polite"></span><a href="/ratings" style="display:block;color:var(--sky);font-size:15px">How ratings work</a></div></div>
   <p id="msg" role="status" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
   <div class="do"><button class="btn p" id="go">Make my picture</button><button class="btn g" id="clear">Start again</button></div>
-  <p class="note">Your team and picture stay on this device. The team score is the average of your players' ratings, and a New player counts as 60. The club only gets your name and email if you sign up. <a href="/privacy" style="color:var(--sky)">Privacy notice</a></p>
+  <p class="note">Your team and picture stay on this device. The team score is the average of your players' ratings, with a set score for New players. The club only gets your name and email if you sign up. <a href="/privacy" style="color:var(--sky)">Privacy notice</a></p>
  </div>
 </main>
 <dialog id="pick" aria-labelledby="ph"><div class="top"><h2 id="ph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="opts" style="margin-bottom:12px"></div><div class="list" id="list"></div></dialog>
@@ -85,7 +85,7 @@ dialog::backdrop{background:#00051ecc}
  <button class="btn p" id="jgo">Sign up and make my picture</button><button class="btn g" type="button" id="jno">No thanks, just make my picture</button>
  <p class="note">You can stop the emails at any time. <a href="/privacy" target="_blank" style="color:var(--sky)">Privacy notice</a></p></form></dialog>
 <dialog id="out" aria-labelledby="oh"><div class="top"><h2 id="oh">Your starting XI</h2><button class="x" aria-label="Close">×</button></div><img id="pic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="share">Share</button><button class="btn g" id="save">Save picture</button></div></dialog>
-<script src="/cards.js?v=e97c0815bc"></script>
+<script src="/cards.js?v=396a31a896"></script>
 <script>
 {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

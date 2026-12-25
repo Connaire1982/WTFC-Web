@@ -40,8 +40,8 @@ function rating(p, matches) {
   const overall = Math.min(99, Math.round(60 + (.4 * engine + .35 * best + .1 * other + .15 * discipline - 50) * .75));
   return { overall: v('minutes') < 180 ? null : overall, attack, defence, engine, discipline, keeper };
 }
-// Team score: the average of the players picked. A New player counts as 60, the bottom of the scale.
-const teamScore = (ps, matches) => { const r = ps.map(p => p && rating(p, matches)).filter(Boolean); return r.length ? Math.round(r.reduce((a, x) => a + (x.overall || 60), 0) / r.length) : null; };
+// Team score: the average of the players picked, with a set score for New players.
+const teamScore = (ps, matches) => { const r = ps.map(p => p && rating(p, matches)).filter(Boolean); return r.length ? Math.round(r.reduce((a, x) => a + (x.overall || 80), 0) / r.length) : null; };
 const stats = (p, r) => [['Apps', p.apps], r && r.keeper ? ['Clean sheets', p.cleanSheets] : ['Goals', p.goals], ...(r && r.overall ? [r.keeper ? null : ['Attack', r.attack, 1], ['Defence', r.defence, 1], ['Engine', r.engine, 1], ['Discipline', r.discipline, 1]] : [['Minutes', p.minutes]])].filter(s => s && has(s[1]));
 
 async function card(p, season, matches) {
