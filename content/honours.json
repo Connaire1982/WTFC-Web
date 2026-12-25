@@ -2,23 +2,31 @@
  "honours": [
   {
    "count": 1,
-   "title": "NIFL Championship",
-   "years": "Champions"
+   "title": "NIFL Championship – Champions",
+   "years": "",
+   "yearsVerified": false,
+   "note": "Year to be confirmed"
   },
   {
    "count": 3,
    "title": "Mid-Ulster Football League",
-   "years": "2000–01, 2007–08, 2009–10"
+   "years": "2000–01, 2007–08, 2009–10",
+   "yearsVerified": true,
+   "note": ""
   },
   {
    "count": 2,
    "title": "Mid-Ulster Cup",
-   "years": "2016–17, 2021–22"
+   "years": "2016–17, 2021–22",
+   "yearsVerified": true,
+   "note": ""
   },
   {
    "count": 1,
-   "title": "IFA Championship 2",
-   "years": "Champions"
+   "title": "IFA Championship 2 – Champions",
+   "years": "",
+   "yearsVerified": false,
+   "note": "Year to be confirmed"
   }
  ]
 }

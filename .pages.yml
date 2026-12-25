@@ -1,5 +1,8 @@
 # Pages CMS (https://app.pagescms.org): the club's editor for the website.
 # Fixtures, results and the league table update automatically and are not edited here.
+# Youth safeguarding: scores may be published only for under-15 teams and older.
+# Under-14 and younger fixtures must be stored without a score; the site shows "Played".
+# Photos: adults only. No identifiable children.
 media:
   - name: photos
     label: Photos
@@ -28,6 +31,7 @@ content:
             summary: "{fields.date} - {fields.title}"
         fields:
           - { name: title, label: Headline, type: string, required: true }
+          - { name: slug, label: URL slug (for example boxing-day-derby), type: string }
           - name: category
             label: Category
             type: select
@@ -72,7 +76,7 @@ content:
     format: json
     fields:
       - name: sponsors
-        label: Sponsors (shown in this order)
+        label: Sponsors (shown in this order). Guiding Light Holdings is the main club sponsor.
         type: object
         list:
           collapsible:
@@ -81,9 +85,34 @@ content:
         fields:
           - { name: name, label: Sponsor name, type: string, required: true }
           - { name: note, label: Note (for example Front-of-shirt partner), type: string }
-          - { name: main, label: Main sponsor (large navy box), type: boolean }
+          - { name: main, label: Main sponsor (large tile), type: boolean }
+          - { name: group, label: Group, type: select, options: { values: [main, league, principal, partner, kit, listed] } }
           - { name: logo, label: Logo (optional; replaces the name), type: image, options: { media: photos } }
-          - { name: link, label: Website (start with https://), type: string }
+          - { name: link, label: Website (start with https://). Leave blank until the address is verified., type: string }
+          - { name: spotlight, label: Show a partner spotlight, type: boolean }
+  - name: partners
+    label: Partner spotlight stories
+    type: file
+    path: content/partners.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - name: stories
+        label: Partner spotlight stories
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: slug, label: URL slug, type: string, required: true }
+          - { name: name, label: Partner name, type: string, required: true }
+          - { name: title, label: Short title, type: string }
+          - { name: summary, label: Summary, type: text }
+          - { name: body, label: Story, type: text }
+          - { name: logo, label: Logo, type: image, options: { media: photos } }
+          - { name: image, label: Photo (adults only), type: image, options: { media: photos } }
+          - { name: link, label: Verified website, type: string }
   - name: officials
     label: Club officials
     type: file
@@ -91,7 +120,7 @@ content:
     format: json
     fields:
       - name: officials
-        label: Officials (everything entered here is public)
+        label: Officials (everything entered here is public). Leave a name blank until it is confirmed.
         type: object
         list:
           collapsible:
@@ -109,7 +138,7 @@ content:
     format: json
     fields:
       - name: policies
-        label: Policies
+        label: Policies. Upload each PDF when it is ready.
         type: object
         list:
           collapsible:
@@ -135,13 +164,278 @@ content:
           - { name: count, label: Times won, type: number }
           - { name: title, label: Competition, type: string, required: true }
           - { name: years, label: Years, type: string }
+          - { name: yearsVerified, label: Years verified, type: boolean }
+          - { name: note, label: Note if the year still needs checking, type: string }
   - name: site
-    label: Banner and matchday notes
+    label: Banner, matchday and accessibility
     type: file
     path: content/site.json
     format: json
     fields:
       - { name: bannerOn, label: Show the banner at the top of the site, type: boolean }
       - { name: banner, label: Banner message, type: string }
+      - { name: bannerLink, label: Banner link (optional), type: string }
       - { name: matchday, label: Tickets and parking note (Contact section), type: text }
-      - { name: accessibility, label: Accessibility at Milltown, type: text }
+      - { name: accessibility, label: Accessibility at Milltown (leave blank until the details are confirmed), type: text }
+      - { name: accessibilityNeeded, label: Flag that accessibility details are still needed, type: boolean }
+      - { name: donationUrl, label: Milltown donation link, type: string }
+      - { name: donationNote, label: Milltown donation note, type: text }
+      - name: social
+        label: Social links
+        type: object
+        fields:
+          - { name: facebook, label: Facebook, type: string }
+          - { name: instagram, label: Instagram, type: string }
+          - { name: instagramFeed, label: Instagram feed embed URL (optional), type: string }
+  - name: fixtures
+    label: Fixture titles, match sponsors and advance tickets
+    type: file
+    path: content/fixtures.json
+    format: json
+    fields:
+      - { name: tableName, label: League table title, type: string }
+      - name: leagueNames
+        label: Competition names shown on the site
+        type: object
+        fields:
+          - { name: Championship, label: Championship display name, type: string }
+      - name: matches
+        label: Custom titles and ticket links (live scores still come from the football feed)
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.opponent}"
+        fields:
+          - { name: date, label: Date, type: date, required: true }
+          - { name: opponent, label: Opponent, type: string, required: true }
+          - { name: title, label: Custom title (for example Boxing Day derby), type: string }
+          - { name: home, label: Home fixture, type: boolean }
+          - { name: matchSponsor, label: Match sponsor, type: string }
+          - { name: presale, label: Offer advance tickets, type: boolean }
+          - { name: stripeLink, label: Stripe payment link (leave blank to keep Pay at the turnstile), type: string }
+          - { name: ticketNote, label: Ticket note, type: string }
+          - { name: venueAddress, label: Venue address for directions, type: string }
+  - name: matches
+    label: Match centre details
+    type: file
+    path: content/matches.json
+    format: json
+    fields:
+      - name: matches
+        label: First-team match details
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.opponent}"
+        fields:
+          - { name: id, label: Match id (date-opponent), type: string }
+          - { name: date, label: Date, type: date }
+          - { name: opponent, label: Opponent, type: string }
+          - { name: home, label: Home, type: boolean }
+          - { name: score, label: Score, type: string }
+          - { name: scorers, label: Scorers, type: string, list: true }
+          - { name: lineup, label: Starting XI, type: string, list: true }
+          - { name: bench, label: Bench, type: string, list: true }
+          - { name: attendance, label: Attendance, type: string }
+          - { name: matchSponsor, label: Match sponsor, type: string }
+          - { name: veoUrl, label: Veo highlights link (when available), type: string }
+          - { name: reportSlug, label: Match report news slug, type: string }
+  - name: shop
+    label: Club shop
+    type: file
+    path: content/shop.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - { name: collectionNote, label: Collection and postage note, type: text }
+      - name: products
+        label: Products
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: name, label: Name, type: string, required: true }
+          - { name: price, label: Price (leave blank if not confirmed), type: string }
+          - { name: description, label: Description, type: text }
+          - { name: image, label: Photo, type: image, options: { media: photos } }
+          - { name: stripeLink, label: Stripe payment link, type: string }
+          - { name: available, label: Available, type: boolean }
+  - name: sponsorship
+    label: Sponsorship packages
+    type: file
+    path: content/sponsorship.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - name: packages
+        label: Packages
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: name, label: Name, type: string, required: true }
+          - { name: price, label: Price, type: string }
+          - { name: detail, label: Detail, type: text }
+          - { name: status, label: Status, type: select, options: { values: [available, sold] } }
+  - name: youth
+    label: Youth teams and fixtures
+    type: file
+    path: content/youth.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - { name: safeguarding, label: Safeguarding note, type: text }
+      - name: teams
+        label: Teams. Use age groups such as U16 or U13. Scores are shown only for U15 and older.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: name, label: Team name, type: string, required: true }
+          - { name: ageGroup, label: Age group (U15, U16, U13...), type: string, required: true }
+          - { name: coach, label: Coach, type: string }
+          - { name: training, label: Training, type: string }
+      - name: fixtures
+        label: Fixtures. For U14 and younger leave Score blank; the site will show Played with no score.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.team}"
+        fields:
+          - { name: date, label: Date, type: date }
+          - { name: team, label: Team, type: string }
+          - { name: teamId, label: Team id, type: string }
+          - { name: ageGroup, label: Age group, type: string }
+          - { name: opponent, label: Opponent, type: string }
+          - { name: home, label: Home, type: boolean }
+          - { name: competition, label: Competition, type: string }
+          - { name: kickoff, label: Kick-off, type: string }
+          - { name: played, label: Played, type: boolean }
+          - { name: score, label: Score (U15 and older only; leave blank for U14 and younger), type: string }
+  - name: ladies
+    label: Ladies teams and fixtures
+    type: file
+    path: content/ladies.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - name: teams
+        label: Teams
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: name, label: Team name, type: string, required: true }
+          - { name: coach, label: Coach, type: string }
+          - { name: training, label: Training, type: string }
+      - name: fixtures
+        label: Fixtures
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.opponent}"
+        fields:
+          - { name: date, label: Date, type: date }
+          - { name: team, label: Team, type: string }
+          - { name: opponent, label: Opponent, type: string }
+          - { name: home, label: Home, type: boolean }
+          - { name: competition, label: Competition, type: string }
+          - { name: kickoff, label: Kick-off, type: string }
+          - { name: played, label: Played, type: boolean }
+          - { name: score, label: Score, type: string }
+  - name: academy
+    label: Want to play routing
+    type: file
+    path: content/academy.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - name: routes
+        label: Enquiry routes
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.group}"
+        fields:
+          - { name: group, label: Group, type: string, required: true }
+          - { name: topic, label: Contact topic, type: string }
+          - { name: coach, label: Coach name, type: string }
+          - { name: email, label: Coach email, type: string }
+  - name: milltown
+    label: Milltown redevelopment
+    type: file
+    path: content/milltown.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - { name: sourceNote, label: Source note, type: string }
+      - { name: donationUrl, label: Donation link, type: string }
+      - { name: donationCta, label: Donation button text, type: string }
+      - name: updates
+        label: Progress updates
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.title}"
+        fields:
+          - { name: date, label: Date, type: date }
+          - { name: title, label: Title, type: string }
+          - { name: body, label: Update, type: text }
+      - name: plans
+        label: Plan items
+        type: object
+        list:
+          fields:
+            - { name: title, label: Title, type: string }
+            - { name: detail, label: Detail, type: string }
+  - name: clubhouse
+    label: Clubhouse hire
+    type: file
+    path: content/clubhouse.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - { name: notes, label: Notes, type: text }
+      - name: photos
+        label: Room photos (adults / empty rooms only; no identifiable children)
+        type: object
+        list:
+          fields:
+            - { name: image, label: Photo, type: image, options: { media: photos } }
+            - { name: caption, label: Caption, type: string }
+  - name: photos
+    label: Social photo grid
+    type: file
+    path: content/photos.json
+    format: json
+    fields:
+      - { name: intro, label: Intro, type: text }
+      - name: photos
+        label: Approved senior photos only. No identifiable children.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.caption}"
+        fields:
+          - { name: image, label: Photo, type: image, options: { media: photos } }
+          - { name: caption, label: Caption, type: string }
+          - { name: credit, label: Credit, type: string }

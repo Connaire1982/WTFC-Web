@@ -1,0 +1,55 @@
+{
+ "intro": "Thank you to the businesses backing Warrenpoint Town in 2026/27.",
+ "stories": [
+  {
+   "slug": "guiding-light-holdings",
+   "name": "Guiding Light Holdings",
+   "title": "Front-of-shirt partner",
+   "summary": "Guiding Light Holdings is the club's front-of-shirt partner for 2026/27.",
+   "body": "Guiding Light Holdings appears on the front of the Warrenpoint Town shirt. Thank you for backing The Point.",
+   "logo": "/img/sponsors/glh-logo.png",
+   "link": "",
+   "image": "/img/captain.jpg"
+  },
+  {
+   "slug": "boyle-sports",
+   "name": "BOYLE Sports",
+   "title": "Championship title partner",
+   "summary": "The 2026/27 league is the BOYLE Sports Championship.",
+   "body": "Warrenpoint Town play in the BOYLE Sports Championship. The league badge is shown on fixtures and the season strip.",
+   "logo": "/img/sponsors/boyle-sports-championship.png",
+   "link": "",
+   "image": "/img/potg.jpg"
+  },
+  {
+   "slug": "cts",
+   "name": "CTS",
+   "title": "2026/27 club partner",
+   "summary": "CTS is a paying 2026/27 club partner.",
+   "body": "Thank you to CTS for supporting Warrenpoint Town in 2026/27.",
+   "logo": "",
+   "link": "",
+   "image": ""
+  },
+  {
+   "slug": "modern-tyres",
+   "name": "Modern Tyres",
+   "title": "2026/27 club partner",
+   "summary": "Modern Tyres is a paying 2026/27 club partner.",
+   "body": "Thank you to Modern Tyres for supporting Warrenpoint Town in 2026/27.",
+   "logo": "",
+   "link": "",
+   "image": ""
+  },
+  {
+   "slug": "rea-agencies",
+   "name": "Rea Agencies",
+   "title": "2026/27 club partner",
+   "summary": "Rea Agencies is a paying 2026/27 club partner.",
+   "body": "Thank you to Rea Agencies for supporting Warrenpoint Town in 2026/27.",
+   "logo": "",
+   "link": "",
+   "image": ""
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "intro": "Put your name in front of supporters at Milltown and on the road. Enquire and the club will come back to you.",
+ "packages": [
+  {
+   "id": "boards",
+   "name": "Pitchside boards",
+   "price": "From £500 + VAT",
+   "detail": "Season-long pitchside boards at Milltown, seen on matchdays and in club photos.",
+   "status": "available"
+  },
+  {
+   "id": "player",
+   "name": "Player sponsorship",
+   "price": "From £200 + VAT",
+   "detail": "Sponsor a first-team player for the season.",
+   "status": "available"
+  },
+  {
+   "id": "match",
+   "name": "Match sponsorship",
+   "price": "Enquire",
+   "detail": "Match sponsor billing, hospitality and a mention on the fixture.",
+   "status": "available"
+  },
+  {
+   "id": "matchball",
+   "name": "Matchball sponsorship",
+   "price": "Enquire",
+   "detail": "Sponsor the matchball for a home fixture.",
+   "status": "available"
+  },
+  {
+   "id": "clubhouse",
+   "name": "Clubhouse and event packages",
+   "price": "Enquire",
+   "detail": "Clubhouse, hospitality and event packages around home fixtures.",
+   "status": "available"
+  },
+  {
+   "id": "kit-2627",
+   "name": "2026/27 kit spots",
+   "price": "Sold",
+   "detail": "Front-of-shirt and kit positions for 2026/27 are sold. Register interest for 2027/28.",
+   "status": "sold"
+  }
+ ]
+}

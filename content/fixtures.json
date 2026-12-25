@@ -1,0 +1,32 @@
+{
+ "leagueNames": {
+  "Championship": "BOYLE Sports Championship",
+  "407": "BOYLE Sports Championship"
+ },
+ "tableName": "BOYLE Sports Championship",
+ "matches": [
+  {
+   "date": "2026-12-26",
+   "opponent": "Newry City",
+   "title": "Boxing Day derby",
+   "home": true,
+   "matchSponsor": "",
+   "presale": true,
+   "stripeLink": "",
+   "ticketNote": "Pay at the turnstile. Advance tickets will appear here if the club adds a payment link.",
+   "venueAddress": "Milltown, 88 Upper Dromore Road, Warrenpoint BT34 3PN"
+  },
+  {
+   "date": "2027-01-09",
+   "opponent": "Oxford Sunnyside",
+   "title": "",
+
+   "home": true,
+   "matchSponsor": "",
+   "presale": true,
+   "stripeLink": "",
+   "ticketNote": "Pay at the turnstile. Advance tickets will appear here if the club adds a payment link.",
+   "venueAddress": ""
+  }
+ ]
+}

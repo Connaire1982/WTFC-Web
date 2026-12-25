@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /club-login
+Sitemap: https://warrenpointtownfc.co.uk/sitemap.xml

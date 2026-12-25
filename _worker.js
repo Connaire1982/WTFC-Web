@@ -1,21 +1,24 @@
 // Cloudflare Pages advanced-mode worker.
 // Serves the static site, plus files that change without a redeploy, read live from the
 // GitHub repo (cached for 5 minutes) with the deployed copy as a fallback:
-//   /api/football -> data/football.json  (refreshed every 30 min by .github/workflows/football.yml,
-//                    because API-Football blocks Cloudflare's shared outbound IPs)
-//   /content/*    -> content/*           (edited by the club in Pages CMS, see .pages.yml)
-//   /img/*        -> img/*               (photos uploaded through Pages CMS)
-//   /docs/*       -> docs/*              (policy PDFs uploaded through Pages CMS)
+//   /api/football -> data/football.json
+//   /content/*    -> content/*
+//   /img/*        -> img/*
+//   /docs/*       -> docs/*
+// Preview and local hosts serve the deployed copy first so a dev branch can be checked
+// before anything is merged to main. Production keeps reading CMS files from main.
 //
-// POST /api/contact checks the contact form and hands it to the wtfc-mailer Worker (mailer/worker.js)
-// through the MAILER service binding. Without that binding it answers 503 and the page points
-// people to social media.
+// POST /api/contact, POST /api/signup, GET /api/calendar.ics, GET/POST /api/polls.
 
-const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Something else'];
+const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Shop', 'Membership / season ticket', 'Youth football', 'Ladies football', 'Walking football', 'Milltown redevelopment', 'Something else'];
 
 const REPO = 'https://raw.githubusercontent.com/Connaire1982/WTFC-Web/main';
 const CACHE_SECONDS = 300;
-const TYPES = { json: 'application/json', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', pdf: 'application/pdf' };
+const TYPES = { json: 'application/json', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', pdf: 'application/pdf', svg: 'image/svg+xml', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', ics: 'text/calendar' };
+const PROD_HOSTS = new Set(['warrenpointtownfc.co.uk', 'www.warrenpointtownfc.co.uk', 'warrenpointtownfc.pages.dev']);
+const PAGES = ['/', '/play', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
+
+const pollMemory = globalThis.__wtfcPolls || (globalThis.__wtfcPolls = new Map());
 
 function repoPath(pathname) {
   if (pathname === '/api/football') return '/data/football.json';
@@ -23,8 +26,34 @@ function repoPath(pathname) {
   return null;
 }
 
-const reply = (status, ok) => new Response(JSON.stringify({ ok }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const reply = (status, ok, extra) => new Response(JSON.stringify({ ok, ...(extra || {}) }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const isProd = url => PROD_HOSTS.has(url.hostname);
+
+async function fromGithubOrAssets(env, url, path) {
+  const ext = path.split('.').pop().toLowerCase();
+  if (!TYPES[ext]) return new Response('Not found', { status: 404 });
+  const headers = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': `public, max-age=${CACHE_SECONDS}`, 'X-Content-Type-Options': 'nosniff' };
+  const asset = async () => {
+    const r = await env.ASSETS.fetch(new Request(url.origin + path));
+    return new Response(r.body, { status: r.status, headers });
+  };
+  if (!isProd(url)) return asset();
+  try {
+    const r = await fetch(REPO + path, { cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true } });
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    return new Response(r.body, { headers });
+  } catch (e) {
+    return asset();
+  }
+}
+
+async function readJson(env, url, path) {
+  const r = await fromGithubOrAssets(env, url, path);
+  if (!r.ok) return null;
+  try { return await r.json(); } catch (e) { return null; }
+}
 
 async function contact(request, env, url) {
   if (request.method !== 'POST') return reply(405, false);
@@ -37,7 +66,7 @@ async function contact(request, env, url) {
     d = JSON.parse(raw);
   } catch (e) { return reply(400, false); }
   if (!d || typeof d !== 'object') return reply(400, false);
-  if (d.website) return reply(200, true); // hidden field only bots fill in
+  if (d.website) return reply(200, true);
   const name = line(d.name, 100), email = line(d.email, 200);
   const topic = TOPICS.includes(d.topic) ? d.topic : 'Something else';
   const message = String(d.message ?? '').trim().slice(0, 5000);
@@ -59,8 +88,6 @@ async function contact(request, env, url) {
   }
 }
 
-// POST /api/signup stores a Play It email sign-up in the wtfc-fans D1 database (FANS binding).
-// The consent wording is recorded with each sign-up, so keep it identical to the tick box in play.html.
 const CONSENT = "Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.";
 async function signup(request, env, url) {
   if (request.method !== 'POST') return reply(405, false);
@@ -73,14 +100,14 @@ async function signup(request, env, url) {
     d = JSON.parse(raw);
   } catch (e) { return reply(400, false); }
   if (!d || typeof d !== 'object') return reply(400, false);
-  if (d.website) return reply(200, true); // hidden field only bots fill in
+  if (d.website) return reply(200, true);
   const email = line(d.email, 200).toLowerCase(), name = line(d.name, 24);
   if (d.consent !== true || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return reply(400, false);
   const now = new Date(), old = new Date(now); old.setFullYear(old.getFullYear() - 2);
   try {
     await env.FANS.batch([
-      env.FANS.prepare('INSERT INTO signups (email, name, consent_text, source, consented_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT(email) DO UPDATE SET last_seen_at = ?5').bind(email, name, CONSENT, 'play-it', now.toISOString()),
-      env.FANS.prepare('DELETE FROM signups WHERE last_seen_at < ?1').bind(old.toISOString()), // two-year limit promised in privacy.html
+      env.FANS.prepare('INSERT INTO signups (email, name, consent_text, source, consented_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT(email) DO UPDATE SET last_seen_at = ?5').bind(email, name, CONSENT, line(d.source, 40) || 'play-it', now.toISOString()),
+      env.FANS.prepare('DELETE FROM signups WHERE last_seen_at < ?1').bind(old.toISOString()),
     ]);
     return reply(200, true);
   } catch (e) {
@@ -89,23 +116,211 @@ async function signup(request, env, url) {
   }
 }
 
+function icsEscape(s) {
+  return String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+}
+function icsStamp(date, time) {
+  const d = String(date || '').replace(/-/g, '');
+  const t = String(time || '15:00').replace(':', '') + '00';
+  return `${d}T${t}`;
+}
+function vevent(fx, teamId, extras) {
+  const home = fx.home.id === teamId;
+  const opp = home ? fx.away.name : fx.home.name;
+  const extra = (extras.matches || []).find(m => m.date === fx.date && (!m.opponent || opp.toLowerCase().includes(String(m.opponent).toLowerCase())));
+  const league = (extras.leagueNames && (extras.leagueNames[fx.league] || extras.leagueNames[String(fx.leagueId)])) || fx.league;
+  const title = extra && extra.title ? extra.title : `Warrenpoint Town ${home ? 'v' : 'away to'} ${opp}`;
+  const loc = fx.venue || (home ? 'Milltown, 88 Upper Dromore Road, Warrenpoint BT34 3PN' : opp);
+  const start = icsStamp(fx.date, fx.time);
+  const endH = String(Math.min(23, Number(String(fx.time || '15:00').slice(0, 2)) + 2)).padStart(2, '0');
+  const end = icsStamp(fx.date, `${endH}:${String(fx.time || '15:00').slice(3, 5)}`);
+  const uid = `${fx.date}-${slug(opp)}@warrenpointtownfc.co.uk`;
+  return ['BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${icsStamp(new Date().toISOString().slice(0, 10), '12:00')}`, `DTSTART;TZID=Europe/London:${start}`, `DTEND;TZID=Europe/London:${end}`, `SUMMARY:${icsEscape(title + ' · ' + league)}`, `DESCRIPTION:${icsEscape(`Warrenpoint Town ${home ? 'v' : 'away to'} ${opp}. ${league}.`)}`, `LOCATION:${icsEscape(loc)}`, 'END:VEVENT'].join('\r\n');
+}
+
+async function calendar(env, url) {
+  const data = await readJson(env, url, '/data/football.json') || { fixtures: [], team: 5355 };
+  const extras = await readJson(env, url, '/content/fixtures.json') || { matches: [], leagueNames: {} };
+  let list = data.fixtures || [];
+  const date = url.searchParams.get('date');
+  const opp = (url.searchParams.get('opp') || '').toLowerCase();
+  if (date) list = list.filter(f => f.date === date && (!opp || (f.home.name + ' ' + f.away.name).toLowerCase().includes(opp)));
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Warrenpoint Town FC//Fixtures//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Warrenpoint Town FC fixtures', 'BEGIN:VTIMEZONE', 'TZID:Europe/London', 'END:VTIMEZONE', ...list.map(f => vevent(f, data.team, extras)), 'END:VCALENDAR'].join('\r\n');
+  const filename = date ? `wtfc-${date}.ics` : 'wtfc-season.ics';
+  return new Response(body, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'public, max-age=300' } });
+}
+
+async function pollStore(env, key, update) {
+  if (env.POLLS) {
+    const cur = JSON.parse((await env.POLLS.get(key)) || '{"votes":{},"scores":[]}');
+    const next = update(cur);
+    await env.POLLS.put(key, JSON.stringify(next));
+    return next;
+  }
+  const cur = pollMemory.get(key) || { votes: {}, scores: [] };
+  const next = update(cur);
+  pollMemory.set(key, next);
+  return next;
+}
+
+async function polls(request, env, url) {
+  const match = line(url.searchParams.get('match') || '', 80);
+  if (!match) return reply(400, false, { error: 'match required' });
+  const key = 'poll:' + match;
+  if (request.method === 'GET') {
+    const data = env.POLLS ? JSON.parse((await env.POLLS.get(key)) || '{"votes":{},"scores":[]}') : (pollMemory.get(key) || { votes: {}, scores: [] });
+    return new Response(JSON.stringify({ ok: true, store: env.POLLS ? 'kv' : 'memory', ...data }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+  if (request.method !== 'POST') return reply(405, false);
+  if (request.headers.get('Origin') !== url.origin) return reply(403, false);
+  let d;
+  try { d = JSON.parse(await request.text()); } catch (e) { return reply(400, false); }
+  if (!d || typeof d !== 'object' || d.website) return reply(d && d.website ? 200 : 400, !!(d && d.website));
+  const type = d.type === 'score' ? 'score' : 'motm';
+  const next = await pollStore(env, key, cur => {
+    const votes = { ...(cur.votes || {}) };
+    const scores = Array.isArray(cur.scores) ? cur.scores.slice() : [];
+    if (type === 'motm') {
+      const player = line(d.player, 60);
+      if (player) votes[player] = (votes[player] || 0) + 1;
+    } else {
+      const home = Number(d.home), away = Number(d.away);
+      if (Number.isInteger(home) && Number.isInteger(away) && home >= 0 && away >= 0 && home < 20 && away < 20) scores.push({ home, away });
+    }
+    return { votes, scores: scores.slice(-500) };
+  });
+  return new Response(JSON.stringify({ ok: true, store: env.POLLS ? 'kv' : 'memory', ...next }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+
+function xmlEscape(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function sitemap(env, url) {
+  const news = await readJson(env, url, '/content/news.json') || { articles: [] };
+  const partners = await readJson(env, url, '/content/partners.json') || { stories: [] };
+  const football = await readJson(env, url, '/data/football.json') || { fixtures: [], team: 5355 };
+  const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
+  const urls = [...PAGES.filter(p => p !== '/404.html')];
+  for (const a of news.articles || []) if (a && a.title) urls.push('/news/' + (a.slug || slug(a.title)));
+  for (const s of partners.stories || []) if (s && s.name) urls.push('/partners/' + (s.slug || slug(s.name)));
+  for (const f of football.fixtures || []) {
+    const home = f.home.id === football.team;
+    const opp = home ? f.away.name : f.home.name;
+    urls.push('/match/' + f.date + '-' + slug(opp));
+  }
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${xmlEscape(host + u)}</loc></url>`).join('\n')}\n</urlset>\n`;
+  return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+}
+
+function robots(url) {
+  const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
+  return new Response(`User-agent: *\nAllow: /\nDisallow: /club-login\nSitemap: ${host}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+async function htmlAsset(env, url, file) {
+  const r = await env.ASSETS.fetch(new Request(url.origin + file));
+  return r;
+}
+
+async function withMeta(env, url, file, meta) {
+  const r = await htmlAsset(env, url, file);
+  if (!r.ok) return r;
+  let html = await r.text();
+  const tags = [
+    `<title>${xmlEscape(meta.title)}</title>`,
+    `<meta name="description" content="${xmlEscape(meta.description)}">`,
+    `<link rel="canonical" href="${xmlEscape(meta.canonical)}">`,
+    `<meta property="og:title" content="${xmlEscape(meta.title)}">`,
+    `<meta property="og:description" content="${xmlEscape(meta.description)}">`,
+    `<meta property="og:image" content="${xmlEscape(meta.image)}">`,
+    `<meta property="og:url" content="${xmlEscape(meta.canonical)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${xmlEscape(meta.title)}">`,
+    `<meta name="twitter:description" content="${xmlEscape(meta.description)}">`,
+    `<meta name="twitter:image" content="${xmlEscape(meta.image)}">`,
+  ].join('\n');
+  html = html.replace(/<title>[\s\S]*?<\/title>/, '').replace('</head>', tags + '\n</head>');
+  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+}
+
+async function newsPage(env, url, slugPart) {
+  const news = await readJson(env, url, '/content/news.json') || { articles: [] };
+  const article = (news.articles || []).find(a => (a.slug || slug(a.title)) === slugPart);
+  if (!article) return notFound(env, url);
+  const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
+  return withMeta(env, url, '/news.html', {
+    title: `${article.title} | Warrenpoint Town FC`,
+    description: article.summary || article.title,
+    canonical: `${host}/news/${slugPart}`,
+    image: article.image && article.image.startsWith('http') ? article.image : `${host}${article.image || '/og-image.png'}`,
+  });
+}
+
+async function partnerPage(env, url, slugPart) {
+  const data = await readJson(env, url, '/content/partners.json') || { stories: [] };
+  const story = (data.stories || []).find(s => (s.slug || slug(s.name)) === slugPart);
+  if (!story) return notFound(env, url);
+  const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
+  return withMeta(env, url, '/partner.html', {
+    title: `${story.name} | Warrenpoint Town FC`,
+    description: story.summary || story.title || story.name,
+    canonical: `${host}/partners/${slugPart}`,
+    image: `${host}/og-image.png`,
+  });
+}
+
+async function matchPage(env, url) {
+  const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
+  return withMeta(env, url, '/match.html', {
+    title: 'Match centre | Warrenpoint Town FC',
+    description: 'Score, scorers, line-ups and matchday details for Warrenpoint Town FC.',
+    canonical: `${host}${url.pathname}`,
+    image: `${host}/og-image.png`,
+  });
+}
+
+async function notFound(env, url) {
+  const r = await env.ASSETS.fetch(new Request(url.origin + '/404.html'));
+  const html = r.ok ? await r.text() : '<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><title>Page not found | Warrenpoint Town FC</title></head><body><h1>Page not found</h1><p><a href="/">Back to the homepage</a></p></body></html>';
+  return new Response(html, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+function cleanPath(pathname) {
+  if (pathname.length > 1 && pathname.endsWith('/')) return pathname.slice(0, -1);
+  return pathname;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/contact') return contact(request, env, url);
-    if (url.pathname === '/api/signup') return signup(request, env, url);
-    const path = repoPath(url.pathname);
-    if (!path || path.includes('..')) return env.ASSETS.fetch(request);
-    const ext = path.split('.').pop().toLowerCase();
-    if (!TYPES[ext]) return new Response('Not found', { status: 404 });
-    const headers = { 'Content-Type': TYPES[ext], 'Cache-Control': `public, max-age=${CACHE_SECONDS}`, 'X-Content-Type-Options': 'nosniff' };
-    try {
-      const r = await fetch(REPO + path, { cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true } });
-      if (!r.ok) throw new Error('GitHub ' + r.status);
-      return new Response(r.body, { headers });
-    } catch (e) {
-      const r = await env.ASSETS.fetch(new Request(url.origin + path));
-      return new Response(r.body, { status: r.status, headers });
+    const path = cleanPath(url.pathname);
+    if (path === '/api/contact') return contact(request, env, url);
+    if (path === '/api/signup') return signup(request, env, url);
+    if (path === '/api/calendar.ics' || path === '/calendar/season.ics') return calendar(env, url);
+    if (path === '/api/polls') return polls(request, env, url);
+    if (path === '/sitemap.xml') return sitemap(env, url);
+    if (path === '/robots.txt') return robots(url);
+    if (path.startsWith('/news/') && path !== '/news.html') return newsPage(env, url, decodeURIComponent(path.slice(6)));
+    if (path === '/partners') {
+      const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
+      return withMeta(env, url, '/partner.html', { title: 'Club partners | Warrenpoint Town FC', description: 'Partner spotlight stories from Warrenpoint Town FC.', canonical: `${host}/partners`, image: `${host}/og-image.png` });
     }
+    if (path.startsWith('/partners/')) return partnerPage(env, url, decodeURIComponent(path.slice(10)));
+    if (path.startsWith('/match/')) return matchPage(env, url);
+
+    const repo = repoPath(path);
+    if (repo) {
+      if (repo.includes('..')) return notFound(env, url);
+      return fromGithubOrAssets(env, url, repo);
+    }
+
+    const asset = await env.ASSETS.fetch(request);
+    if (asset.status !== 404) return asset;
+    if (path !== '/' && !path.includes('.')) {
+      const htmlTry = await env.ASSETS.fetch(new Request(url.origin + path + '.html'));
+      if (htmlTry.ok) return htmlTry;
+    }
+    return notFound(env, url);
   },
 };
