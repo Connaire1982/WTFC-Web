@@ -102,7 +102,8 @@
    "fullName": "",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "",
+   "noCard": true
   },
   {
    "number": 19,

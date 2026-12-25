@@ -137,7 +137,7 @@ dialog.art .x{position:absolute;top:12px;right:12px;width:40px;height:40px;borde
 .squad img,.squad:has(img) div:not(:has(img))::before{flex:0 0 100%;width:100%;aspect-ratio:1;border-radius:10px}
 .squad img{height:auto;object-fit:cover;object-position:top}
 .squad:has(img) div:not(:has(img))::before{content:"";background:#DCE6F2 url(logo.svg) center/52% no-repeat}
-.squad div{position:relative}.squad div>button{position:absolute;inset:0;border:0;border-radius:14px;background:none;cursor:pointer}.squad div:hover{box-shadow:0 0 0 3px var(--sky)}
+.squad div{position:relative}.squad div>button{position:absolute;inset:0;border:0;border-radius:14px;background:none;cursor:pointer}.squad div:has(button):hover{box-shadow:0 0 0 3px var(--sky)}
 dialog.pcard{border:0;padding:14px;border-radius:20px;background:var(--deep);color:#fff;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 16px);overflow:auto}
 dialog.pcard::backdrop{background:rgba(0,5,30,.8)}
 dialog.pcard img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 130px);aspect-ratio:4/5;border-radius:14px;background:#000D52}
@@ -487,7 +487,7 @@ const put=(id,html)=>{document.getElementById(id).innerHTML=html};
 const paras=s=>String(s).split(/\n\s*\n/).map(p=>`<p>${esc(p.trim()).replace(/\n/g,'<br>')}</p>`).join('');
 const safe=u=>/^(https?:\/\/|\/(?!\/))/i.test(u||'')?esc(u):'';
 const load=(name,fn)=>fetch(`/content/${name}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(fn).catch(e=>console.warn('content/'+name,e));
-load('squad',d=>{put('sq',(d.players||[]).filter(p=>p&&p.name).sort((x,y)=>(x.number??999)-(y.number??999)).map(p=>`<div>${safe(p.photo)?`<img src="${safe(p.photo)}" alt="" loading="lazy">`:''}<b>${esc(p.number??'')}</b><span>${esc(p.name)}${p.captain?' (C)':''}${p.position?`<small>${esc(p.position)}</small>`:''}</span><button type="button" data-n="${esc(p.name)}" aria-label="Open player card for ${esc(p.fullName||p.name)}"></button></div>`).join(''));squad=d.players||[]});
+load('squad',d=>{put('sq',(d.players||[]).filter(p=>p&&p.name).sort((x,y)=>(x.number??999)-(y.number??999)).map(p=>`<div>${safe(p.photo)?`<img src="${safe(p.photo)}" alt="" loading="lazy">`:''}<b>${esc(p.number??'')}</b><span>${esc(p.name)}${p.captain?' (C)':''}${p.position?`<small>${esc(p.position)}</small>`:''}</span>${p.noCard?'':`<button type="button" data-n="${esc(p.name)}" aria-label="Open player card for ${esc(p.fullName||p.name)}"></button>`}</div>`).join(''));squad=d.players||[]});
 // Player cards, drawn by cards.js.
 let squad=[],made=null;const pc=document.getElementById('pc'),season=`${today.getMonth()>=6?today.getFullYear():today.getFullYear()-1}/${String((today.getMonth()>=6?today.getFullYear():today.getFullYear()-1)+1).slice(2)}`;
 document.getElementById('sq').addEventListener('click',async e=>{const b=e.target.closest('button[data-n]');const p=b&&squad.find(x=>x.name===b.dataset.n);if(!p||!window.WTFC)return;

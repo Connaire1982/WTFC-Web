@@ -60,6 +60,7 @@ content:
           - { name: goals, label: Goals this season (player card), type: number }
           - { name: cleanSheets, label: Clean sheets this season (player card; goalkeepers and defenders), type: number }
           - { name: minutes, label: Minutes played this season (player card), type: number }
+          - { name: noCard, label: No player card (use for anyone under 18), type: boolean }
           - { name: photo, label: Photo (optional; adults only), type: image, options: { media: photos } }
   - name: sponsors
     label: Sponsors
