@@ -1,8 +1,9 @@
 """Run before every deploy: python3 scripts/stamp.py
-Browsers keep cards.js for hours, so each page asks for it by version. A changed file gets a new version."""
+Browsers keep scripts for hours, so each page asks for them by version. A changed file gets a new version."""
 import hashlib, re
-v = hashlib.sha256(open('cards.js', 'rb').read()).hexdigest()[:10]
-for f in ('index.html', 'play.html', 'ratings.html'):
-    s = open(f).read(); n, k = re.subn(r'/cards\.js(\?v=\w+)?"', f'/cards.js?v={v}"', s); assert k == 1, f
-    open(f, 'w').write(n)
-print('cards.js version', v)
+for js, pages in {'cards.js': ('index.html', 'play.html', 'ratings.html'), 'words.js': ('play.html',)}.items():
+    v = hashlib.sha256(open(js, 'rb').read()).hexdigest()[:10]
+    for f in pages:
+        s = open(f).read(); n, k = re.subn(r'/' + re.escape(js) + r'(\?v=\w+)?"', f'/{js}?v={v}"', s); assert k == 1, (js, f)
+        open(f, 'w').write(n)
+    print(js, 'version', v)
