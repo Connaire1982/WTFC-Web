@@ -29,10 +29,18 @@ function applyTopic() {
   if (mapped && [...sel.options].some(o => o.value === mapped || o.textContent === mapped)) {
     sel.value = mapped;
   }
-  if (location.hash === '#contact' || q.get('topic')) {
-    const box = document.getElementById('contact') || document.getElementById('c-topic');
-    if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  if (location.hash === '#contact' || q.get('topic')) scrollToHash('contact');
+}
+
+function scrollToHash(id) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  const go = () => box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  go();
+  requestAnimationFrame(go);
+  setTimeout(go, 400);
+  setTimeout(go, 1200);
+  setTimeout(go, 2400);
 }
 
 function wireNav() {
@@ -124,13 +132,18 @@ function applySite(d) {
   const access = document.getElementById('access');
   if (access) {
     if (d.accessibility && String(d.accessibility).trim()) access.innerHTML = paras(d.accessibility);
-    else access.innerHTML = '<div class="need"><strong>Accessibility details still needed.</strong> The accessible entrance, wheelchair viewing spaces, accessible toilets and a visit contact will be published here once the club adds them in Pages CMS.</div>';
+    else access.innerHTML = '<div class="need"><strong>Accessibility details still needed.</strong> The accessible entrance, wheelchair viewing spaces, accessible toilets and a visit contact will be published here once the club confirms them.</div>';
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   wireNav();
   applyTopic();
+  if (location.hash && location.hash !== '#contact') scrollToHash(location.hash.slice(1));
+  window.addEventListener('load', () => {
+    if (location.hash === '#contact' || new URLSearchParams(location.search).get('topic')) scrollToHash('contact');
+    else if (location.hash) scrollToHash(location.hash.slice(1));
+  });
   document.querySelectorAll('form[data-contact]').forEach(wireContact);
   document.querySelectorAll('form[data-newsletter]').forEach(wireNewsletter);
   const yr = document.getElementById('yr');

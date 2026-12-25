@@ -32,11 +32,12 @@ function fixtureRow(f, which) {
   const league = leagueName(f.comp);
   const comp = title && title !== league ? `${title} · ${league}` : (title || league);
   const sponsor = f.ha === 'H' && x.matchSponsor ? ` · Match sponsor: ${x.matchSponsor}` : '';
-  const tickets = which === 'up' ? (x.presale && safe(x.stripeLink) ? `<a class="mini" href="${esc(safe(x.stripeLink))}" target="_blank" rel="noopener">Buy in advance</a>` : `<span class="mini">${f.ha==='H' ? 'Pay at the turnstile' : 'Away'}</span>`) : '';
-  const cal = f.d ? `<a class="mini" href="/api/calendar.ics?date=${esc(f.d)}&opp=${encodeURIComponent(f.opp)}">Add to calendar</a>` : '';
+  const tickets = which === 'up' && f.ha === 'H' ? (x.presale && safe(x.stripeLink) ? `<a class="mini" href="${esc(safe(x.stripeLink))}" target="_blank" rel="noopener">Buy in advance</a>` : `<span class="mini">Pay at the turnstile</span>`) : '';
+  const cal = which === 'up' && f.d ? `<a class="mini" href="/api/calendar.ics?date=${esc(f.d)}&opp=${encodeURIComponent(f.opp)}">Add to calendar</a>` : '';
   const dir = which === 'up' ? `<a class="mini" href="${esc(maps(f))}" target="_blank" rel="noopener">Directions</a>` : '';
+  const centre = `<a class="mini" href="/match/${esc(matchId(f))}">Match centre</a>`;
   const result = which === 'up' ? (f.ha === 'H' ? 'Home' : 'Away') : (f.sc || 'Score to add');
-  return `<article class="fxr"><div class="d">${f.d ? esc(ddmmyyyy(f.d)) : 'Earlier'}<small>${f.d && dt ? esc(dt.toLocaleDateString('en-GB',{weekday:'long'})) : 'this season'}</small></div><div class="t"><a href="/match/${esc(matchId(f))}">${ca}${esc(a)} v ${cb}${esc(b)}</a><small>${esc(comp)} · ${esc(f.ven)}${which==='up' ? ' · ' + esc(f.ko || f.t || 'KO TBC') : ''}${esc(sponsor)}</small></div><div class="acts"><span class="ha ${f.ha==='H'?'h':''}">${esc(result)}</span>${tickets}${cal}${dir}</div></article>`;
+  return `<article class="fxr"><div class="d">${f.d ? esc(ddmmyyyy(f.d)) : 'Earlier'}<small>${f.d && dt ? esc(dt.toLocaleDateString('en-GB',{weekday:'long'})) : 'this season'}</small></div><div class="t"><a href="/match/${esc(matchId(f))}">${ca}${esc(a)} v ${cb}${esc(b)}</a><small>${esc(comp)} · ${esc(f.ven)}${which==='up' ? ' · ' + esc(f.ko || f.t || 'KO TBC') : ''}${esc(sponsor)}</small></div><div class="acts"><span class="ha ${f.ha==='H'?'h':''}">${esc(result)}</span>${tickets}${centre}${cal}${dir}</div></article>`;
 }
 
 function show(which) {
@@ -152,7 +153,7 @@ load('policies', d => {
 load('honours', d => {
   document.getElementById('hon').innerHTML = (d.honours || []).filter(x => x && x.title).map(x => {
     const years = x.yearsVerified === false || !x.years ? (x.note || 'Year to be confirmed') : x.years;
-    return `<li><span class="n">${esc(x.count ?? '')}</span><span><strong>${esc(x.title)}</strong><small>${esc(years)}${x.yearsVerified === false ? ' · <span class="flag">Year to verify</span>' : ''}</small></span></li>`;
+    return `<li><span class="n">${esc(x.count ?? '')}</span><span><strong>${esc(x.title)}</strong><small>${esc(years)}</small></span></li>`;
   }).join('');
 });
 load('sponsors', d => renderSponsors(d.sponsors));
@@ -203,7 +204,7 @@ fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject(r.status)).the
   });
   fixtures.sort((a,b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
   show(cur);
-  document.getElementById('fxnote').textContent = 'Fixtures, results and crests update automatically through the day. Custom titles such as the Boxing Day derby and the BOYLE Sports Championship name are kept.';
+  document.getElementById('fxnote').textContent = 'Fixtures, results and crests update automatically through the day.';
   next = fixtures.find(f => f.d && day(f.d) >= today && !f.played);
   applyNext();
   if (data.table && data.table.length) {

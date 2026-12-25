@@ -48,13 +48,13 @@ if (page === 'youth' || page === 'ladies') {
     if (d.intro) put('intro', `<p>${esc(d.intro)}</p>`);
     if (page === 'youth') put('safe', `<div class="need">${esc(d.safeguarding || 'Youth match scores are shown only for under-15 teams and older. Under-14 and younger teams are listed as played, with no score. Photos must not show identifiable children.')}</div>`);
     const teams = d.teams || [];
-    put('teams', teams.length ? teams.map(t => `<article class="card"><h3>${esc(t.name)}</h3><p>${esc(t.ageGroup || '')}</p><p>${esc(t.coach ? 'Coach: ' + t.coach : 'Coach to be confirmed')}</p><p>${esc(t.training || '')}</p></article>`).join('') : '<div class="need">Team details will appear here once the club adds them in Pages CMS.</div>');
+    put('teams', teams.length ? teams.map(t => `<article class="card"><h3>${esc(t.name)}</h3><p>${esc(t.ageGroup || '')}</p><p>${esc(t.coach ? 'Coach: ' + t.coach : 'Coach to be confirmed')}</p><p>${esc(t.training || '')}</p></article>`).join('') : '<div class="need">Team details will be published here soon.</div>');
     const fixtures = d.fixtures || [];
     put('fixtures', fixtures.length ? fixtures.map(fx => {
       const team = teams.find(t => t.id === fx.teamId || t.name === fx.team) || { ageGroup: fx.ageGroup, name: fx.team };
       const result = page === 'youth' ? youthResult(team, fx) : (fx.score || (fx.played ? 'Played' : ''));
       return `<article class="fxr"><div class="d">${esc(fx.date ? ddmmyyyy(fx.date) : '')}</div><div class="t">${esc(fx.team || team.name || '')} ${fx.home === false ? 'away to' : 'v'} ${esc(fx.opponent || '')}<small>${esc(fx.competition || '')}</small></div><span class="ha">${esc(result || (fx.kickoff || ''))}</span></article>`;
-    }).join('') : '<div class="need">Fixtures will appear here once the club adds them in Pages CMS.</div>');
+    }).join('') : '<div class="need">Fixtures will be published here soon.</div>');
   });
 }
 
@@ -67,7 +67,7 @@ if (page === 'milltown') {
     const donate = document.getElementById('donate');
     if (donate) {
       const href = safe(d.donationUrl);
-      donate.innerHTML = href ? `<a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">${esc(d.donationCta || 'Support the new Milltown')}</a>` : `<a class="btn p" href="/?topic=Milltown%20redevelopment#contact">${esc(d.donationCta || 'Support the new Milltown')}</a><p class="note">A donation payment link will replace this enquiry button once the club adds it.</p>`;
+      donate.innerHTML = href ? `<a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">${esc(d.donationCta || 'Support the new Milltown')}</a>` : `<a class="btn p" href="/?topic=Milltown%20redevelopment#contact">${esc(d.donationCta || 'Support the new Milltown')}</a>`;
     }
   });
 }
@@ -76,7 +76,7 @@ if (page === 'clubhouse') {
   load('clubhouse', d => {
     if (d.intro) put('intro', `<p>${esc(d.intro)}</p>`);
     if (d.notes) put('notes', `<p>${esc(d.notes)}</p>`);
-    put('photos', (d.photos || []).filter(p => safe(p.image)).map(p => `<figure><img src="${esc(safe(p.image))}" alt="${esc(p.caption || 'Clubhouse')}"><figcaption>${esc(p.caption || '')}</figcaption></figure>`).join('') || '<div class="need">Clubhouse photos can be added in Pages CMS.</div>');
+    put('photos', (d.photos || []).filter(p => safe(p.image)).map(p => `<figure><img src="${esc(safe(p.image))}" alt="${esc(p.caption || 'Clubhouse')}"><figcaption>${esc(p.caption || '')}</figcaption></figure>`).join('') || '<div class="need">Clubhouse photos will be added here soon.</div>');
   });
   const form = document.getElementById('hire');
   if (form) form.addEventListener('submit', () => {
@@ -141,8 +141,8 @@ if (page === 'match') {
     const players = (squad.players || []).filter(p => p && p.name && !p.noCard);
     put('match', `<p class="k">${esc(ddmmyyyy(fx.date))} ${esc(fx.time || '')} · ${esc(league)}</p>
       <h1 style="font-size:clamp(40px,6vw,72px)">${esc(title)}</h1>
-      <p class="lede">${esc(fx.home.name)} ${esc(score)} ${esc(fx.away.name)}</p>
-      <p>${esc(fx.venue || (home ? 'Milltown' : 'Away'))}${detail.attendance ? ' · Attendance ' + esc(detail.attendance) : ''}${detail.matchSponsor || extra.matchSponsor ? ' · Match sponsor: ' + esc(detail.matchSponsor || extra.matchSponsor) : ''}</p>
+      <div class="matchscore"><div><img src="${esc(fx.home.logo || '/logo.svg')}" alt="">${esc(fx.home.name)}</div><b>${esc(finished || ['1H','2H','HT','ET','LIVE'].includes(fx.status) ? `${fx.gh ?? '–'}–${fx.ga ?? '–'}` : (fx.time || 'TBC'))}</b><div><img src="${esc(fx.away.logo || '')}" alt="">${esc(fx.away.name)}</div></div>
+      <p class="note">${esc(fx.venue || (home ? 'Milltown' : 'Away'))}${detail.attendance ? ' · Attendance ' + esc(detail.attendance) : ''}${detail.matchSponsor || extra.matchSponsor ? ' · Match sponsor: ' + esc(detail.matchSponsor || extra.matchSponsor) : ''}</p>
       <div class="matchgrid">
         <div>
           <h2>Scorers</h2>
@@ -151,7 +151,7 @@ if (page === 'match') {
           <p>${(detail.lineup || []).length ? esc(detail.lineup.join(', ')) : 'The line-up will be added when it is confirmed.'}</p>
           ${(detail.bench || []).length ? `<p class="note">Bench: ${esc(detail.bench.join(', '))}</p>` : ''}
           <h2>Highlights</h2>
-          ${safe(detail.veoUrl) ? `<p><a class="btn p" href="${esc(safe(detail.veoUrl))}" target="_blank" rel="noopener">Watch highlights</a></p>` : '<div class="need">Veo highlights will appear here once the club connects the Veo feed and adds a clip link.</div>'}
+          ${safe(detail.veoUrl) ? `<p><a class="btn p" href="${esc(safe(detail.veoUrl))}" target="_blank" rel="noopener">Watch highlights</a></p>` : '<div class="need">Highlights will be added after the match.</div>'}
         </div>
         <aside>
           <p><a class="btn p" href="/api/calendar.ics?date=${esc(fx.date)}&opp=${encodeURIComponent(opp)}">Add to calendar</a></p>
@@ -204,7 +204,13 @@ if (page === 'academy' || document.getElementById('playform-form')) {
   load('academy', d => {
     if (d.intro) put('intro', `<p>${esc(d.intro)}</p>`);
     const sel = document.getElementById('group');
-    if (sel) sel.innerHTML = (d.routes || []).map(r => `<option value="${esc(r.topic)}" data-group="${esc(r.group)}">${esc(r.group)}</option>`).join('');
+    if (sel) {
+      const want = (new URLSearchParams(location.search).get('play') || '').toLowerCase();
+      sel.innerHTML = (d.routes || []).map(r => {
+        const on = want && ((r.group || '').toLowerCase() === want || (r.topic || '').toLowerCase() === want);
+        return `<option value="${esc(r.topic)}" data-group="${esc(r.group)}"${on ? ' selected' : ''}>${esc(r.group)}</option>`;
+      }).join('');
+    }
   });
   const form = document.getElementById('playform-form');
   if (form) form.addEventListener('submit', () => {

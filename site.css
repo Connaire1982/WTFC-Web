@@ -3,6 +3,7 @@
  --bg:light-dark(#ffffff,#000a3f);--alt:light-dark(#eef3fb,#000D52);--ink:light-dark(#000D52,#eef3ff);--soft:light-dark(#47507a,#a9b4dc);--line:light-dark(#d6deef,#1b2a78);--card:light-dark(#ffffff,#071a6b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Proxima Nova",Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -25,7 +26,7 @@ header .wrap{display:flex;align-items:center;gap:20px;min-height:68px}
 .brand img{width:52px;height:52px;flex:none}
 .crest{width:clamp(96px,12vw,140px);height:auto;margin-bottom:18px}
 nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+nav a{text-decoration:none;padding:10px 8px;border-radius:8px;font-weight:500;white-space:nowrap}
 nav a:hover,nav a[aria-current=page]{background:#ffffff1a}
 #menu{display:none;margin-left:auto;background:none;border:0;color:#fff;width:48px;height:48px;font-size:28px;cursor:pointer}
 @media(max-width:1180px){#menu{display:block}nav{display:none;position:absolute;inset:68px 0 auto 0;flex-direction:column;background:var(--deep);padding:8px max(5vw,16px) 20px}nav.open{display:flex}nav a{padding:14px 8px;border-bottom:1px solid #ffffff1f}}
@@ -162,12 +163,15 @@ textarea{min-height:130px;resize:vertical}
 
 .spons{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .spons a,.spons .tile{display:grid;place-items:center;width:100%;min-height:110px;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;font-weight:600}
-.spons .glh{grid-column:span 2;min-height:160px;background:#fff;border:0}
-.spons .glh img,.spons img{width:100%;height:78px;object-fit:contain;display:block}
+.spons .glh{grid-column:span 2;min-height:160px;background:#fff;border:1px solid var(--line);text-align:center}
+.spons .glh img,.spons img{width:100%;height:78px;object-fit:contain;display:block;margin-inline:auto}
 .spons .glh img{height:110px}
-.spons small{display:block;color:var(--soft);font-weight:600;margin-top:6px}
+.spons small{display:block;color:var(--soft);font-weight:600;margin-top:6px;text-align:center}
+.matchscore{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}
+.matchscore img{width:72px;height:72px;object-fit:contain;display:block;margin:0 auto 8px}
+.matchscore b{font:400 48px/1 "Bebas Neue",sans-serif}
 .spons .league img{height:96px}
-@media(max-width:520px){.spons .glh{grid-column:span 1}}
+@media(max-width:520px){.spons .glh{grid-column:1/-1}}
 
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}

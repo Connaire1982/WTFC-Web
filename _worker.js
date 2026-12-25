@@ -271,6 +271,14 @@ async function partnerPage(env, url, slugPart) {
 }
 
 async function matchPage(env, url) {
+  const id = decodeURIComponent(cleanPath(url.pathname).slice(7));
+  const football = await readJson(env, url, '/data/football.json') || { fixtures: [], team: 5355 };
+  const found = (football.fixtures || []).some(f => {
+    const home = f.home.id === football.team;
+    const opp = home ? f.away.name : f.home.name;
+    return `${f.date}-${slug(opp)}` === id;
+  });
+  if (!found) return notFound(env, url);
   const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
   return withMeta(env, url, '/match.html', {
     title: 'Match centre | Warrenpoint Town FC',
