@@ -25,6 +25,7 @@ main{max-width:1100px;margin:auto;padding:24px 16px 60px;display:grid;grid-templ
 .game img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:50%;padding:7px}.game b{display:block;font:400 28px/1.05 "Bebas Neue",sans-serif}.game small{color:var(--soft);font-size:15px}
 label{font-weight:600;display:grid;gap:6px}
 input{font:17px Figtree,sans-serif;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid #33479f;background:var(--navy);color:#fff;width:100%}
+.tick{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;font-weight:400;cursor:pointer}.tick input{width:28px;min-height:28px;height:28px;margin:0;accent-color:var(--sky)}
 .forms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .forms button{min-height:46px;padding:0 15px;border-radius:999px;border:2px solid #33479f;background:none;color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer}
 .forms button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--deep)}
@@ -68,16 +69,23 @@ dialog::backdrop{background:#00051ecc}
  <div class="side finish">
   <p id="count" aria-live="polite" style="margin:0;font-weight:600"></p>
   <div class="do"><button class="btn p" id="go">Make my picture</button><button class="btn g" id="clear">Start again</button></div>
-  <p class="note">Your name and team stay on this device. The club doesn't receive or store them.</p>
+  <p class="note">Your team and picture stay on this device. The club only gets your name and email if you sign up. <a href="/privacy" style="color:var(--sky)">Privacy notice</a></p>
  </div>
 </main>
 <dialog id="pick" aria-labelledby="ph"><div class="top"><h2 id="ph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="opts" style="margin-bottom:12px"></div><div class="list" id="list"></div></dialog>
+<dialog id="join" aria-labelledby="jh"><div class="top"><h2 id="jh">Get news from the 'Point</h2><button class="x" aria-label="Close">×</button></div>
+ <form id="jf" novalidate style="display:grid;gap:16px"><label>Your email address<input name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></label>
+ <label class="tick"><input name="consent" type="checkbox" required><span>Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.</span></label>
+ <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+ <p id="jerr" role="alert" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
+ <button class="btn p" id="jgo">Sign up and make my picture</button><button class="btn g" type="button" id="jno">No thanks, just make my picture</button>
+ <p class="note">You can stop the emails at any time. <a href="/privacy" target="_blank" style="color:var(--sky)">Privacy notice</a></p></form></dialog>
 <dialog id="out" aria-labelledby="oh"><div class="top"><h2 id="oh">Your starting XI</h2><button class="x" aria-label="Close">×</button></div><img id="pic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="share">Share</button><button class="btn g" id="save">Save picture</button></div></dialog>
 <script src="/cards.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let squad = [], fixture = null, at = 0, made = null, st = { f: '4-4-2', p: Array(11).fill(null), c: null, w: '' };
+let squad = [], matches = 0, fixture = null, at = 0, made = null, st = { f: '4-4-2', p: Array(11).fill(null), c: null, w: '' };
 try { const s = JSON.parse(localStorage.getItem('wtfc-xi')); if (s && WTFC.FORMATIONS[s.f] && Array.isArray(s.p) && s.p.length === 11) st = { f: s.f, p: s.p, c: s.c || null, w: String(s.w || '').slice(0, 24) }; } catch (e) {}
 const keep = () => { try { localStorage.setItem('wtfc-xi', JSON.stringify(st)); } catch (e) {} };
 const by = n => squad.find(p => p.name === n);
@@ -94,7 +102,7 @@ function open(i) {
   $('ph').textContent = cur ? `Change ${cur}` : i ? 'Pick a player' : 'Pick your goalkeeper';
   $('opts').innerHTML = cur ? `<button class="btn p" data-o="c">${st.c === cur ? 'Remove as captain' : 'Make captain'}</button><button class="btn g" data-o="r">Take out</button>` : '';
   $('list').innerHTML = squad.filter(p => p.name !== cur).map(p => { const k = st.p.indexOf(p.name);
-    return `<button type="button" data-n="${esc(p.name)}"><img class="${pic(p) ? '' : 'c'}" src="${esc(pic(p) || '/logo.svg')}" alt=""><b>${esc(p.number ?? '')}</b><span>${esc(WTFC.surname(p))}</span><small>${k < 0 ? '' : cur ? 'Swap places' : 'Move here'}</small></button>`; }).join('');
+    return `<button type="button" data-n="${esc(p.name)}"><img class="${pic(p) ? '' : 'c'}" src="${esc(pic(p) || '/logo.svg')}" alt=""><b>${esc(p.number ?? '')}</b><span>${esc(WTFC.surname(p))}</span><small>${k < 0 ? ((WTFC.rating(p, matches) || {}).overall || '') : cur ? 'Swap places' : 'Move here'}</small></button>`; }).join('');
   $('pick').showModal(); $('pick').scrollTop = 0;
 }
 $('forms').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { st.f = f; keep(); draw(); document.querySelector(`[data-f="${f}"]`).focus(); } });
@@ -105,19 +113,36 @@ $('opts').addEventListener('click', e => { const o = e.target.dataset.o, cur = s
 $('who').value = st.w; $('who').addEventListener('input', e => { st.w = e.target.value.trim(); keep(); });
 $('clear').addEventListener('click', () => { st.p = Array(11).fill(null); st.c = null; keep(); draw(); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('x')) d.close(); }));
-$('go').addEventListener('click', async () => {
+// Email sign-up, asked once: remembered on this device after signing up, or until the page closes after "No thanks".
+let asked = false; try { asked = localStorage.getItem('wtfc-joined') === '1'; } catch (e) {}
+const jerr = m => { $('jerr').hidden = !m; $('jerr').textContent = m || ''; };
+$('go').addEventListener('click', () => { if (asked) return make(); jerr(); $('join').showModal(); });
+$('jf').addEventListener('input', () => jerr());
+$('jno').addEventListener('click', () => { asked = true; $('join').close(); make(); });
+$('jf').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target.elements, b = $('jgo');
+  if (!f.email.value.trim() || !f.email.checkValidity()) { jerr('Please check your email address.'); f.email.focus(); return; }
+  if (!f.consent.checked) { jerr('Please tick the box to sign up, or choose "No thanks".'); f.consent.focus(); return; }
+  jerr(); b.disabled = true; b.textContent = 'Signing up…'; let ok = false;
+  try { const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: f.email.value.trim(), name: st.w, consent: true, website: f.website.value }) }); ok = r.ok && (await r.json()).ok === true; } catch (x) {}
+  b.disabled = false; b.textContent = 'Sign up and make my picture';
+  if (!ok) { jerr("Sorry, the sign-up didn't work. Try again, or choose \"No thanks\" to get your picture."); return; }
+  asked = true; try { localStorage.setItem('wtfc-joined', '1'); } catch (x) {}
+  $('join').close(); make();
+});
+async function make() {
   const g = $('go'); g.disabled = true; g.textContent = 'Making it…';
-  try { const b = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: st.w, fixture });
+  try { const b = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: st.w, fixture, matches });
     made = { b, n: 'my-warrenpoint-town-xi.jpg', t: `My Warrenpoint Town XI${fixture ? (fixture.home ? ' v ' : ' away to ') + fixture.opp : ''}. Pick yours at warrenpointtownfc.co.uk/play` };
     $('pic').src = URL.createObjectURL(b); $('pic').alt = `Your ${st.f} team: ${st.p.join(', ')}`; $('share').hidden = !WTFC.canShare(); $('out').showModal();
   } finally { g.disabled = false; g.textContent = 'Make my picture'; }
-});
+}
 $('share').addEventListener('click', () => made && WTFC.share(made.b, made.n, made.t));
 $('save').addEventListener('click', () => made && WTFC.save(made.b, made.n));
 
 draw();
 fetch('/content/squad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
-  squad = (d.players || []).filter(p => p && p.name).sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
+  matches = d.matches || 0; squad = (d.players || []).filter(p => p && p.name).sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
   st.p = st.p.map(n => by(n) ? n : null); if (!by(st.c)) st.c = null; draw();
 }).catch(() => { $('count').textContent = "The squad list didn't load. Please refresh the page."; });
 fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject()).then(d => {

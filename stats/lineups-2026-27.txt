@@ -1,0 +1,24 @@
+03/10/2026 h 1-1 Annagh United # s1 DD;s2 CF Y90;s4 CC;s5 JB;s7 JO Y45;s8 RP out87;s9 AC;s10 GS out72;s19 AJ G76 out90;s26 AD;s99 MI out90;b12 HR;b6 ML in87;b11 DO;b14 SH in90;b22 AP in90;b24 DL in72 Y87;b25 CM
+05/09/2026 h 0-1 Newington # s1 DD;s2 CF;s3 MU;s4 CC;s7 JO out80;s8 RP;s9 AC out80;s10 GS out76;s19 AJ out69;s25 CM;s99 MI;b12 HR;b6 ML in76;b11 DO in80;b14 SH;b21 DT in80;b22 AP in69;b26 AD
+05/12/2026 a 2-1 Ards # s1 DD;s2 CF;s4 CC;s5 JB;s6 ML out65;s7 JO out78;s8 RP out85;s9 AC;s10 GS G18;s14 SH;s19 AJ;b12 HR;b16 MM;b21 DT in85;b25 CM;b26 AD in78;b99 MI in65 G90
+07/11/2026 h 1-4 Queen's University # s1 DD;s2 CF out81;s4 CC Y39;s5 JB;s6 ML out61;s7 JO out81;s8 RP Y40;s9 AC out82;s19 AJ;s25 CM out46;s99 MI;b12 HR;b10 GS in81;b11 DO in46;b14 SH;b21 DT in81;b22 AP in82 G86;b24 DL in61
+08/08/2026 a 0-3 H&W Welders # s1 DD;s8 RP out70;s2 CF;s3 MU;s4 CC Y;s5 JB Y;s26 AD out70;s22 AP out70;s10 GS out59;s9 AC;s99 MI;b6 ML in70;b11 DO in70;b14 SH in70;b19 AJ in59;b24 DL;b25 CM
+10/10/2026 h 1-0 Strabane Athletic # s1 DD;s2 CF;s4 CC R33;s5 JB;s7 JO out81;s8 RP;s9 AC out71;s10 GS Y22 out66;s19 AJ G52 out81;s26 AD Y45 R67;s99 MI;b12 HR;b6 ML in81;b11 DO;b14 SH;b22 AP in81;b24 DL in66 Y77;b25 CM in71
+11/08/2026 h 2-0 Armagh City # s1 DD;s2 CF;s3 MU;s4 CC;s5 JB;s6 ML Y56 out56;s8 RP out78;s9 AC;s19 AJ;s22 AP out56;s99 MI G7 G75 out87;b12 HR;b11 DO in56;b14 SH in78;b24 DL;b25 CM in87;b26 AD in56
+11/12/2026 h 1-3 Ballinamallard United # s1 DD;s2 CF;s4 CC;s5 JB;s6 ML out67;s7 JO;s8 RP out76;s9 AC Y64 out67;s10 GS out67;s14 SH out76;s19 AJ G12;b11 DO in67;b21 DT in76;b22 AP in76;b24 DL in67;b25 CM;b26 AD;b99 MI in67
+12/09/2026 h 6-2 Moyola Park # s1 DD;s2 CF;s3 MU out77;s4 CC;s7 JO G22;s8 RP out77;s9 AC G26;s10 GS G52 out70;s19 AJ G12 G72 out77;s26 AD;s99 MI G59 out70;b12 HR;b6 ML in70;b11 DO in77;b14 SH in77;b21 DT in77;b22 AP in70;b24 DL
+13/11/2026 a 1-1 Newington # s1 DD;s2 CF;s4 CC;s5 JB;s7 JO Y66;s8 RP;s10 GS;s14 SH G31;s19 AJ;s22 AP out76;s99 MI;b12 HR;b6 ML;b11 DO;b16 MM;b21 DT;b24 DL in76;b25 CM
+15/08/2026 h 1-3 Ards # s1 DD;s2 CF;s3 MU R52;s4 CC Y90;s5 JB Y40;s6 ML out56;s8 RP out69;s9 AC out73;s19 AJ G78;s22 AP out56;s99 MI;b12 HR;b7 JO in56;b10 GS in69 Y87;b11 DO in73;b24 DL in56;b25 CM;b26 AD
+17/10/2026 a 2-2 Ballinamallard United # s1 DD;s2 CF;s5 JB;s7 JO;s8 RP G47 Y52;s9 AC G42;s10 GS Y57 out63;s14 SH out18;s19 AJ;s25 CM;s99 MI out79;b6 ML;b11 DO;b16 MM;b21 DT;b22 AP in79;b24 DL in63;b26 AD in18 Y87
+17/11/2026 h 0-3 Glenavon # s1 DD;s2 CF;s4 CC;s5 JB;s7 JO Y42 out46;s8 RP;s10 GS Y64 out68;s14 SH;s19 AJ out68;s22 AP;s99 MI out86;b12 HR;b6 ML in68;b11 DO in68;b16 MM in86;b24 DL in46 Y82;b25 CM
+19/09/2026 a 0-2 Institute # s1 DD R2;s2 CF;s3 MU out76;s4 CC;s7 JO out76;s8 RP;s9 AC out68;s10 GS out4;s19 AJ;s26 AD;s99 MI out68;b12 HR in4;b6 ML in76;b11 DO in68;b16 MM;b21 DT;b22 AP in68;b23 AR in76
+19/12/2026 a 3-1 Armagh City # s1 DD;s2 CF;s4 CC;s5 JB out32;s6 ML out66;s8 RP G40;s9 AC out76;s10 GS out66;s14 SH;s19 AJ;s24 DL;b12 HR;b11 DO in66;b21 DT;b22 AP in76 G83;b25 CM in32 Y76;b55 MM;b99 MI in66
+21/08/2026 a 3-0 Newry City # s1 DD;s2 CF;s4 CC;s7 JO out76;s8 RP G78;s9 AC G32;s19 AJ Y25 out81;s24 DL out52;s25 CM;s26 AD;s99 MI G49 out81;b12 HR;b6 ML in52;b10 GS in76;b11 DO in81;b14 SH;b21 DT;b22 AP in81 Y86
+21/10/2026 h 5-2 Crusaders AET # s1 DD;s2 CF;s5 JB;s7 JO out102;s8 RP G41 G82 G94;s9 AC out96;s19 AJ G118;s22 AP out69;s24 DL Y51 out54;s25 CM;s26 AD out69;b12 HR;b6 ML in96;b10 GS in54 Y58;b11 DO in69;b16 MM;b21 DT in102 G116;b99 MI in69
+21/11/2026 h 1-0 Institute # s1 DD;s2 CF;s4 CC;s5 JB;s6 ML out90;s8 RP R86;s9 AC;s11 DO G65 out70;s14 SH;s24 DL Y68;s99 MI out90;b12 HR;b16 MM;b19 AJ in70;b21 DT;b22 AP;b25 CM in90;b26 AD in90
+24/11/2026 h 0-2 Cliftonville # s1 DD;s2 CF;s4 CC;s6 ML Y39;s8 RP out88;s9 AC;s11 DO out46;s14 SH;s24 DL out73;s25 CM;s99 MI out65;b12 HR;b5 JB;b16 MM in88;b19 AJ in46;b21 DT in65;b26 AD in73
+25/09/2026 a 2-0 Rathfriland Rangers # s12 HR;s2 CF;s4 CC;s5 JB;s7 JO Y36 G45 out73;s8 RP out85;s9 AC out79;s10 GS G23 Y62 out73;s19 AJ out85;s26 AD;s99 MI;b6 ML in73;b11 DO in85;b14 SH in85;b21 DT;b22 AP in79;b24 DL in73;b25 CM
+27/11/2026 h 1-1 H&W Welders # s1 DD;s2 CF;s4 CC Y90;s5 JB;s6 ML Y79;s8 RP;s9 AC;s11 DO out86;s14 SH Y38;s19 AJ G14;s24 DL Y45 out72;b12 HR;b10 GS;b16 MM;b21 DT in86;b25 CM;b26 AD;b99 MI in72
+28/08/2026 a 3-3 Loughgall # s1 DD;s2 CF;s4 CC G15;s7 JO out71;s8 RP;s9 AC;s11 DO out51;s19 AJ;s24 DL G61 out80;s25 CM Y35;s26 AD;b12 HR;b6 ML in51;b10 GS in71;b14 SH;b21 DT;b22 AP in80 G81
+01/09/2026 h 2-2 Oxford Sunnyside # s12 HR;s2 CF;s3 MU;s4 CC;s6 ML out73;s10 GS G50;s11 DO out73;s14 SH;s19 AJ out73;s21 DT out81;s99 MI G57;b1 DD;b7 JO in73;b8 RP in73;b9 AC in73;b25 CM;b26 AD;b27 JM in81
+13/10/2026 a 1-1 Loughgall # s12 HR;s2 CF;s6 ML;s11 DO;s14 SH;s16 MM out79;s21 DT out66;s22 AP;s24 DL Y49 out66;s25 CM Y80;s99 MI;b1 DD;b5 JB;b7 JO;b8 RP in79;b9 AC in66;b10 GS;b19 AJ in66 G90

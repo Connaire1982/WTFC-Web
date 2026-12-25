@@ -59,10 +59,41 @@ async function contact(request, env, url) {
   }
 }
 
+// POST /api/signup stores a Play It email sign-up in the wtfc-fans D1 database (FANS binding).
+// The consent wording is recorded with each sign-up, so keep it identical to the tick box in play.html.
+const CONSENT = "Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.";
+async function signup(request, env, url) {
+  if (request.method !== 'POST') return reply(405, false);
+  if (request.headers.get('Origin') !== url.origin) return reply(403, false);
+  if (!env.FANS) return reply(503, false);
+  let d;
+  try {
+    const raw = await request.text();
+    if (raw.length > 2000) return reply(413, false);
+    d = JSON.parse(raw);
+  } catch (e) { return reply(400, false); }
+  if (!d || typeof d !== 'object') return reply(400, false);
+  if (d.website) return reply(200, true); // hidden field only bots fill in
+  const email = line(d.email, 200).toLowerCase(), name = line(d.name, 24);
+  if (d.consent !== true || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return reply(400, false);
+  const now = new Date(), old = new Date(now); old.setFullYear(old.getFullYear() - 2);
+  try {
+    await env.FANS.batch([
+      env.FANS.prepare('INSERT INTO signups (email, name, consent_text, source, consented_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT(email) DO UPDATE SET last_seen_at = ?5').bind(email, name, CONSENT, 'play-it', now.toISOString()),
+      env.FANS.prepare('DELETE FROM signups WHERE last_seen_at < ?1').bind(old.toISOString()), // two-year limit promised in privacy.html
+    ]);
+    return reply(200, true);
+  } catch (e) {
+    console.error('signup failed', String(e));
+    return reply(502, false);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/contact') return contact(request, env, url);
+    if (url.pathname === '/api/signup') return signup(request, env, url);
     const path = repoPath(url.pathname);
     if (!path || path.includes('..')) return env.ASSETS.fetch(request);
     const ext = path.split('.').pop().toLowerCase();

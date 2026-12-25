@@ -24,9 +24,26 @@ function text(g, s, x, y, size, max, o = {}) {
 }
 const surname = p => p.name.replace(/^([A-Z]) /, '$1. ');
 const has = v => v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v));
-const stats = p => [['Apps', p.apps], ['Goals', p.goals], ['Clean sheets', p.cleanSheets], ['Minutes', p.minutes]].filter(s => has(s[1])).slice(0, 4);
 
-async function card(p, season) {
+// The 'Point rating, out of 100. Everything comes from match records, nothing is opinion.
+//   Engine     share of the season's minutes played
+//   Attack     goals per 90 minutes; Defence: clean sheets per 90 (on the pitch 60 minutes or more)
+//   Discipline starts at 99 and drops for yellow and red cards
+// Overall = 40% engine + 35% the stronger of attack and defence + 10% the other + 15% discipline, moved on to a 60-99 scale.
+// The +4 stops one good game making a star; under 180 minutes a player shows as NEW.
+function rating(p, matches) {
+  if (![p.minutes, matches].every(has) || !Number(matches)) return null;
+  const v = k => Number(p[k]) || 0, n = v('minutes') / 90, to = x => Math.round(40 + 59 * Math.max(0, Math.min(1, x)));
+  const attack = to(v('goals') / (n + 4) / .33), defence = to((v('cleanSheets') + .8) / (n + 4) / .26), engine = to((n / matches) ** .6);
+  const discipline = Math.max(40, Math.round(99 - (v('yellows') + 4 * v('reds')) * 14.4 / (n + 3))), keeper = /keeper/i.test(p.position || '');
+  const best = keeper ? defence : Math.max(attack, defence), other = keeper ? defence : Math.min(attack, defence);
+  const overall = Math.min(99, Math.round(60 + (.4 * engine + .35 * best + .1 * other + .15 * discipline - 50) * .75));
+  return { overall: v('minutes') < 180 ? null : overall, attack, defence, engine, discipline, keeper };
+}
+const stats = (p, r) => [['Apps', p.apps], r && r.keeper ? ['Clean sheets', p.cleanSheets] : ['Goals', p.goals], ...(r && r.overall ? [r.keeper ? null : ['Attack', r.attack, 1], ['Defence', r.defence, 1], ['Engine', r.engine, 1], ['Discipline', r.discipline, 1]] : [['Minutes', p.minutes]])].filter(s => s && has(s[1]));
+
+async function card(p, season, matches) {
+  const r = rating(p, matches);
   const [c, g] = canvas(); const [, crest, photo] = await Promise.all([fonts(), img('/logo.svg'), local(p.photo) ? img(p.photo) : null]);
   // frame
   let q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, SKY); q.addColorStop(.5, GOLD); q.addColorStop(1, GREEN);
@@ -41,6 +58,10 @@ async function card(p, season) {
   g.fillStyle = SKY; g.beginPath(); g.moveTo(290, 30); g.lineTo(306, 30); g.lineTo(212, 344); g.lineTo(30, 344); g.lineTo(30, 330); g.lineTo(200, 330); g.fill();
   if (has(p.number)) text(g, String(p.number), 136, 246, 190, 150, { align: 'center' });
   if (crest) g.drawImage(crest, 862, 66, 150, 150);
+  if (r) { // rating badge
+    const x = 937, y = 330; g.fillStyle = NAVY; g.beginPath(); g.arc(x, y, 92, 0, 7); g.fill(); g.lineWidth = 9; g.strokeStyle = GOLD; g.stroke();
+    text(g, r.overall ? String(r.overall) : 'New', x, y + 34, r.overall ? 116 : 78, 150, { align: 'center', color: GOLD }); text(g, 'Rating', x, y + 66, 24, 0, { align: 'center', font: BODY, weight: 600 });
+  }
   // name plate
   g.fillStyle = NAVY; g.beginPath(); g.moveTo(30, 890); g.lineTo(W - 30, 800); g.lineTo(W - 30, H); g.lineTo(30, H); g.fill();
   g.strokeStyle = SKY; g.lineWidth = 14; g.beginPath(); g.moveTo(20, 891); g.lineTo(W - 20, 799); g.stroke();
@@ -51,10 +72,10 @@ async function card(p, season) {
   if (p.captain) { const cx = 78 + lw + 58; g.fillStyle = GOLD; g.beginPath(); g.arc(cx, 1024, 38, 0, 7); g.fill(); text(g, 'C', cx, 1043, 54, 0, { color: NAVY, align: 'center' }); }
   text(g, [p.position, 'First team', season].filter(Boolean).join('  ·  '), 80, 1128, 32, 920, { font: BODY, weight: 600, color: GOLD });
   // stats
-  const st = stats(p);
+  const st = stats(p, r);
   if (st.length) { const gap = 16, w = (920 - gap * (st.length - 1)) / st.length;
-    st.forEach(([l, v], i) => { const x = 80 + i * (w + gap); g.fillStyle = '#ffffff17'; rr(g, x, 1156, w, 112, 16); g.fill();
-      text(g, Number(v).toLocaleString('en-GB'), x + w / 2, 1222, 68, w - 20, { align: 'center' }); text(g, l, x + w / 2, 1254, 24, w - 20, { align: 'center', font: BODY, weight: 600, color: SKY }); });
+    st.forEach(([l, v, sub], i) => { const x = 80 + i * (w + gap); g.fillStyle = '#ffffff17'; rr(g, x, 1156, w, 112, 16); g.fill();
+      text(g, Number(v).toLocaleString('en-GB'), x + w / 2, 1222, 68, w - 20, { align: 'center', color: sub ? GOLD : '#fff' }); text(g, l, x + w / 2, 1254, 24, w - 12, { align: 'center', font: BODY, weight: 600, color: SKY }); });
   } else text(g, "Back the 'Point, bring the noise!", 80, 1225, 40, 900, { font: '"Rock Salt",cursive', color: GREEN });
   g.restore();
   text(g, SITE, W / 2, 1306, 26, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
@@ -69,7 +90,8 @@ function slots(name) {
   return out;
 }
 
-async function team({ formation, picks, captain, manager, fixture }) {
+async function team({ formation, picks, captain, manager, fixture, matches }) {
+  const rs = picks.map(p => p && rating(p, matches)).filter(r => r && r.overall).map(r => r.overall), avg = rs.length > 7 ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : 0;
   const [c, g] = canvas();
   const ps = picks.map(p => p && local(p.photo) ? img(p.photo) : null);
   const [, crest, opp, ...ph] = await Promise.all([fonts(), img('/logo.svg'), fixture && fixture.logo ? img(fixture.logo, true) : null, ...ps]);
@@ -77,7 +99,7 @@ async function team({ formation, picks, captain, manager, fixture }) {
   if (crest) g.drawImage(crest, 40, 34, 150, 150);
   text(g, manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, opp ? 660 : 820);
   text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, opp ? 660 : 820, { font: BODY, weight: 600, color: SKY });
-  text(g, `Formation ${formation}`, 216, 182, 26, 0, { font: BODY, weight: 600, color: GOLD });
+  text(g, `Formation ${formation}${avg ? `  ·  Team rating ${avg}` : ''}`, 216, 182, 26, 0, { font: BODY, weight: 600, color: GOLD });
   if (opp) { g.fillStyle = '#fff'; g.beginPath(); g.arc(964, 109, 70, 0, 7); g.fill(); const k = 96 / Math.max(opp.width, opp.height); g.drawImage(opp, 964 - opp.width * k / 2, 109 - opp.height * k / 2, opp.width * k, opp.height * k); }
   // pitch
   const X = 40, Y = 214, PW = W - 80, PH = 1050;
@@ -107,5 +129,5 @@ const save = (b, name) => { const a = document.createElement('a'), u = URL.creat
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { card, team, slots, FORMATIONS, canShare, save, share, slug, surname, local, has };
+window.WTFC = { rating, card, team, slots, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();
