@@ -5,63 +5,63 @@
    "name": "Devine",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/devine.jpg"
   },
   {
    "number": 2,
    "name": "Farley",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/farley.jpg"
   },
   {
    "number": 4,
    "name": "Crane",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/crane.jpg"
   },
   {
    "number": 5,
    "name": "Boyle",
    "captain": true,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/boyle.jpg"
   },
   {
    "number": 6,
    "name": "Lynch",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/lynch.jpg"
   },
   {
    "number": 7,
    "name": "J O'Hanlon",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/j-ohanlon.jpg"
   },
   {
    "number": 8,
    "name": "Powell",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/powell.jpg"
   },
   {
    "number": 9,
    "name": "Carroll",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/carroll.jpg"
   },
   {
    "number": 10,
    "name": "Storey",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/storey.jpg"
   },
   {
    "number": 11,
@@ -96,7 +96,7 @@
    "name": "Jinadu",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/jinadu.jpg"
   },
   {
    "number": 21,
@@ -110,14 +110,14 @@
    "name": "Prendergast",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/prendergast.jpg"
   },
   {
    "number": 24,
    "name": "Loye",
    "captain": false,
    "position": "",
-   "photo": ""
+   "photo": "/img/squad/loye.jpg"
   },
   {
    "number": 25,

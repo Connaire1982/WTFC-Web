@@ -129,7 +129,13 @@ dialog.art .x{position:absolute;top:12px;right:12px;width:40px;height:40px;borde
 .squad b{font:400 40px/1 "Bebas Neue",sans-serif;color:var(--sky);min-width:1.6em}
 .squad span{font:400 26px/1 "Bebas Neue",sans-serif;overflow-wrap:normal}
 .squad small{display:block;font:600 13px/1.4 Figtree,sans-serif;color:var(--sky)}
-.squad div:has(img){flex-wrap:wrap}.squad img{flex:0 0 100%;width:100%;height:170px;border-radius:10px;object-fit:cover;object-position:top}
+/* Once any player has a photo, every card is the same shape; players without one show the crest. */
+.squad:has(img){grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.squad:has(img) div{flex-wrap:wrap;align-content:flex-start;padding:12px;gap:10px 8px}
+.squad:has(img) b{min-width:0;font-size:34px}.squad:has(img) span{font-size:23px}
+.squad img,.squad:has(img) div:not(:has(img))::before{flex:0 0 100%;width:100%;aspect-ratio:1;border-radius:10px}
+.squad img{height:auto;object-fit:cover;object-position:top}
+.squad:has(img) div:not(:has(img))::before{content:"";background:#DCE6F2 url(logo.svg) center/52% no-repeat}
 .info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:20px}
 .off,.pol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .off li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-bottom:1px solid var(--line);padding:10px 0}
