@@ -91,7 +91,7 @@ nav a:hover{background:#ffffff1a}
 .soc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
 .sc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .sc h3{margin:0}
-.sc .feed{flex:1;min-height:120px;overflow:hidden;border-radius:12px}
+.sc .feed{flex:1;overflow:hidden;border-radius:12px}
 .sc .feed iframe{width:100%;border:0;display:block}
 .sc .handle{font-family:'Bebas Neue',sans-serif;font-size:clamp(24px,2.3vw,32px);overflow-wrap:anywhere;color:light-dark(#000D52,#3DC2FF);margin:0}
 .sc .btn{align-self:flex-start}
@@ -270,7 +270,7 @@ footer .legal{display:block;border-top:1px solid #ffffff22;margin-top:32px;paddi
   <h2>Follow the 'Point</h2>
   <p class="lede">Matchday updates, team news and goals, as they happen.</p>
   <div class="soc">
-   <article class="sc fb"><h3>Facebook</h3><div class="feed" id="fbfeed"><p>Latest posts, photos and matchday graphics.</p></div><a class="btn p" href="https://www.facebook.com/warrenpoint.town" rel="noopener" target="_blank">Follow on Facebook</a></article>
+   <article class="sc fb"><h3>Facebook</h3><div class="feed" id="fbfeed"><p class="handle">Warrenpoint Town FC</p><p>Latest posts, photos and matchday graphics.</p></div><a class="btn p" href="https://www.facebook.com/warrenpoint.town" rel="noopener" target="_blank">Follow on Facebook</a></article>
    <article class="sc ig"><h3>Instagram</h3><div class="feed" id="igfeed"><p class="handle">@warrenpointtownofficial</p><p>Photos and reels from Milltown and on the road.</p></div><a class="btn p" href="https://www.instagram.com/warrenpointtownofficial/" rel="noopener" target="_blank">Follow on Instagram</a></article>
   </div>
  </div>
@@ -455,9 +455,7 @@ fetch('/content/news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.rej
  articles=a.sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));renderNews();}).catch(()=>{});
 
 
-// Social feeds. FB_PAGE: the club's facebook.com page address (feed embed). X embeds a timeline.
-const FB_PAGE='https://www.facebook.com/warrenpoint.town';
-if(FB_PAGE){const w=Math.min(500,document.getElementById('fbfeed').clientWidth||340);document.getElementById('fbfeed').innerHTML=`<iframe title="Warrenpoint Town FC on Facebook" src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(FB_PAGE)}&tabs=timeline&width=${w}&height=520&small_header=true&adapt_container_width=true&hide_cta=true" height="520" loading="lazy" allow="encrypted-media"></iframe>`;}
+// Social feeds. Facebook is a plain link card: its page embed shows no posts for the club's page (checked 25 Dec 2026). X embeds a timeline.
 
 let next=fixtures.find(f=>f.d&&day(f.d)>=today);
 const cnt=document.getElementById('count');
