@@ -38,7 +38,7 @@ nav{margin-left:auto;display:flex;gap:4px}
 nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
 nav a:hover{background:#ffffff1a}
 #menu{display:none;margin-left:auto;background:none;border:0;color:#fff;width:48px;height:48px;font-size:28px;cursor:pointer}
-@media(max-width:1080px){#menu{display:block}nav{display:none;position:absolute;inset:68px 0 auto 0;flex-direction:column;background:var(--deep);padding:8px max(5vw,16px) 20px}nav.open{display:flex}nav a{padding:14px 8px;border-bottom:1px solid #ffffff1f}}
+@media(max-width:1180px){#menu{display:block}nav{display:none;position:absolute;inset:68px 0 auto 0;flex-direction:column;background:var(--deep);padding:8px max(5vw,16px) 20px}nav.open{display:flex}nav a{padding:14px 8px;border-bottom:1px solid #ffffff1f}}
 
 /* hero */
 .hero{position:relative;color:#fff;overflow:hidden;padding-bottom:0;background:linear-gradient(90deg,#000D52f2 0%,#000D52b8 45%,#000D5240 100%),linear-gradient(0deg,#000D52 0%,#000D5200 40%),url(img/milltown.jpg) center 70%/cover,var(--navy)}
@@ -80,6 +80,7 @@ nav a:hover{background:#ffffff1a}
 
 .crest{width:28px;height:28px;object-fit:contain;vertical-align:middle;margin:0 6px}
 .fxr .t .crest:first-child{margin-left:0}
+.scroll{overflow-x:auto}@media(max-width:480px){.tbl th,.tbl td{padding-inline:4px!important;font-size:15px}}footer a{overflow-wrap:anywhere}
 .tbl{width:100%;border-collapse:collapse;font-size:16px}
 .tbl th,.tbl td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line)}
 .tbl th:nth-child(2),.tbl td:nth-child(2){text-align:left}
@@ -136,6 +137,12 @@ dialog.art .x{position:absolute;top:12px;right:12px;width:40px;height:40px;borde
 .squad img,.squad:has(img) div:not(:has(img))::before{flex:0 0 100%;width:100%;aspect-ratio:1;border-radius:10px}
 .squad img{height:auto;object-fit:cover;object-position:top}
 .squad:has(img) div:not(:has(img))::before{content:"";background:#DCE6F2 url(logo.svg) center/52% no-repeat}
+.squad div{position:relative}.squad div>button{position:absolute;inset:0;border:0;border-radius:14px;background:none;cursor:pointer}.squad div:hover{box-shadow:0 0 0 3px var(--sky)}
+dialog.pcard{border:0;padding:14px;border-radius:20px;background:var(--deep);color:#fff;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 16px);overflow:auto}
+dialog.pcard::backdrop{background:rgba(0,5,30,.8)}
+dialog.pcard img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 130px);aspect-ratio:4/5;border-radius:14px;background:#000D52}
+dialog.pcard .row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+dialog.pcard .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;border:0;background:#000a3fe6;color:#fff;font-size:24px;cursor:pointer;z-index:1}
 .info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:20px}
 .off,.pol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .off li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-bottom:1px solid var(--line);padding:10px 0}
@@ -199,7 +206,7 @@ footer .legal{display:block;border-top:1px solid #ffffff22;margin-top:32px;paddi
   </a>
   <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="nav">☰</button>
   <nav id="nav">
-   <a href="#fixtures">Fixtures</a><a href="#news">News</a><a href="#teams">Teams</a><a href="#squad">Squad</a><a href="#club">Club</a><a href="#milltown">Milltown</a><a href="#join">Get involved</a><a href="#info">Club info</a><a href="#contact">Contact</a>
+   <a href="#fixtures">Fixtures</a><a href="#news">News</a><a href="#teams">Teams</a><a href="#squad">Squad</a><a href="/play">Play it</a><a href="#club">Club</a><a href="#milltown">Milltown</a><a href="#join">Get involved</a><a href="#info">Club info</a><a href="#contact">Contact</a>
   </nav>
  </div>
 </header>
@@ -224,7 +231,8 @@ footer .legal{display:block;border-top:1px solid #ffffff22;margin-top:32px;paddi
    </div>
    <div class="count" id="count" aria-live="off"></div>
    <p class="meta" id="nxmeta">Sat 26 December · Milltown · 3pm kick-off to be confirmed</p>
-   <a class="btn p" style="width:100%" href="#contact">Ticket and travel info</a>
+   <a class="btn p" style="width:100%" href="/play">Pick your team</a>
+   <a class="btn g" style="width:100%;margin-top:10px" href="#contact">Ticket and travel info</a>
   </aside>
  </div>
 </section>
@@ -283,8 +291,10 @@ footer .legal{display:block;border-top:1px solid #ffffff22;margin-top:32px;paddi
 <section class="band" id="squad">
  <div class="wrap">
   <h2>First-team squad</h2>
+  <p>Tap a player to open their card and share it.</p>
   <div class="squad" id="sq"></div>
   <p class="note">Squad numbers from this season's matchday line-ups.</p>
+  <dialog class="pcard" id="pc" aria-label="Player card"><button class="x" aria-label="Close">×</button><img id="pci" alt="" width="1080" height="1350"><div class="row"><button class="btn p" id="pcs">Share card</button><button class="btn g" id="pcd">Save picture</button></div></dialog>
  </div>
 </section>
 
@@ -387,6 +397,7 @@ footer .legal{display:block;border-top:1px solid #ffffff22;margin-top:32px;paddi
  <div class="wrap legal">© <span id="yr"></span> Warrenpoint Town Football Club. Member of the Northern Ireland Football League. <a href="/club-login" style="text-decoration:underline">Club login</a></div>
 </footer>
 
+<script src="/cards.js"></script>
 <script>
 {
 let fixtures=[
@@ -476,7 +487,15 @@ const put=(id,html)=>{document.getElementById(id).innerHTML=html};
 const paras=s=>String(s).split(/\n\s*\n/).map(p=>`<p>${esc(p.trim()).replace(/\n/g,'<br>')}</p>`).join('');
 const safe=u=>/^(https?:\/\/|\/(?!\/))/i.test(u||'')?esc(u):'';
 const load=(name,fn)=>fetch(`/content/${name}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(fn).catch(e=>console.warn('content/'+name,e));
-load('squad',d=>put('sq',(d.players||[]).filter(p=>p&&p.name).sort((x,y)=>(x.number??999)-(y.number??999)).map(p=>`<div>${safe(p.photo)?`<img src="${safe(p.photo)}" alt="" loading="lazy">`:''}<b>${esc(p.number??'')}</b><span>${esc(p.name)}${p.captain?' (C)':''}${p.position?`<small>${esc(p.position)}</small>`:''}</span></div>`).join('')));
+load('squad',d=>{put('sq',(d.players||[]).filter(p=>p&&p.name).sort((x,y)=>(x.number??999)-(y.number??999)).map(p=>`<div>${safe(p.photo)?`<img src="${safe(p.photo)}" alt="" loading="lazy">`:''}<b>${esc(p.number??'')}</b><span>${esc(p.name)}${p.captain?' (C)':''}${p.position?`<small>${esc(p.position)}</small>`:''}</span><button type="button" data-n="${esc(p.name)}" aria-label="Open player card for ${esc(p.fullName||p.name)}"></button></div>`).join(''));squad=d.players||[]});
+// Player cards, drawn by cards.js.
+let squad=[],made=null;const pc=document.getElementById('pc'),season=`${today.getMonth()>=6?today.getFullYear():today.getFullYear()-1}/${String((today.getMonth()>=6?today.getFullYear():today.getFullYear()-1)+1).slice(2)}`;
+document.getElementById('sq').addEventListener('click',async e=>{const b=e.target.closest('button[data-n]');const p=b&&squad.find(x=>x.name===b.dataset.n);if(!p||!window.WTFC)return;
+ const im=document.getElementById('pci'),s=document.getElementById('pcs'),d=document.getElementById('pcd');made=null;im.removeAttribute('src');im.alt=`Player card for ${p.fullName||p.name}`;s.hidden=!WTFC.canShare();s.disabled=d.disabled=true;pc.showModal();
+ const bl=await WTFC.card(p,season);if(!pc.open)return;made={b:bl,n:`wtfc-${WTFC.slug(p.fullName||p.name)}.jpg`,t:`${p.fullName||p.name}, Warrenpoint Town FC`};im.src=URL.createObjectURL(bl);s.disabled=d.disabled=false});
+document.getElementById('pcs').addEventListener('click',()=>made&&WTFC.share(made.b,made.n,made.t));
+document.getElementById('pcd').addEventListener('click',()=>made&&WTFC.save(made.b,made.n));
+pc.addEventListener('click',e=>{if(e.target===pc||e.target.classList.contains('x'))pc.close()});
 load('officials',d=>put('off',(d.officials||[]).filter(o=>o&&o.role).map(o=>{const c=[o.name&&esc(o.name),o.email&&`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`,o.phone&&`<a href="tel:${esc(String(o.phone).replace(/[^+\d]/g,''))}">${esc(o.phone)}</a>`].filter(Boolean);
  return `<li><strong>${esc(o.role)}</strong><small>${c.length?c.join('<br>'):'Name and contact to be added'}</small></li>`}).join('')));
 load('policies',d=>put('pol',(d.policies||[]).filter(p=>p&&p.title).map(p=>safe(p.file)?`<li><a href="${safe(p.file)}" target="_blank" rel="noopener">${esc(p.title)}</a><small>PDF</small></li>`:`<li>${esc(p.title)}<small>PDF to upload</small></li>`).join('')));

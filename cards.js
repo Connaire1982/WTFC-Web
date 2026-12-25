@@ -1,0 +1,111 @@
+// Shared by index.html (player cards) and play.html (Play It): draws shareable JPGs in the browser.
+// Nothing here is uploaded: the picture is made on the visitor's own device.
+(() => {
+const NAVY = '#000D52', DEEP = '#000a3f', SKY = '#3DC2FF', GOLD = '#FFDB7D', GREEN = '#00FF87', PALE = '#DCE6F2';
+const W = 1080, H = 1350, SITE = 'warrenpointtownfc.co.uk';
+const HEAD = '"Bebas Neue",Impact,sans-serif', BODY = 'Figtree,system-ui,sans-serif';
+
+const cache = {};
+const img = (src, cors) => cache[src] ||= new Promise(ok => {
+  const i = new Image(); if (cors) i.crossOrigin = 'anonymous';
+  i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src;
+});
+const local = u => /^\/(?!\/)/.test(u || '') ? u : '';
+const fonts = () => document.fonts ? Promise.all([document.fonts.load(`60px "Bebas Neue"`), document.fonts.load(`600 30px Figtree`), document.fonts.load(`30px "Rock Salt"`)]).catch(() => {}) : 0;
+
+const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+const blob = c => new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function text(g, s, x, y, size, max, o = {}) {
+  const f = z => `${o.weight || 400} ${z}px ${o.font || HEAD}`;
+  g.font = f(size); while (max && size > 14 && g.measureText(s).width > max) g.font = f(--size);
+  g.fillStyle = o.color || '#fff'; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y);
+  return g.measureText(s).width;
+}
+const surname = p => p.name.replace(/^([A-Z]) /, '$1. ');
+const has = v => v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v));
+const stats = p => [['Apps', p.apps], ['Goals', p.goals], ['Clean sheets', p.cleanSheets], ['Minutes', p.minutes]].filter(s => has(s[1])).slice(0, 4);
+
+async function card(p, season) {
+  const [c, g] = canvas(); const [, crest, photo] = await Promise.all([fonts(), img('/logo.svg'), local(p.photo) ? img(p.photo) : null]);
+  // frame
+  let q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, SKY); q.addColorStop(.5, GOLD); q.addColorStop(1, GREEN);
+  g.fillStyle = q; g.fillRect(0, 0, W, H);
+  g.save(); rr(g, 30, 30, W - 60, H - 60, 44); g.clip(); g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+  // picture panel
+  g.fillStyle = PALE; g.fillRect(30, 30, W - 60, 900);
+  if (photo) { g.imageSmoothingQuality = 'high'; g.drawImage(photo, 30, 84, 1020, 1020); }
+  else if (crest) { g.globalAlpha = .9; g.drawImage(crest, 330, 260, 470, 470); g.globalAlpha = 1; }
+  // number slab, cut on the diagonal
+  g.fillStyle = NAVY; g.beginPath(); g.moveTo(30, 30); g.lineTo(290, 30); g.lineTo(200, 330); g.lineTo(30, 330); g.fill();
+  g.fillStyle = SKY; g.beginPath(); g.moveTo(290, 30); g.lineTo(306, 30); g.lineTo(212, 344); g.lineTo(30, 344); g.lineTo(30, 330); g.lineTo(200, 330); g.fill();
+  if (has(p.number)) text(g, String(p.number), 136, 246, 190, 150, { align: 'center' });
+  if (crest) g.drawImage(crest, 862, 66, 150, 150);
+  // name plate
+  g.fillStyle = NAVY; g.beginPath(); g.moveTo(30, 890); g.lineTo(W - 30, 800); g.lineTo(W - 30, H); g.lineTo(30, H); g.fill();
+  g.strokeStyle = SKY; g.lineWidth = 14; g.beginPath(); g.moveTo(20, 891); g.lineTo(W - 20, 799); g.stroke();
+  const full = (p.fullName || '').trim(), sp = full.indexOf(' ');
+  const first = full ? full.slice(0, sp) : '', last = full ? full.slice(sp + 1) : p.name;
+  if (first) text(g, first, 80, 944, 52, 500, { color: SKY });
+  const lw = text(g, last, 78, 1076, 150, p.captain ? 760 : 920);
+  if (p.captain) { const cx = 78 + lw + 58; g.fillStyle = GOLD; g.beginPath(); g.arc(cx, 1024, 38, 0, 7); g.fill(); text(g, 'C', cx, 1043, 54, 0, { color: NAVY, align: 'center' }); }
+  text(g, [p.position, 'First team', season].filter(Boolean).join('  ·  '), 80, 1128, 32, 920, { font: BODY, weight: 600, color: GOLD });
+  // stats
+  const st = stats(p);
+  if (st.length) { const gap = 16, w = (920 - gap * (st.length - 1)) / st.length;
+    st.forEach(([l, v], i) => { const x = 80 + i * (w + gap); g.fillStyle = '#ffffff17'; rr(g, x, 1156, w, 112, 16); g.fill();
+      text(g, Number(v).toLocaleString('en-GB'), x + w / 2, 1222, 68, w - 20, { align: 'center' }); text(g, l, x + w / 2, 1254, 24, w - 20, { align: 'center', font: BODY, weight: 600, color: SKY }); });
+  } else text(g, "Back the 'Point, bring the noise!", 80, 1225, 40, 900, { font: '"Rock Salt",cursive', color: GREEN });
+  g.restore();
+  text(g, SITE, W / 2, 1306, 26, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
+  return blob(c);
+}
+
+// Formations: rows from goalkeeper up. Every row is spread evenly across the pitch.
+const FORMATIONS = { '4-4-2': [4, 4, 2], '4-3-3': [4, 3, 3], '4-2-3-1': [4, 2, 3, 1], '3-5-2': [3, 5, 2], '5-3-2': [5, 3, 2], '3-4-3': [3, 4, 3], '4-1-4-1': [4, 1, 4, 1], '4-5-1': [4, 5, 1] };
+function slots(name) {
+  const rows = [1, ...(FORMATIONS[name] || FORMATIONS['4-4-2'])], n = rows.length, out = [];
+  rows.forEach((k, r) => { for (let i = 0; i < k; i++) out.push({ x: k === 1 ? .5 : k === 2 ? (i ? .68 : .32) : .1 + .8 * i / (k - 1), y: .9 - .8 * r / (n - 1) }); });
+  return out;
+}
+
+async function team({ formation, picks, captain, manager, fixture }) {
+  const [c, g] = canvas();
+  const ps = picks.map(p => p && local(p.photo) ? img(p.photo) : null);
+  const [, crest, opp, ...ph] = await Promise.all([fonts(), img('/logo.svg'), fixture && fixture.logo ? img(fixture.logo, true) : null, ...ps]);
+  g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
+  if (crest) g.drawImage(crest, 40, 34, 150, 150);
+  text(g, manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, opp ? 660 : 820);
+  text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, opp ? 660 : 820, { font: BODY, weight: 600, color: SKY });
+  text(g, `Formation ${formation}`, 216, 182, 26, 0, { font: BODY, weight: 600, color: GOLD });
+  if (opp) { g.fillStyle = '#fff'; g.beginPath(); g.arc(964, 109, 70, 0, 7); g.fill(); const k = 96 / Math.max(opp.width, opp.height); g.drawImage(opp, 964 - opp.width * k / 2, 109 - opp.height * k / 2, opp.width * k, opp.height * k); }
+  // pitch
+  const X = 40, Y = 214, PW = W - 80, PH = 1050;
+  g.save(); rr(g, X, Y, PW, PH, 26); g.clip();
+  for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#0c7a45' : '#0a6d3d'; g.fillRect(X, Y + i * PH / 10, PW, PH / 10 + 1); }
+  g.strokeStyle = '#ffffff80'; g.lineWidth = 4; g.strokeRect(X + 20, Y + 20, PW - 40, PH - 40);
+  g.beginPath(); g.moveTo(X + 20, Y + PH / 2); g.lineTo(X + PW - 20, Y + PH / 2); g.stroke(); g.beginPath(); g.arc(W / 2, Y + PH / 2, 110, 0, 7); g.stroke();
+  g.strokeRect(W / 2 - 240, Y + 20, 480, 150); g.strokeRect(W / 2 - 240, Y + PH - 170, 480, 150); g.strokeRect(W / 2 - 110, Y + 20, 220, 60); g.strokeRect(W / 2 - 110, Y + PH - 80, 220, 60);
+  g.restore();
+  const R = 66;
+  slots(formation).forEach((s, i) => { const p = picks[i]; if (!p) return; const x = X + s.x * PW, y = Y + 14 + s.y * (PH - 60);
+    g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = PALE; g.fill(); g.clip();
+    if (ph[i]) g.drawImage(ph[i], x - R, y - R + 2, R * 2, R * 2); else if (crest) g.drawImage(crest, x - 44, y - 44, 88, 88);
+    g.restore(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
+    const label = `${has(p.number) ? p.number + '  ' : ''}${surname(p)}`; g.font = `400 36px ${HEAD}`; const max = 178, w = Math.min(max, g.measureText(label).width + 28);
+    g.fillStyle = NAVY; rr(g, x - w / 2, y + R - 10, w, 46, 10); g.fill(); text(g, label, x, y + R + 26, 36, w - 16, { align: 'center' });
+    if (captain === p.name) { g.fillStyle = GOLD; g.beginPath(); g.arc(x + 52, y - 46, 23, 0, 7); g.fill(); text(g, 'C', x + 52, y - 34, 34, 0, { align: 'center', color: NAVY }); }
+  });
+  text(g, `Pick your own at ${SITE}/play`, 40, 1314, 27, 600, { font: BODY, weight: 600, color: '#fff' });
+  text(g, "Fan's pick, not the official team", W - 40, 1314, 23, 370, { align: 'right', font: BODY, weight: 600, color: '#9fb0dc' });
+  return blob(c);
+}
+
+// Phones get the share sheet; browsers without it download the JPG.
+const canShare = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } };
+const save = (b, name) => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
+const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+window.WTFC = { card, team, slots, FORMATIONS, canShare, save, share, slug, surname, local, has };
+})();

@@ -4,10 +4,12 @@ Source for warrenpointtownfc.co.uk, hosted free on Cloudflare Pages (project `wa
 
 - `index.html` – the whole site (styles and script inline). Layout and wording of the fixed sections.
 - `club-login.html` – the Club login page (`/club-login`), linked from the footer. Its button opens the club's SharePoint folder, where Microsoft handles sign-in. Use the plain folder address, never a sharing link, because this repo and site are public.
+- `play.html` – Play It (`/play`): pick a formation and team for the next fixture and share it as a JPG. No accounts; the visitor's name and team stay on their device.
+- `cards.js` – draws the player cards and team pictures in the visitor's browser. Player stats come from the squad list in Pages CMS; blank stats are hidden.
 - `content/` – everything the club edits in Pages CMS (https://app.pagescms.org): news, squad, sponsors, officials, policies, honours, and the banner and matchday notes. `.pages.yml` defines the forms. Saved changes show on the site within about 5 minutes, with no redeploy.
 - `docs/` – policy PDFs uploaded through Pages CMS.
 - `data/football.json` – fixtures, results and table, refreshed automatically. Don't edit by hand.
-- `_worker.js` – serves `content/`, `img/`, `docs/` and the football data live from this repo. Changes to this file, `index.html` or `club-login.html` need a redeploy.
+- `_worker.js` – serves `content/`, `img/`, `docs/` and the football data live from this repo. Changes to this file, `index.html`, `play.html`, `cards.js` or `club-login.html` need a redeploy.
 - `mailer/worker.js` – separate Cloudflare Worker (`wtfc-mailer`) that emails the contact form to football@warrenpointtownfc.co.uk. The Pages project calls it through the `MAILER` service binding. It is deployed on its own, not with the site.
 - `logo.svg` – master digital crest (do not recolour, squash or rotate).
 - `img/` – photos. Adults only; no identifiable children. No CTS branding anywhere on the site.

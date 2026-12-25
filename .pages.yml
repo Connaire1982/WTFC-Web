@@ -53,8 +53,13 @@ content:
         fields:
           - { name: number, label: Squad number, type: number }
           - { name: name, label: Name as shown on the site, type: string, required: true }
+          - { name: fullName, label: Full name (shown on the player card), type: string }
           - { name: captain, label: Captain, type: boolean }
           - { name: position, label: Position (optional), type: string }
+          - { name: apps, label: Appearances this season (player card; leave blank to hide), type: number }
+          - { name: goals, label: Goals this season (player card), type: number }
+          - { name: cleanSheets, label: Clean sheets this season (player card; goalkeepers and defenders), type: number }
+          - { name: minutes, label: Minutes played this season (player card), type: number }
           - { name: photo, label: Photo (optional; adults only), type: image, options: { media: photos } }
   - name: sponsors
     label: Sponsors
