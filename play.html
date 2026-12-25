@@ -40,6 +40,8 @@ input{font:17px Figtree,sans-serif;min-height:50px;padding:0 14px;border-radius:
 .slot i{position:relative;display:grid;place-items:center;width:68%;aspect-ratio:1;border-radius:50%;border:3px dashed #ffffffb3;background:#000a3f8c;font:400 30px "Bebas Neue",sans-serif}
 .slot.on i{border:3px solid #fff;background:var(--pale) center top/cover no-repeat}.slot.on.nop i{background:var(--pale) center/62% no-repeat}
 .slot span{margin-top:-7px;z-index:1;background:var(--navy);border-radius:6px;padding:3px 6px 1px;font:400 clamp(14px,3.7vw,19px)/1.05 "Bebas Neue",sans-serif;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slot u{position:absolute;left:-11px;top:-8px;min-width:29px;height:29px;padding:0 4px;border-radius:15px;background:var(--navy);border:2px solid var(--gold);color:var(--gold);display:grid;place-items:center;font:400 18px/1 "Bebas Neue",sans-serif;text-decoration:none}
+.score{display:flex;align-items:center;gap:14px}.score output{display:grid;place-items:center;flex:none;width:82px;height:82px;border-radius:50%;border:4px solid var(--gold);color:var(--gold);background:var(--navy);font:400 50px/1 "Bebas Neue",sans-serif}.score b{display:block;font:400 28px/1.05 "Bebas Neue",sans-serif}
 .slot em{position:absolute;right:-9px;top:-7px;width:25px;height:25px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font:400 18px "Bebas Neue",sans-serif}
 dialog{border:0;border-radius:20px;background:var(--navy);color:#fff;padding:18px;width:min(480px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto}
 dialog::backdrop{background:#00051ecc}
@@ -48,10 +50,11 @@ dialog::backdrop{background:#00051ecc}
 .list{display:grid;gap:6px}
 .list button{display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:56px;padding:4px 14px 4px 6px;border:0;border-radius:12px;background:#ffffff14;color:#fff;text-align:left;font:400 24px "Bebas Neue",sans-serif;cursor:pointer}
 .list button:hover{background:#ffffff2b}.list img{width:44px;height:44px;border-radius:50%;background:var(--pale);object-fit:cover;object-position:top}.list img.c{object-fit:contain;padding:7px}
-.list b{color:var(--sky);font-weight:400}.list small{font:600 13px Figtree,sans-serif;color:var(--soft)}
+.list b{color:var(--sky);font-weight:400}.list small.r{font:400 22px "Bebas Neue",sans-serif;color:var(--gold)}.list small{font:600 13px Figtree,sans-serif;color:var(--soft)}
 #out img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);border-radius:12px;aspect-ratio:4/5}
 #out .do{justify-content:center;margin-top:14px}
 .note{font-size:14px;color:var(--soft);margin:0}
+@media(max-width:480px){.slot u{left:-13px;top:-12px;min-width:24px;height:24px;padding:0 2px;font-size:15px}.slot em{right:-12px;top:-11px;width:22px;height:22px;font-size:16px}}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:20px}main>.finish{order:3}}
 @media(min-width:821px){.finish{grid-column:1}.field{grid-column:2;grid-row:1/span 2}}
 </style>
@@ -67,9 +70,9 @@ dialog::backdrop{background:#00051ecc}
  </div>
  <div class="field"><div class="pitch" id="pitch"></div></div>
  <div class="side finish">
-  <p id="count" aria-live="polite" style="margin:0;font-weight:600"></p>
+  <div class="score"><output id="score">–</output><div><b>Team score</b><span id="count" aria-live="polite"></span></div></div>
   <div class="do"><button class="btn p" id="go">Make my picture</button><button class="btn g" id="clear">Start again</button></div>
-  <p class="note">Your team and picture stay on this device. The club only gets your name and email if you sign up. <a href="/privacy" style="color:var(--sky)">Privacy notice</a></p>
+  <p class="note">Your team and picture stay on this device. The team score is the average of your players' ratings, and a New player counts as 60. The club only gets your name and email if you sign up. <a href="/privacy" style="color:var(--sky)">Privacy notice</a></p>
  </div>
 </main>
 <dialog id="pick" aria-labelledby="ph"><div class="top"><h2 id="ph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="opts" style="margin-bottom:12px"></div><div class="list" id="list"></div></dialog>
@@ -94,7 +97,8 @@ const pic = p => WTFC.local(p.photo);
 function draw() {
   $('forms').innerHTML = Object.keys(WTFC.FORMATIONS).map(f => `<button type="button" data-f="${f}" aria-pressed="${f === st.f}">${f}</button>`).join('');
   $('pitch').innerHTML = WTFC.slots(st.f).map((s, i) => { const p = st.p[i] && by(st.p[i]);
-    return `<button type="button" class="slot${p ? ' on' + (pic(p) ? '' : ' nop') : ''}" data-i="${i}" style="left:${s.x * 100}%;top:${s.y * 100}%" aria-label="${p ? esc(p.fullName || p.name) + ', change' : i ? 'Empty place ' + (i + 1) + ', add a player' : 'Goalkeeper, add a player'}"><i${p ? ` style="background-image:url('${esc(pic(p) || '/logo.svg')}')"` : ''}>${p ? '' : '+'}${p && st.c === p.name ? '<em>C</em>' : ''}</i><span>${p ? esc(WTFC.surname(p)) : i ? 'Add' : 'Keeper'}</span></button>`; }).join('');
+    return `<button type="button" class="slot${p ? ' on' + (pic(p) ? '' : ' nop') : ''}" data-i="${i}" style="left:${s.x * 100}%;top:${s.y * 100}%" aria-label="${p ? esc(p.fullName || p.name) + ', rated ' + ((WTFC.rating(p, matches) || {}).overall || 'New') + ', change' : i ? 'Empty place ' + (i + 1) + ', add a player' : 'Goalkeeper, add a player'}"><i${p ? ` style="background-image:url('${esc(pic(p) || '/logo.svg')}')"` : ''}>${p ? '' : '+'}${p && WTFC.rating(p, matches) ? `<u>${WTFC.rating(p, matches).overall || 'New'}</u>` : ''}${p && st.c === p.name ? '<em>C</em>' : ''}</i><span>${p ? esc(WTFC.surname(p)) : i ? 'Add' : 'Keeper'}</span></button>`; }).join('');
+  $('score').textContent = WTFC.teamScore(st.p.map(x => x && by(x)), matches) ?? '–';
   const n = st.p.filter(Boolean).length; $('go').disabled = n < 11; $('count').textContent = n < 11 ? `${n} of 11 picked` : st.c ? 'Your team is ready.' : 'Your team is ready. Tap a player to make him captain.';
 }
 function open(i) {
@@ -102,7 +106,7 @@ function open(i) {
   $('ph').textContent = cur ? `Change ${cur}` : i ? 'Pick a player' : 'Pick your goalkeeper';
   $('opts').innerHTML = cur ? `<button class="btn p" data-o="c">${st.c === cur ? 'Remove as captain' : 'Make captain'}</button><button class="btn g" data-o="r">Take out</button>` : '';
   $('list').innerHTML = squad.filter(p => p.name !== cur).map(p => { const k = st.p.indexOf(p.name);
-    return `<button type="button" data-n="${esc(p.name)}"><img class="${pic(p) ? '' : 'c'}" src="${esc(pic(p) || '/logo.svg')}" alt=""><b>${esc(p.number ?? '')}</b><span>${esc(WTFC.surname(p))}</span><small>${k < 0 ? ((WTFC.rating(p, matches) || {}).overall || '') : cur ? 'Swap places' : 'Move here'}</small></button>`; }).join('');
+    return `<button type="button" data-n="${esc(p.name)}"><img class="${pic(p) ? '' : 'c'}" src="${esc(pic(p) || '/logo.svg')}" alt=""><b>${esc(p.number ?? '')}</b><span>${esc(WTFC.surname(p))}</span><span style="display:flex;gap:10px;align-items:center"><small>${k < 0 ? '' : cur ? 'Swap places' : 'Move here'}</small><small class="r">${WTFC.rating(p, matches) ? WTFC.rating(p, matches).overall || 'New' : ''}</small></span></button>`; }).join('');
   $('pick').showModal(); $('pick').scrollTop = 0;
 }
 $('forms').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { st.f = f; keep(); draw(); document.querySelector(`[data-f="${f}"]`).focus(); } });
@@ -133,7 +137,7 @@ $('jf').addEventListener('submit', async e => {
 async function make() {
   const g = $('go'); g.disabled = true; g.textContent = 'Making it…';
   try { const b = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: st.w, fixture, matches });
-    made = { b, n: 'my-warrenpoint-town-xi.jpg', t: `My Warrenpoint Town XI${fixture ? (fixture.home ? ' v ' : ' away to ') + fixture.opp : ''}. Pick yours at warrenpointtownfc.co.uk/play` };
+    made = { b, n: 'my-warrenpoint-town-xi.jpg', t: `My Warrenpoint Town XI${fixture ? (fixture.home ? ' v ' : ' away to ') + fixture.opp : ''}. Pick yours at warrenpointtownfc.co.uk/play #BackThePoint` };
     $('pic').src = URL.createObjectURL(b); $('pic').alt = `Your ${st.f} team: ${st.p.join(', ')}`; $('share').hidden = !WTFC.canShare(); $('out').showModal();
   } finally { g.disabled = false; g.textContent = 'Make my picture'; }
 }

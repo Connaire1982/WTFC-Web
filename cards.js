@@ -40,6 +40,8 @@ function rating(p, matches) {
   const overall = Math.min(99, Math.round(60 + (.4 * engine + .35 * best + .1 * other + .15 * discipline - 50) * .75));
   return { overall: v('minutes') < 180 ? null : overall, attack, defence, engine, discipline, keeper };
 }
+// Team score: the average of the players picked. A New player counts as 60, the bottom of the scale.
+const teamScore = (ps, matches) => { const r = ps.filter(Boolean).map(p => rating(p, matches)); return r.length && r.every(Boolean) ? Math.round(r.reduce((a, x) => a + (x.overall || 60), 0) / r.length) : null; };
 const stats = (p, r) => [['Apps', p.apps], r && r.keeper ? ['Clean sheets', p.cleanSheets] : ['Goals', p.goals], ...(r && r.overall ? [r.keeper ? null : ['Attack', r.attack, 1], ['Defence', r.defence, 1], ['Engine', r.engine, 1], ['Discipline', r.discipline, 1]] : [['Minutes', p.minutes]])].filter(s => s && has(s[1]));
 
 async function card(p, season, matches) {
@@ -78,7 +80,7 @@ async function card(p, season, matches) {
       text(g, Number(v).toLocaleString('en-GB'), x + w / 2, 1222, 68, w - 20, { align: 'center', color: sub ? GOLD : '#fff' }); text(g, l, x + w / 2, 1254, 24, w - 12, { align: 'center', font: BODY, weight: 600, color: SKY }); });
   } else text(g, "Back the 'Point, bring the noise!", 80, 1225, 40, 900, { font: '"Rock Salt",cursive', color: GREEN });
   g.restore();
-  text(g, SITE, W / 2, 1306, 26, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
+  text(g, `#BackThePoint  ·  ${SITE}`, W / 2, 1306, 26, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
   return blob(c);
 }
 
@@ -91,16 +93,19 @@ function slots(name) {
 }
 
 async function team({ formation, picks, captain, manager, fixture, matches }) {
-  const rs = picks.map(p => p && rating(p, matches)).filter(r => r && r.overall).map(r => r.overall), avg = rs.length > 7 ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : 0;
+  const score = teamScore(picks, matches);
   const [c, g] = canvas();
   const ps = picks.map(p => p && local(p.photo) ? img(p.photo) : null);
   const [, crest, opp, ...ph] = await Promise.all([fonts(), img('/logo.svg'), fixture && fixture.logo ? img(fixture.logo, true) : null, ...ps]);
   g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
   if (crest) g.drawImage(crest, 40, 34, 150, 150);
-  text(g, manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, opp ? 660 : 820);
-  text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, opp ? 660 : 820, { font: BODY, weight: 600, color: SKY });
-  text(g, `Formation ${formation}${avg ? `  ·  Team rating ${avg}` : ''}`, 216, 182, 26, 0, { font: BODY, weight: 600, color: GOLD });
+  const wide = 820 - (opp ? 160 : 0) - (score ? 160 : 0);
+  text(g, manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, wide);
+  text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, wide, { font: BODY, weight: 600, color: SKY });
+  text(g, `Formation ${formation}`, 216, 182, 26, 0, { font: BODY, weight: 600, color: GOLD });
   if (opp) { g.fillStyle = '#fff'; g.beginPath(); g.arc(964, 109, 70, 0, 7); g.fill(); const k = 96 / Math.max(opp.width, opp.height); g.drawImage(opp, 964 - opp.width * k / 2, 109 - opp.height * k / 2, opp.width * k, opp.height * k); }
+  if (score) { const x = opp ? 812 : 964; g.fillStyle = NAVY; g.beginPath(); g.arc(x, 109, 70, 0, 7); g.fill(); g.lineWidth = 7; g.strokeStyle = GOLD; g.stroke();
+    text(g, String(score), x, 130, 86, 120, { align: 'center', color: GOLD }); text(g, 'Team score', x, 152, 15, 0, { align: 'center', font: BODY, weight: 600 }); }
   // pitch
   const X = 40, Y = 214, PW = W - 80, PH = 1050;
   g.save(); rr(g, X, Y, PW, PH, 26); g.clip();
@@ -116,10 +121,12 @@ async function team({ formation, picks, captain, manager, fixture, matches }) {
     g.restore(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
     const label = `${has(p.number) ? p.number + '  ' : ''}${surname(p)}`; g.font = `400 36px ${HEAD}`; const max = 178, w = Math.min(max, g.measureText(label).width + 28);
     g.fillStyle = NAVY; rr(g, x - w / 2, y + R - 10, w, 46, 10); g.fill(); text(g, label, x, y + R + 26, 36, w - 16, { align: 'center' });
+    const r = rating(p, matches);
+    if (r) { g.fillStyle = NAVY; g.beginPath(); g.arc(x - 54, y - 44, 29, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); text(g, r.overall ? String(r.overall) : 'New', x - 54, y - 31, r.overall ? 38 : 27, 50, { align: 'center', color: GOLD }); }
     if (captain === p.name) { g.fillStyle = GOLD; g.beginPath(); g.arc(x + 52, y - 46, 23, 0, 7); g.fill(); text(g, 'C', x + 52, y - 34, 34, 0, { align: 'center', color: NAVY }); }
   });
-  text(g, `Pick your own at ${SITE}/play`, 40, 1314, 27, 600, { font: BODY, weight: 600, color: '#fff' });
-  text(g, "Fan's pick, not the official team", W - 40, 1314, 23, 370, { align: 'right', font: BODY, weight: 600, color: '#9fb0dc' });
+  text(g, `#BackThePoint  ·  Pick yours at ${SITE}/play`, 40, 1314, 27, 650, { font: BODY, weight: 600, color: '#fff' });
+  text(g, "Fan's pick, not the official team", W - 40, 1314, 22, 330, { align: 'right', font: BODY, weight: 600, color: '#9fb0dc' });
   return blob(c);
 }
 
@@ -129,5 +136,5 @@ const save = (b, name) => { const a = document.createElement('a'), u = URL.creat
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { rating, card, team, slots, FORMATIONS, canShare, save, share, slug, surname, local, has };
+window.WTFC = { rating, teamScore, card, team, slots, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();

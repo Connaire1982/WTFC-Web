@@ -494,7 +494,7 @@ load('squad',d=>{put('sq',(d.players||[]).filter(p=>p&&p.name).sort((x,y)=>(x.nu
 let squad=[],matches=0,made=null;const pc=document.getElementById('pc'),season=`${today.getMonth()>=6?today.getFullYear():today.getFullYear()-1}/${String((today.getMonth()>=6?today.getFullYear():today.getFullYear()-1)+1).slice(2)}`;
 document.getElementById('sq').addEventListener('click',async e=>{const b=e.target.closest('button[data-n]');const p=b&&squad.find(x=>x.name===b.dataset.n);if(!p||!window.WTFC)return;
  const im=document.getElementById('pci'),s=document.getElementById('pcs'),d=document.getElementById('pcd');made=null;im.removeAttribute('src');im.alt=`Player card for ${p.fullName||p.name}`;s.hidden=!WTFC.canShare();s.disabled=d.disabled=true;pc.showModal();
- const bl=await WTFC.card(p,season,matches);if(!pc.open)return;made={b:bl,n:`wtfc-${WTFC.slug(p.fullName||p.name)}.jpg`,t:`${p.fullName||p.name}, Warrenpoint Town FC`};im.src=URL.createObjectURL(bl);s.disabled=d.disabled=false});
+ const bl=await WTFC.card(p,season,matches);if(!pc.open)return;made={b:bl,n:`wtfc-${WTFC.slug(p.fullName||p.name)}.jpg`,t:`${p.fullName||p.name}, Warrenpoint Town FC #BackThePoint`};im.src=URL.createObjectURL(bl);s.disabled=d.disabled=false});
 document.getElementById('pcs').addEventListener('click',()=>made&&WTFC.share(made.b,made.n,made.t));
 document.getElementById('pcd').addEventListener('click',()=>made&&WTFC.save(made.b,made.n));
 pc.addEventListener('click',e=>{if(e.target===pc||e.target.classList.contains('x'))pc.close()});
