@@ -12,7 +12,7 @@ Source for warrenpointtownfc.co.uk, hosted free on Cloudflare Pages (project `wa
 - `content/` – everything the club edits in Pages CMS (https://app.pagescms.org): news, squad, sponsors, officials, policies, honours, and the banner and matchday notes. `.pages.yml` defines the forms. Saved changes show on the site within about 5 minutes, with no redeploy.
 - `docs/` – policy PDFs uploaded through Pages CMS.
 - `data/football.json` – fixtures, results and table, refreshed automatically. Don't edit by hand.
-- `_worker.js` – serves `content/`, `img/`, `docs/` and the football data live from this repo. Changes to this file, `index.html`, `play.html`, `cards.js`, `ratings.html`, `privacy.html` or `club-login.html` need a redeploy.
+- `_worker.js` – serves `content/`, `img/`, `docs/` and the football data live from this repo. Changes to this file, `index.html`, `play.html`, `cards.js`, `ratings.html`, `privacy.html` or `club-login.html` need a redeploy (run `python3 scripts/stamp.py` first, or returning visitors get an old `cards.js`).
 - `mailer/worker.js` – separate Cloudflare Worker (`wtfc-mailer`) that emails the contact form to football@warrenpointtownfc.co.uk. The Pages project calls it through the `MAILER` service binding. It is deployed on its own, not with the site.
 - `logo.svg` – master digital crest (do not recolour, squash or rotate).
 - `img/` – photos. Adults only; no identifiable children. No CTS branding anywhere on the site.

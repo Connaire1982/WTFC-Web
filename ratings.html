@@ -51,7 +51,7 @@ a:focus-visible{outline:3px solid #00FF87;outline-offset:3px}
 <h2>Think we've got one wrong?</h2>
 <p>If a goal, card or appearance is missing, email <a href="mailto:football@warrenpointtownfc.co.uk?subject=Player%20ratings">football@warrenpointtownfc.co.uk</a> and we'll check it against the match record.</p>
 </main>
-<script src="/cards.js"></script>
+<script src="/cards.js?v=e97c0815bc"></script>
 <script>
 fetch('/content/squad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
   document.getElementById('basis').textContent = `Based on ${d.matches} competitive first-team matches this season. Listed by squad number.`;
