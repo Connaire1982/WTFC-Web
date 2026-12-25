@@ -107,7 +107,7 @@ function arrange(ps, formation) {
   return { picks: out, left };
 }
 
-async function team({ formation, picks, captain, manager, fixture, matches }) {
+async function team({ formation, picks, captain, manager, teamName, fixture, matches }) {
   const score = teamScore(picks, matches);
   const [c, g] = canvas();
   const ps = picks.map(p => p && local(p.photo) ? img(p.photo) : null);
@@ -115,9 +115,9 @@ async function team({ formation, picks, captain, manager, fixture, matches }) {
   g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
   if (crest) g.drawImage(crest, 40, 34, 150, 150);
   const wide = 820 - (opp ? 160 : 0) - (score ? 160 : 0);
-  text(g, manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, wide);
+  text(g, teamName ? teamName : manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, wide);
   text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, wide, { font: BODY, weight: 600, color: SKY });
-  text(g, `Formation ${formation}`, 216, 182, 26, 0, { font: BODY, weight: 600, color: GOLD });
+  text(g, `Formation ${formation}${teamName && manager ? `  ·  Picked by ${manager}` : ''}`, 216, 182, 26, wide, { font: BODY, weight: 600, color: GOLD });
   if (opp) { g.fillStyle = '#fff'; g.beginPath(); g.arc(964, 109, 70, 0, 7); g.fill(); const k = 96 / Math.max(opp.width, opp.height); g.drawImage(opp, 964 - opp.width * k / 2, 109 - opp.height * k / 2, opp.width * k, opp.height * k); }
   if (score) { const x = opp ? 812 : 964; g.fillStyle = NAVY; g.beginPath(); g.arc(x, 109, 70, 0, 7); g.fill(); g.lineWidth = 7; g.strokeStyle = GOLD; g.stroke();
     text(g, String(score), x, 130, 86, 120, { align: 'center', color: GOLD }); text(g, 'Team score', x, 152, 15, 0, { align: 'center', font: BODY, weight: 600 }); }

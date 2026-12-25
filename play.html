@@ -66,6 +66,7 @@ dialog::backdrop{background:#00051ecc}
   <div><h1>Play it: pick your team</h1><p class="lead">You're the manager. Choose a formation, pick a player for each position and share your team.</p></div>
   <div class="game" id="game"><div><b>Next match</b><small>Loading…</small></div></div>
   <label>Your name (shown on the picture)<input id="who" maxlength="24" autocomplete="off" placeholder="First name or nickname"></label>
+  <label>Team name (optional)<input id="tn" maxlength="28" autocomplete="off" placeholder="For example, Milltown Marvels"></label>
   <div><h2 id="fh">Formation</h2><div class="forms" id="forms" role="group" aria-labelledby="fh"></div></div>
  </div>
  <div class="field"><div class="pitch" id="pitch"></div></div>
@@ -85,13 +86,13 @@ dialog::backdrop{background:#00051ecc}
  <button class="btn p" id="jgo">Sign up and make my picture</button><button class="btn g" type="button" id="jno">No thanks, just make my picture</button>
  <p class="note">You can stop the emails at any time. <a href="/privacy" target="_blank" style="color:var(--sky)">Privacy notice</a></p></form></dialog>
 <dialog id="out" aria-labelledby="oh"><div class="top"><h2 id="oh">Your starting XI</h2><button class="x" aria-label="Close">×</button></div><img id="pic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="share">Share</button><button class="btn g" id="save">Save picture</button></div></dialog>
-<script src="/cards.js?v=396a31a896"></script>
+<script src="/cards.js?v=e819a72905"></script>
 <script>
 {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WORD = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attacker' };
-let squad = [], matches = 0, fixture = null, at = 0, made = null, st = { f: '4-4-2', p: Array(11).fill(null), c: null, w: '' };
-try { const s = JSON.parse(localStorage.getItem('wtfc-xi')); if (s && WTFC.FORMATIONS[s.f] && Array.isArray(s.p) && s.p.length === 11) st = { f: s.f, p: s.p, c: s.c || null, w: String(s.w || '').slice(0, 24) }; } catch (e) {}
+let squad = [], matches = 0, fixture = null, at = 0, made = null, st = { f: '4-4-2', p: Array(11).fill(null), c: null, w: '', t: '' };
+try { const s = JSON.parse(localStorage.getItem('wtfc-xi')); if (s && WTFC.FORMATIONS[s.f] && Array.isArray(s.p) && s.p.length === 11) st = { f: s.f, p: s.p, c: s.c || null, w: String(s.w || '').slice(0, 24), t: String(s.t || '').slice(0, 28) }; } catch (e) {}
 const keep = () => { try { localStorage.setItem('wtfc-xi', JSON.stringify(st)); } catch (e) {} };
 const by = n => squad.find(p => p.name === n);
 const pic = p => WTFC.local(p.photo);
@@ -122,6 +123,7 @@ $('list').addEventListener('click', e => { const b = e.target.closest('button');
   const swap = k >= 0 && cur && WTFC.fits(by(cur), WTFC.slots(st.f)[k].pos);
   if (k >= 0) st.p[k] = swap ? cur : null; if (cur && !swap && st.c === cur) st.c = null; st.p[at] = n; $('msg').hidden = true; keep(); $('pick').close(); draw(); });
 $('opts').addEventListener('click', e => { const o = e.target.dataset.o, cur = st.p[at]; if (!o) return; if (o === 'c') st.c = st.c === cur ? null : cur; else { st.p[at] = null; if (st.c === cur) st.c = null; } keep(); $('pick').close(); draw(); });
+$('tn').value = st.t; $('tn').addEventListener('input', e => { st.t = e.target.value.trim(); keep(); });
 $('who').value = st.w; $('who').addEventListener('input', e => { st.w = e.target.value.trim(); keep(); });
 $('clear').addEventListener('click', () => { st.p = Array(11).fill(null); st.c = null; $('msg').hidden = true; keep(); draw(); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('x')) d.close(); }));
@@ -144,9 +146,9 @@ $('jf').addEventListener('submit', async e => {
 });
 async function make() {
   const g = $('go'); g.disabled = true; g.textContent = 'Making it…';
-  try { const b = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: st.w, fixture, matches });
-    made = { b, n: 'my-warrenpoint-town-xi.jpg', t: `My Warrenpoint Town XI${fixture ? (fixture.home ? ' v ' : ' away to ') + fixture.opp : ''}. Pick yours at warrenpointtownfc.co.uk/play #BackThePoint` };
-    $('pic').src = URL.createObjectURL(b); $('pic').alt = `Your ${st.f} team: ${st.p.join(', ')}`; $('share').hidden = !WTFC.canShare(); $('out').showModal();
+  try { const b = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: st.w, teamName: st.t, fixture, matches });
+    made = { b, n: 'my-warrenpoint-town-xi.jpg', t: `${st.t ? st.t + ': my' : 'My'} Warrenpoint Town XI${fixture ? (fixture.home ? ' v ' : ' away to ') + fixture.opp : ''}. Pick yours at warrenpointtownfc.co.uk/play #BackThePoint` };
+    $('pic').src = URL.createObjectURL(b); $('oh').textContent = st.t || 'Your starting XI'; $('pic').alt = `Your ${st.f} team: ${st.p.join(', ')}`; $('share').hidden = !WTFC.canShare(); $('out').showModal();
   } finally { g.disabled = false; g.textContent = 'Make my picture'; }
 }
 $('share').addEventListener('click', () => made && WTFC.share(made.b, made.n, made.t));
