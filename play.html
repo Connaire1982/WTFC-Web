@@ -63,14 +63,15 @@ dialog::backdrop{background:#00051ecc}
 <header><a href="/"><img src="/logo.svg" alt="">Warrenpoint Town</a><a href="/#squad">Player cards</a></header>
 <main>
  <div class="side">
-  <div><h1>Play it: pick your team</h1><p class="lead">You're the manager. Choose a formation, pick your eleven and share it.</p></div>
+  <div><h1>Play it: pick your team</h1><p class="lead">You're the manager. Choose a formation, pick a player for each position and share your team.</p></div>
   <div class="game" id="game"><div><b>Next match</b><small>Loading…</small></div></div>
   <label>Your name (shown on the picture)<input id="who" maxlength="24" autocomplete="off" placeholder="First name or nickname"></label>
   <div><h2 id="fh">Formation</h2><div class="forms" id="forms" role="group" aria-labelledby="fh"></div></div>
  </div>
  <div class="field"><div class="pitch" id="pitch"></div></div>
  <div class="side finish">
-  <div class="score"><output id="score">–</output><div><b>Team score</b><span id="count" aria-live="polite"></span></div></div>
+  <div class="score"><output id="score">–</output><div><b>Team score</b><span id="count" aria-live="polite"></span><a href="/ratings" style="display:block;color:var(--sky);font-size:15px">How ratings work</a></div></div>
+  <p id="msg" role="status" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
   <div class="do"><button class="btn p" id="go">Make my picture</button><button class="btn g" id="clear">Start again</button></div>
   <p class="note">Your team and picture stay on this device. The team score is the average of your players' ratings, and a New player counts as 60. The club only gets your name and email if you sign up. <a href="/privacy" style="color:var(--sky)">Privacy notice</a></p>
  </div>
@@ -88,34 +89,41 @@ dialog::backdrop{background:#00051ecc}
 <script>
 {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const WORD = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attacker' };
 let squad = [], matches = 0, fixture = null, at = 0, made = null, st = { f: '4-4-2', p: Array(11).fill(null), c: null, w: '' };
 try { const s = JSON.parse(localStorage.getItem('wtfc-xi')); if (s && WTFC.FORMATIONS[s.f] && Array.isArray(s.p) && s.p.length === 11) st = { f: s.f, p: s.p, c: s.c || null, w: String(s.w || '').slice(0, 24) }; } catch (e) {}
 const keep = () => { try { localStorage.setItem('wtfc-xi', JSON.stringify(st)); } catch (e) {} };
 const by = n => squad.find(p => p.name === n);
 const pic = p => WTFC.local(p.photo);
 
+// Puts the picked players into the chosen formation; says so if someone no longer has a place.
+function settle() {
+  const r = WTFC.arrange(st.p.map(n => n && by(n)), st.f); st.p = r.picks.map(p => p && p.name); if (!st.p.includes(st.c)) st.c = null;
+  $('msg').hidden = !r.left.length; $('msg').textContent = r.left.length ? `No place in this formation for ${r.left.map(p => WTFC.surname(p)).join(', ')}.` : '';
+}
 function draw() {
   $('forms').innerHTML = Object.keys(WTFC.FORMATIONS).map(f => `<button type="button" data-f="${f}" aria-pressed="${f === st.f}">${f}</button>`).join('');
   $('pitch').innerHTML = WTFC.slots(st.f).map((s, i) => { const p = st.p[i] && by(st.p[i]);
-    return `<button type="button" class="slot${p ? ' on' + (pic(p) ? '' : ' nop') : ''}" data-i="${i}" style="left:${s.x * 100}%;top:${s.y * 100}%" aria-label="${p ? esc(p.fullName || p.name) + ', rated ' + ((WTFC.rating(p, matches) || {}).overall || 'New') + ', change' : i ? 'Empty place ' + (i + 1) + ', add a player' : 'Goalkeeper, add a player'}"><i${p ? ` style="background-image:url('${esc(pic(p) || '/logo.svg')}')"` : ''}>${p ? '' : '+'}${p && WTFC.rating(p, matches) ? `<u>${WTFC.rating(p, matches).overall || 'New'}</u>` : ''}${p && st.c === p.name ? '<em>C</em>' : ''}</i><span>${p ? esc(WTFC.surname(p)) : i ? 'Add' : 'Keeper'}</span></button>`; }).join('');
+    return `<button type="button" class="slot${p ? ' on' + (pic(p) ? '' : ' nop') : ''}" data-i="${i}" style="left:${s.x * 100}%;top:${s.y * 100}%" aria-label="${p ? esc(p.fullName || p.name) + (WTFC.rating(p, matches) ? ', rated ' + (WTFC.rating(p, matches).overall || 'New') : '') + ', change' : 'Add a ' + WORD[s.pos]}"><i${p ? ` style="background-image:url('${esc(pic(p) || '/logo.svg')}')"` : ''}>${p ? '' : '+'}${p && WTFC.rating(p, matches) ? `<u>${WTFC.rating(p, matches).overall || 'New'}</u>` : ''}${p && st.c === p.name ? '<em>C</em>' : ''}</i><span>${p ? esc(WTFC.surname(p)) : s.pos}</span></button>`; }).join('');
   $('score').textContent = WTFC.teamScore(st.p.map(x => x && by(x)), matches) ?? '–';
   const n = st.p.filter(Boolean).length; $('go').disabled = n < 11; $('count').textContent = n < 11 ? `${n} of 11 picked` : st.c ? 'Your team is ready.' : 'Your team is ready. Tap a player to make him captain.';
 }
 function open(i) {
-  at = i; const cur = st.p[i];
-  $('ph').textContent = cur ? `Change ${cur}` : i ? 'Pick a player' : 'Pick your goalkeeper';
+  at = i; const cur = st.p[i], pos = WTFC.slots(st.f)[i].pos;
+  $('ph').textContent = cur ? `Change ${cur}` : pos === 'ATT' ? 'Pick an attacker' : `Pick a ${WORD[pos]}`;
   $('opts').innerHTML = cur ? `<button class="btn p" data-o="c">${st.c === cur ? 'Remove as captain' : 'Make captain'}</button><button class="btn g" data-o="r">Take out</button>` : '';
-  $('list').innerHTML = squad.filter(p => p.name !== cur).map(p => { const k = st.p.indexOf(p.name);
-    return `<button type="button" data-n="${esc(p.name)}"><img class="${pic(p) ? '' : 'c'}" src="${esc(pic(p) || '/logo.svg')}" alt=""><b>${esc(p.number ?? '')}</b><span>${esc(WTFC.surname(p))}</span><span style="display:flex;gap:10px;align-items:center"><small>${k < 0 ? '' : cur ? 'Swap places' : 'Move here'}</small><small class="r">${WTFC.rating(p, matches) ? WTFC.rating(p, matches).overall || 'New' : ''}</small></span></button>`; }).join('');
+  $('list').innerHTML = squad.filter(p => p.name !== cur && WTFC.fits(p, pos)).map(p => { const k = st.p.indexOf(p.name), swap = cur && k >= 0 && WTFC.fits(by(cur), WTFC.slots(st.f)[k].pos);
+    return `<button type="button" data-n="${esc(p.name)}"><img class="${pic(p) ? '' : 'c'}" src="${esc(pic(p) || '/logo.svg')}" alt=""><b>${esc(p.number ?? '')}</b><span>${esc(WTFC.surname(p))}</span><span style="display:flex;gap:10px;align-items:center"><small>${k < 0 ? '' : swap ? 'Swap places' : 'Move here'}</small><small class="r">${WTFC.rating(p, matches) ? WTFC.rating(p, matches).overall || 'New' : ''}</small></span></button>`; }).join('');
   $('pick').showModal(); $('pick').scrollTop = 0;
 }
-$('forms').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { st.f = f; keep(); draw(); document.querySelector(`[data-f="${f}"]`).focus(); } });
+$('forms').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { st.f = f; settle(); keep(); draw(); document.querySelector(`[data-f="${f}"]`).focus(); } });
 $('pitch').addEventListener('click', e => { const b = e.target.closest('.slot'); if (b && squad.length) open(+b.dataset.i); });
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.n, k = st.p.indexOf(n), cur = st.p[at];
-  if (k >= 0) st.p[k] = cur; else if (cur && st.c === cur) st.c = null; st.p[at] = n; keep(); $('pick').close(); draw(); });
+  const swap = k >= 0 && cur && WTFC.fits(by(cur), WTFC.slots(st.f)[k].pos);
+  if (k >= 0) st.p[k] = swap ? cur : null; if (cur && !swap && st.c === cur) st.c = null; st.p[at] = n; $('msg').hidden = true; keep(); $('pick').close(); draw(); });
 $('opts').addEventListener('click', e => { const o = e.target.dataset.o, cur = st.p[at]; if (!o) return; if (o === 'c') st.c = st.c === cur ? null : cur; else { st.p[at] = null; if (st.c === cur) st.c = null; } keep(); $('pick').close(); draw(); });
 $('who').value = st.w; $('who').addEventListener('input', e => { st.w = e.target.value.trim(); keep(); });
-$('clear').addEventListener('click', () => { st.p = Array(11).fill(null); st.c = null; keep(); draw(); });
+$('clear').addEventListener('click', () => { st.p = Array(11).fill(null); st.c = null; $('msg').hidden = true; keep(); draw(); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('x')) d.close(); }));
 // Email sign-up, asked once: remembered on this device after signing up, or until the page closes after "No thanks".
 let asked = false; try { asked = localStorage.getItem('wtfc-joined') === '1'; } catch (e) {}
@@ -147,7 +155,7 @@ $('save').addEventListener('click', () => made && WTFC.save(made.b, made.n));
 draw();
 fetch('/content/squad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
   matches = d.matches || 0; squad = (d.players || []).filter(p => p && p.name).sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
-  st.p = st.p.map(n => by(n) ? n : null); if (!by(st.c)) st.c = null; draw();
+  st.p = st.p.map(n => by(n) ? n : null); if (!by(st.c)) st.c = null; settle(); keep(); draw();
 }).catch(() => { $('count').textContent = "The squad list didn't load. Please refresh the page."; });
 fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
   const now = new Date(), t = x => { const [y, m, a] = x.date.split('-').map(Number), [h, n] = (x.time || '15:00').split(':').map(Number); return new Date(y, m - 1, a, h, n); };

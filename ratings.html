@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How player ratings work | Warrenpoint Town FC</title>
+<link rel="icon" href="/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#000a3f;color:#fff;font:18px/1.6 Figtree,system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:24px 16px 64px}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1.05}h1{font-size:48px;margin:20px 0 8px}h2{font-size:30px;margin:30px 0 4px}
+p{margin:6px 0 12px}a{color:#3DC2FF;overflow-wrap:anywhere}.back{display:inline-flex;align-items:center;gap:10px;min-height:48px}.back img{width:44px}
+a:focus-visible{outline:3px solid #00FF87;outline-offset:3px}
+.sc{overflow-x:auto;margin:14px -16px;padding:0 16px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{padding:9px 7px;text-align:right;border-bottom:1px solid #ffffff26;white-space:nowrap}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th{color:#3DC2FF;font-size:14px}td:nth-child(3){color:#FFDB7D;font-weight:600}li{margin:8px 0}ul{padding-left:22px}
+</style>
+</head>
+<body><main>
+<a class="back" href="/#squad"><img src="/logo.svg" alt="">Back to the squad</a>
+<h1>How player ratings work</h1>
+<p>The ratings are a bit of fun. They come from this season's match records and one formula, the same for every outfield player. Nobody at the club picks or changes a score.</p>
+<p>They don't say who the best player is, and they play no part in team selection.</p>
+<h2>What counts</h2>
+<ul>
+<li><b>Engine (40%):</b> how much of the season a player has been on the pitch.</li>
+<li><b>Stronger side (35%):</b> attack or defence, whichever is higher. So a defender loses very little for not scoring, and a striker very little for goals the team lets in.</li>
+<li><b>Discipline (15%):</b> starts at 99 and drops with cards. A red costs four times as much as a yellow.</li>
+<li><b>Other side (10%):</b> the lower of attack and defence.</li>
+</ul>
+<p>Attack is goals per 90 minutes. Defence is clean sheets per 90 minutes, counting matches where the player was on for at least an hour. For goalkeepers, defence counts for the full 45% and goals aren't used.</p>
+<h2>What we can't measure</h2>
+<p>Our match records don't show assists, saves, tackles, passes or the runs nobody notices. A player back from injury, or new to the squad, will score lower simply because he has played less.</p>
+<h2>New players</h2>
+<p>Anyone with under 180 minutes shows as New, because it's too early to be fair. In Play It, a New player counts as 60 towards the team score.</p>
+<h2>This season's scores</h2>
+<p id="basis">Listed by squad number.</p>
+<div class="sc"><table><thead><tr><th>No.</th><th>Player</th><th>Rating</th><th>Engine</th><th>Attack</th><th>Defence</th><th>Discipline</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h2>The exact formula</h2>
+<p>Each part runs from 40 to 99. M is minutes played divided by 90. Any part that works out above the top of the scale is held at 99.</p>
+<ul>
+<li>Engine = 40 + 59 × (M ÷ team matches)<sup>0.6</sup></li>
+<li>Attack = 40 + 59 × (goals ÷ (M + 4)) ÷ 0.33</li>
+<li>Defence = 40 + 59 × ((clean sheets + 0.8) ÷ (M + 4)) ÷ 0.26</li>
+<li>Discipline = 99 − (yellows + 4 × reds) × 14.4 ÷ (M + 3), and never below 40</li>
+<li>Rating = 60 + 0.75 × (0.4 × engine + 0.35 × stronger side + 0.1 × other side + 0.15 × discipline − 50)</li>
+</ul>
+<p>The extra 4 in attack and defence stops one good game sending a score through the roof.</p>
+<h2>Think we've got one wrong?</h2>
+<p>If a goal, card or appearance is missing, email <a href="mailto:football@warrenpointtownfc.co.uk?subject=Player%20ratings">football@warrenpointtownfc.co.uk</a> and we'll check it against the match record. Any player who would rather not have a rating or a card can tell us and we'll take it down.</p>
+</main>
+<script src="/cards.js"></script>
+<script>
+fetch('/content/squad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  document.getElementById('basis').textContent = `Based on ${d.matches} competitive first-team matches this season. Listed by squad number.`;
+  const tb = document.getElementById('rows');
+  d.players.filter(p => p && p.name && !p.noCard).sort((a, b) => (a.number ?? 999) - (b.number ?? 999)).forEach(p => { const r = WTFC.rating(p, d.matches); if (!r) return; const tr = tb.insertRow(), n = r.overall;
+    [p.number ?? '', WTFC.surname(p), n || 'New', n ? r.engine : '–', n && !r.keeper ? r.attack : '–', n ? r.defence : '–', n ? r.discipline : '–'].forEach(v => { tr.insertCell().textContent = v; }); });
+}).catch(() => { document.getElementById('basis').textContent = "The scores didn't load. Please refresh the page."; });
+</script>
+</body>
+</html>

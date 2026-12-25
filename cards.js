@@ -32,7 +32,7 @@ const has = v => v !== undefined && v !== null && v !== '' && !Number.isNaN(Numb
 // Overall = 40% engine + 35% the stronger of attack and defence + 10% the other + 15% discipline, moved on to a 60-99 scale.
 // The +4 stops one good game making a star; under 180 minutes a player shows as NEW.
 function rating(p, matches) {
-  if (![p.minutes, matches].every(has) || !Number(matches)) return null;
+  if (p.noCard || ![p.minutes, matches].every(has) || !Number(matches)) return null;
   const v = k => Number(p[k]) || 0, n = v('minutes') / 90, to = x => Math.round(40 + 59 * Math.max(0, Math.min(1, x)));
   const attack = to(v('goals') / (n + 4) / .33), defence = to((v('cleanSheets') + .8) / (n + 4) / .26), engine = to((n / matches) ** .6);
   const discipline = Math.max(40, Math.round(99 - (v('yellows') + 4 * v('reds')) * 14.4 / (n + 3))), keeper = /keeper/i.test(p.position || '');
@@ -41,7 +41,7 @@ function rating(p, matches) {
   return { overall: v('minutes') < 180 ? null : overall, attack, defence, engine, discipline, keeper };
 }
 // Team score: the average of the players picked. A New player counts as 60, the bottom of the scale.
-const teamScore = (ps, matches) => { const r = ps.filter(Boolean).map(p => rating(p, matches)); return r.length && r.every(Boolean) ? Math.round(r.reduce((a, x) => a + (x.overall || 60), 0) / r.length) : null; };
+const teamScore = (ps, matches) => { const r = ps.map(p => p && rating(p, matches)).filter(Boolean); return r.length ? Math.round(r.reduce((a, x) => a + (x.overall || 60), 0) / r.length) : null; };
 const stats = (p, r) => [['Apps', p.apps], r && r.keeper ? ['Clean sheets', p.cleanSheets] : ['Goals', p.goals], ...(r && r.overall ? [r.keeper ? null : ['Attack', r.attack, 1], ['Defence', r.defence, 1], ['Engine', r.engine, 1], ['Discipline', r.discipline, 1]] : [['Minutes', p.minutes]])].filter(s => s && has(s[1]));
 
 async function card(p, season, matches) {
@@ -88,8 +88,23 @@ async function card(p, season, matches) {
 const FORMATIONS = { '4-4-2': [4, 4, 2], '4-3-3': [4, 3, 3], '4-2-3-1': [4, 2, 3, 1], '3-5-2': [3, 5, 2], '5-3-2': [5, 3, 2], '3-4-3': [3, 4, 3], '4-1-4-1': [4, 1, 4, 1], '4-5-1': [4, 5, 1] };
 function slots(name) {
   const rows = [1, ...(FORMATIONS[name] || FORMATIONS['4-4-2'])], n = rows.length, out = [];
-  rows.forEach((k, r) => { for (let i = 0; i < k; i++) out.push({ x: k === 1 ? .5 : k === 2 ? (i ? .68 : .32) : .1 + .8 * i / (k - 1), y: .9 - .8 * r / (n - 1) }); });
+  const area = r => r === 0 ? 'GK' : r === 1 ? 'DEF' : r === n - 1 ? 'ATT' : 'MID';
+  rows.forEach((k, r) => { for (let i = 0; i < k; i++) out.push({ pos: area(r), x: k === 1 ? .5 : k === 2 ? (i ? .68 : .32) : .1 + .8 * i / (k - 1), y: .9 - .8 * r / (n - 1) }); });
   return out;
+}
+
+// Which part of the pitch a player belongs to. No position set: any outfield place.
+const area = p => { const s = p.position || ''; return /keep/i.test(s) ? 'GK' : /def|back/i.test(s) ? 'DEF' : /mid/i.test(s) ? 'MID' : /att|forw|strik|wing/i.test(s) ? 'ATT' : null; };
+const fits = (p, pos) => area(p) ? area(p) === pos : pos !== 'GK';
+// Fits the picked players into a formation, keeping their places where possible. Returns the new list and anyone left out.
+function arrange(ps, formation) {
+  const sl = slots(formation), out = Array(11).fill(null), left = [];
+  for (const free of [false, true]) {
+    const wait = [];
+    ps.forEach((p, i) => { if (!p || !area(p) !== free) return; if (!out[i] && fits(p, sl[i].pos)) out[i] = p; else wait.push(p); });
+    wait.forEach(p => { const i = sl.findIndex((s, k) => !out[k] && fits(p, s.pos)); if (i < 0) left.push(p); else out[i] = p; });
+  }
+  return { picks: out, left };
 }
 
 async function team({ formation, picks, captain, manager, fixture, matches }) {
@@ -136,5 +151,5 @@ const save = (b, name) => { const a = document.createElement('a'), u = URL.creat
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { rating, teamScore, card, team, slots, FORMATIONS, canShare, save, share, slug, surname, local, has };
+window.WTFC = { rating, teamScore, card, team, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();

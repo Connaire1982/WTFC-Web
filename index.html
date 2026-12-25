@@ -138,10 +138,9 @@ dialog.art .x{position:absolute;top:12px;right:12px;width:40px;height:40px;borde
 .squad img{height:auto;object-fit:cover;object-position:top}
 .squad:has(img) div:not(:has(img))::before{content:"";background:#DCE6F2 url(logo.svg) center/52% no-repeat}
 .squad div{position:relative}.squad div>button{position:absolute;inset:0;border:0;border-radius:14px;background:none;cursor:pointer}.squad div:has(button):hover{box-shadow:0 0 0 3px var(--sky)}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
 dialog.pcard{border:0;padding:14px;border-radius:20px;background:var(--deep);color:#fff;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 16px);overflow:auto}
 dialog.pcard::backdrop{background:rgba(0,5,30,.8)}
-dialog.pcard img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 130px);aspect-ratio:4/5;border-radius:14px;background:#000D52}
+dialog.pcard img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 165px);aspect-ratio:4/5;border-radius:14px;background:#000D52}
 dialog.pcard .row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
 dialog.pcard .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;border:0;background:#000a3fe6;color:#fff;font-size:24px;cursor:pointer;z-index:1}
 .info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:20px}
@@ -294,9 +293,9 @@ footer .legal{display:block;border-top:1px solid #ffffff22;margin-top:32px;paddi
   <h2>First-team squad</h2>
   <p>Tap a player to open their card and share it.</p>
   <div class="squad" id="sq"></div>
-  <details class="note"><summary>How the ratings work</summary><p>Every rating comes from this season's competitive first-team matches. Engine is the share of minutes played. Attack is goals per 90 minutes. Defence is clean sheets per 90 minutes. Discipline drops with yellow and red cards. The overall rating counts engine for 40%, the player's stronger side of attack or defence for 35%, the other side for 10% and discipline for 15%. Players with under 180 minutes show as New.</p></details>
+  <p class="note"><a href="/ratings">How the player ratings work</a></p>
   <p class="note">Squad numbers from this season's matchday line-ups.</p>
-  <dialog class="pcard" id="pc" aria-label="Player card"><button class="x" aria-label="Close">×</button><img id="pci" alt="" width="1080" height="1350"><div class="row"><button class="btn p" id="pcs">Share card</button><button class="btn g" id="pcd">Save picture</button></div></dialog>
+  <dialog class="pcard" id="pc" aria-label="Player card"><button class="x" aria-label="Close">×</button><img id="pci" alt="" width="1080" height="1350"><div class="row"><button class="btn p" id="pcs">Share card</button><button class="btn g" id="pcd">Save picture</button></div><p style="text-align:center;margin:10px 0 0;font-size:15px"><a href="/ratings" style="color:var(--sky)">How ratings work</a></p></dialog>
  </div>
 </section>
 

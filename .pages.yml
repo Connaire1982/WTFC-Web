@@ -56,14 +56,14 @@ content:
           - { name: name, label: Name as shown on the site, type: string, required: true }
           - { name: fullName, label: Full name (shown on the player card), type: string }
           - { name: captain, label: Captain, type: boolean }
-          - { name: position, label: Position (optional), type: string }
+          - { name: position, label: "Position (Play It only offers a player in his own position; leave blank to allow any outfield place)", type: select, options: { values: [Goalkeeper, Defender, Midfielder, Attacker] } }
           - { name: apps, label: Appearances this season (player card; leave blank to hide), type: number }
           - { name: goals, label: Goals this season (player card), type: number }
           - { name: cleanSheets, label: Clean sheets this season (player card; goalkeepers and defenders), type: number }
           - { name: minutes, label: Minutes played this season (player card), type: number }
           - { name: yellows, label: Yellow cards this season, type: number }
           - { name: reds, label: Red cards this season, type: number }
-          - { name: noCard, label: No player card (use for anyone under 18), type: boolean }
+          - { name: noCard, label: "No player card or rating (use for anyone under 18, or who asks)", type: boolean }
           - { name: photo, label: Photo (optional; adults only), type: image, options: { media: photos } }
   - name: sponsors
     label: Sponsors
