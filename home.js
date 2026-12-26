@@ -1,13 +1,11 @@
 /* Homepage: fixtures, news, squad, CMS sections, polls. */
 (() => {
 const S = window.WTFCSite;
-const { esc, safe, day, ddmmyyyy, stamp, slug, paras, load } = S;
+const { esc, safe, day, ddmmyyyy, stamp, slug, paras, load, football, gameOver } = S;
 const today = new Date(); today.setHours(0,0,0,0);
 const fmt = dt => dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
-let fixtures = [
- {d:'2026-12-26', t:'15:00', opp:'Newry City', ha:'H', comp:'BOYLE Sports Championship', ven:'Milltown', ko:'15:00', title:'Boxing Day derby'}
-];
+let fixtures = [];
 let extras = { leagueNames: { Championship: 'BOYLE Sports Championship' }, tableName: 'BOYLE Sports Championship', matches: [] };
 let articles = [];
 let showAll = false;
@@ -51,7 +49,7 @@ function show(which) {
   const limit = which === 'up' && mobile && !showAll ? 5 : rows.length;
   const visible = rows.slice(0, limit);
   const fx = document.getElementById('fx');
-  fx.innerHTML = visible.length ? visible.map(f => fixtureRow(f, which)).join('') : '<p>No matches to show.</p>';
+  fx.innerHTML = visible.length ? visible.map(f => fixtureRow(f, which)).join('') : `<p>${fixtures.length ? 'No matches to show.' : 'Fixtures will appear here shortly.'}</p>`;
   const more = document.getElementById('fxmore');
   if (more) {
     more.hidden = !(which === 'up' && mobile && rows.length > 5);
@@ -96,7 +94,8 @@ let next = fixtures.find(f => f.d && day(f.d) >= today);
 const cnt = document.getElementById('count');
 function tick() {
   if (!cnt) return;
-  if (!next) { cnt.style.display = 'none'; return; }
+  cnt.style.display = next ? '' : 'none';
+  if (!next) return;
   const [h,m] = (next.t || '15:00').split(':').map(Number);
   const t = day(next.d); t.setHours(h, m);
   let s = Math.max(0, (t - new Date()) / 1000);
@@ -187,7 +186,7 @@ document.getElementById('pcs').addEventListener('click', () => made && WTFC.shar
 document.getElementById('pcd').addEventListener('click', () => made && WTFC.save(made.b, made.n));
 pc.addEventListener('click', e => { if (e.target === pc || e.target.classList.contains('x')) pc.close(); });
 
-fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(data => {
+football().then(data => {
   if (!data.fixtures || !data.fixtures.length) return;
   fixtures = data.fixtures.map(x => {
     const home = x.home.id === data.team;
@@ -198,14 +197,14 @@ fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject(r.status)).the
     return {
       d: x.date, t: x.time, opp: o.name, ha: home ? 'H' : 'A',
       comp: leagueName(x.league), ven: x.venue || (home ? 'Milltown' : 'Away'),
-      hl: 1, ul: u.logo, ol: o.logo, ko: x.time, played: fin,
+      hl: 1, ul: u.logo, ol: o.logo, ko: x.time, played: fin, over: gameOver(x, new Date()),
       sc: fin ? `${gu}–${go} ${gu>go?'win':gu<go?'loss':'draw'}` : (x.status === 'PST' ? 'Postponed' : (live ? `Live ${gu}–${go}` : ''))
     };
   });
   fixtures.sort((a,b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
   show(cur);
   document.getElementById('fxnote').textContent = 'Fixtures, results and crests update automatically through the day.';
-  next = fixtures.find(f => f.d && day(f.d) >= today && !f.played);
+  next = fixtures.find(f => !f.over);
   applyNext();
   if (data.table && data.table.length) {
     document.getElementById('tblh').textContent = extras.tableName || leagueName(data.tableName) || 'League table';
