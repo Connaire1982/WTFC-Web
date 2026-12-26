@@ -1,0 +1,871 @@
+{
+ "matches": [
+  {
+   "id": "2026-10-03-annagh-united",
+   "date": "2026-10-03",
+   "opponent": "Annagh United",
+   "home": true,
+   "score": "1–1",
+   "scorers": [
+    "Jinadu 76'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu",
+    "Dunne",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "Prendergast",
+    "Loye",
+    "McGrandles"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-09-05-newington",
+   "date": "2026-09-05",
+   "opponent": "Newington",
+   "home": true,
+   "score": "0–1",
+   "scorers": [],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Murray",
+    "Crane",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu",
+    "McGrandles",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "Trainor",
+    "Prendergast",
+    "Dunne"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-12-05-ards",
+   "date": "2026-12-05",
+   "opponent": "Ards",
+   "home": false,
+   "score": "2–1",
+   "scorers": [
+    "Storey 18'",
+    "Leddy 90'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Haughey",
+    "Jinadu"
+   ],
+   "bench": [
+    "Rainey",
+    "McLoughlin",
+    "Trainor",
+    "McGrandles",
+    "Dunne",
+    "Leddy"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-11-07-queen-s-university",
+   "date": "2026-11-07",
+   "opponent": "Queen's University",
+   "home": true,
+   "score": "1–4",
+   "scorers": [
+    "Prendergast 86'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Jinadu",
+    "McGrandles",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Storey",
+    "D O'Hanlon",
+    "Haughey",
+    "Trainor",
+    "Prendergast",
+    "Loye"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-08-08-h-w-welders",
+   "date": "2026-08-08",
+   "opponent": "H&W Welders",
+   "home": false,
+   "score": "0–3",
+   "scorers": [],
+   "lineup": [
+    "Devine",
+    "Powell",
+    "Farley",
+    "Murray",
+    "Crane",
+    "Boyle",
+    "Dunne",
+    "Prendergast",
+    "Storey",
+    "Carroll",
+    "Leddy"
+   ],
+   "bench": [
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "Jinadu",
+    "Loye",
+    "McGrandles"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-10-10-strabane-athletic",
+   "date": "2026-10-10",
+   "opponent": "Strabane Athletic",
+   "home": true,
+   "score": "1–0",
+   "scorers": [
+    "Jinadu 52'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu",
+    "Dunne",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "Prendergast",
+    "Loye",
+    "McGrandles"
+   ],
+   "attendance": "",
+   "matchSponsor": "Church Lane Coffee",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-08-11-armagh-city",
+   "date": "2026-08-11",
+   "opponent": "Armagh City",
+   "home": true,
+   "score": "2–0",
+   "scorers": [
+    "Leddy 7'",
+    "Leddy 75'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Murray",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "Powell",
+    "Carroll",
+    "Jinadu",
+    "Prendergast",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "D O'Hanlon",
+    "Haughey",
+    "Loye",
+    "McGrandles",
+    "Dunne"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-12-11-ballinamallard-united",
+   "date": "2026-12-11",
+   "opponent": "Ballinamallard United",
+   "home": true,
+   "score": "1–3",
+   "scorers": [
+    "Jinadu 12'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Haughey",
+    "Jinadu"
+   ],
+   "bench": [
+    "D O'Hanlon",
+    "Trainor",
+    "Prendergast",
+    "Loye",
+    "McGrandles",
+    "Dunne",
+    "Leddy"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-09-12-moyola-park",
+   "date": "2026-09-12",
+   "opponent": "Moyola Park",
+   "home": true,
+   "score": "6–2",
+   "scorers": [
+    "J O'Hanlon 22'",
+    "Carroll 26'",
+    "Storey 52'",
+    "Jinadu 12'",
+    "Jinadu 72'",
+    "Leddy 59'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Murray",
+    "Crane",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu",
+    "Dunne",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "Trainor",
+    "Prendergast",
+    "Loye"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-11-13-newington",
+   "date": "2026-11-13",
+   "opponent": "Newington",
+   "home": false,
+   "score": "1–1",
+   "scorers": [
+    "Haughey 31'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Storey",
+    "Haughey",
+    "Jinadu",
+    "Prendergast",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "McLoughlin",
+    "Trainor",
+    "Loye",
+    "McGrandles"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-08-15-ards",
+   "date": "2026-08-15",
+   "opponent": "Ards",
+   "home": true,
+   "score": "1–3",
+   "scorers": [
+    "Jinadu 78'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Murray",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "Powell",
+    "Carroll",
+    "Jinadu",
+    "Prendergast",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "J O'Hanlon",
+    "Storey",
+    "D O'Hanlon",
+    "Loye",
+    "McGrandles",
+    "Dunne"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-10-17-ballinamallard-united",
+   "date": "2026-10-17",
+   "opponent": "Ballinamallard United",
+   "home": false,
+   "score": "2–2",
+   "scorers": [
+    "Powell 47'",
+    "Carroll 42'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Haughey",
+    "Jinadu",
+    "McGrandles",
+    "Leddy"
+   ],
+   "bench": [
+    "Lynch",
+    "D O'Hanlon",
+    "McLoughlin",
+    "Trainor",
+    "Prendergast",
+    "Loye",
+    "Dunne"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-11-17-glenavon",
+   "date": "2026-11-17",
+   "opponent": "Glenavon",
+   "home": true,
+   "score": "0–3",
+   "scorers": [],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Storey",
+    "Haughey",
+    "Jinadu",
+    "Prendergast",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "McLoughlin",
+    "Loye",
+    "McGrandles"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-09-19-institute",
+   "date": "2026-09-19",
+   "opponent": "Institute",
+   "home": false,
+   "score": "0–2",
+   "scorers": [],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Murray",
+    "Crane",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu",
+    "Dunne",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "D O'Hanlon",
+    "McLoughlin",
+    "Trainor",
+    "Prendergast",
+    "Reilly"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-12-19-armagh-city",
+   "date": "2026-12-19",
+   "opponent": "Armagh City",
+   "home": false,
+   "score": "3–1",
+   "scorers": [
+    "Powell 40'",
+    "Prendergast 83'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Haughey",
+    "Jinadu",
+    "Loye"
+   ],
+   "bench": [
+    "Rainey",
+    "D O'Hanlon",
+    "Trainor",
+    "Prendergast",
+    "McGrandles",
+    "McLoughlin",
+    "Leddy"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-08-21-newry-city",
+   "date": "2026-08-21",
+   "opponent": "Newry City",
+   "home": false,
+   "score": "3–0",
+   "scorers": [
+    "Powell 78'",
+    "Carroll 32'",
+    "Leddy 49'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Jinadu",
+    "Loye",
+    "McGrandles",
+    "Dunne",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "Storey",
+    "D O'Hanlon",
+    "Haughey",
+    "Trainor",
+    "Prendergast"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-10-21-crusaders-aet",
+   "date": "2026-10-21",
+   "opponent": "Crusaders AET",
+   "home": true,
+   "score": "5–2",
+   "scorers": [
+    "Powell 41'",
+    "Powell 82'",
+    "Powell 94'",
+    "Jinadu 118'",
+    "Trainor 116'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Jinadu",
+    "Prendergast",
+    "Loye",
+    "McGrandles",
+    "Dunne"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "Storey",
+    "D O'Hanlon",
+    "McLoughlin",
+    "Trainor",
+    "Leddy"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-11-21-institute",
+   "date": "2026-11-21",
+   "opponent": "Institute",
+   "home": true,
+   "score": "1–0",
+   "scorers": [
+    "D O'Hanlon 65'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "Powell",
+    "Carroll",
+    "D O'Hanlon",
+    "Haughey",
+    "Loye",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "McLoughlin",
+    "Jinadu",
+    "Trainor",
+    "Prendergast",
+    "McGrandles",
+    "Dunne"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-11-24-cliftonville",
+   "date": "2026-11-24",
+   "opponent": "Cliftonville",
+   "home": true,
+   "score": "0–2",
+   "scorers": [],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Lynch",
+    "Powell",
+    "Carroll",
+    "D O'Hanlon",
+    "Haughey",
+    "Loye",
+    "McGrandles",
+    "Leddy"
+   ],
+   "bench": [
+    "Rainey",
+    "Boyle",
+    "McLoughlin",
+    "Jinadu",
+    "Trainor",
+    "Dunne"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-09-25-rathfriland-rangers",
+   "date": "2026-09-25",
+   "opponent": "Rathfriland Rangers",
+   "home": false,
+   "score": "2–0",
+   "scorers": [
+    "J O'Hanlon 45'",
+    "Storey 23'"
+   ],
+   "lineup": [
+    "Rainey",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu",
+    "Dunne",
+    "Leddy"
+   ],
+   "bench": [
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "Trainor",
+    "Prendergast",
+    "Loye",
+    "McGrandles"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-11-27-h-w-welders",
+   "date": "2026-11-27",
+   "opponent": "H&W Welders",
+   "home": true,
+   "score": "1–1",
+   "scorers": [
+    "Jinadu 14'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "Boyle",
+    "Lynch",
+    "Powell",
+    "Carroll",
+    "D O'Hanlon",
+    "Haughey",
+    "Jinadu",
+    "Loye"
+   ],
+   "bench": [
+    "Rainey",
+    "Storey",
+    "McLoughlin",
+    "Trainor",
+    "McGrandles",
+    "Dunne",
+    "Leddy"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-08-28-loughgall",
+   "date": "2026-08-28",
+   "opponent": "Loughgall",
+   "home": false,
+   "score": "3–3",
+   "scorers": [
+    "Crane 15'",
+    "Loye 61'",
+    "Prendergast 81'"
+   ],
+   "lineup": [
+    "Devine",
+    "Farley",
+    "Crane",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "D O'Hanlon",
+    "Jinadu",
+    "Loye",
+    "McGrandles",
+    "Dunne"
+   ],
+   "bench": [
+    "Rainey",
+    "Lynch",
+    "Storey",
+    "Haughey",
+    "Trainor",
+    "Prendergast"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-09-01-oxford-sunnyside",
+   "date": "2026-09-01",
+   "opponent": "Oxford Sunnyside",
+   "home": true,
+   "score": "2–2",
+   "scorers": [
+    "Storey 50'",
+    "Leddy 57'"
+   ],
+   "lineup": [
+    "Rainey",
+    "Farley",
+    "Murray",
+    "Crane",
+    "Lynch",
+    "Storey",
+    "D O'Hanlon",
+    "Haughey",
+    "Jinadu",
+    "Trainor",
+    "Leddy"
+   ],
+   "bench": [
+    "Devine",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "McGrandles",
+    "Dunne",
+    "McGauley Madigan"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  },
+  {
+   "id": "2026-10-13-loughgall",
+   "date": "2026-10-13",
+   "opponent": "Loughgall",
+   "home": false,
+   "score": "1–1",
+   "scorers": [
+    "Jinadu 90'"
+   ],
+   "lineup": [
+    "Rainey",
+    "Farley",
+    "Lynch",
+    "D O'Hanlon",
+    "Haughey",
+    "McLoughlin",
+    "Trainor",
+    "Prendergast",
+    "Loye",
+    "McGrandles",
+    "Leddy"
+   ],
+   "bench": [
+    "Devine",
+    "Boyle",
+    "J O'Hanlon",
+    "Powell",
+    "Carroll",
+    "Storey",
+    "Jinadu"
+   ],
+   "attendance": "",
+   "matchSponsor": "",
+   "veoUrl": "",
+   "reportSlug": ""
+  }
+ ]
+}

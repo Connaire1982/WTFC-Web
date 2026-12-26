@@ -1,0 +1,42 @@
+{
+ "intro": "Club shop for scarves, hats, pin badges and replica kit. Collect at Milltown or ask about postage.",
+ "collectionNote": "Milltown collection on matchdays, or postage if arranged with the club.",
+ "products": [
+  {
+   "id": "scarf",
+   "name": "Club scarf",
+   "price": "£15",
+   "description": "Warrenpoint Town scarf.",
+   "image": "",
+   "stripeLink": "",
+   "available": true
+  },
+  {
+   "id": "hat",
+   "name": "Club hat",
+   "price": "",
+   "description": "Club hat. Price to be confirmed.",
+   "image": "",
+   "stripeLink": "",
+   "available": true
+  },
+  {
+   "id": "badge",
+   "name": "Pin badge",
+   "price": "",
+   "description": "Club pin badge. Price to be confirmed.",
+   "image": "",
+   "stripeLink": "",
+   "available": true
+  },
+  {
+   "id": "kit",
+   "name": "Replica kit",
+   "price": "",
+   "description": "Replica shirt. Sizes and price to be confirmed.",
+   "image": "",
+   "stripeLink": "",
+   "available": true
+  }
+ ]
+}

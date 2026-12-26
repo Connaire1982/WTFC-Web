@@ -1,6 +1,16 @@
 {
  "bannerOn": true,
- "banner": "Welcome to the new Warrenpoint Town FC website. More news, results and club information coming soon.",
+ "banner": "Boxing Day derby: Newry City at Milltown on 26-12-2026. Get there early and back the 'Point.",
+ "bannerLink": "/match/2026-12-26-newry-city-afc",
  "matchday": "Pay at the turnstile on matchdays. Parking is limited, so please arrive early for big games like the Boxing Day derby.",
- "accessibility": "Details of the accessible entrance, wheelchair viewing spaces and accessible toilets will be added here, along with who to contact before your visit."
+ "accessibility": "",
+ "accessibilityNeeded": true,
+ "canonicalHost": "https://warrenpointtownfc.co.uk",
+ "social": {
+  "facebook": "https://www.facebook.com/warrenpoint.town",
+  "instagram": "https://www.instagram.com/warrenpointtownofficial/",
+  "instagramFeed": ""
+ },
+ "donationUrl": "",
+ "donationNote": "Support the new Milltown. A donation link will appear here once the club adds it."
 }

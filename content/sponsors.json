@@ -4,57 +4,505 @@
    "name": "Guiding Light Holdings",
    "note": "Front-of-shirt partner",
    "main": true,
-   "logo": "",
-   "link": ""
+   "logo": "/img/sponsors/glh-logo.png",
+   "link": "",
+   "group": "main",
+   "spotlight": true
   },
   {
-   "name": "McQuillan Process Services",
-   "note": "",
+   "name": "BOYLE Sports",
+   "note": "Championship title partner",
+   "main": false,
+   "logo": "/img/sponsors/boyle-sports-championship.png",
+   "link": "",
+   "group": "league",
+   "spotlight": true
+  },
+  {
+   "name": "Modern Tyres",
+   "note": "2026/27 club partner",
    "main": false,
    "logo": "",
-   "link": ""
+   "link": "",
+   "group": "principal",
+   "spotlight": true
+  },
+  {
+   "name": "Rea Agencies",
+   "note": "2026/27 club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "principal",
+   "spotlight": true
   },
   {
    "name": "Iconic",
-   "note": "",
+   "note": "2026/27 club partner",
    "main": false,
    "logo": "",
-   "link": ""
+   "link": "",
+   "group": "principal",
+   "spotlight": false
   },
   {
-   "name": "Klubfunder",
-   "note": "",
+   "name": "CTS",
+   "note": "2026/27 club partner",
    "main": false,
    "logo": "",
-   "link": ""
+   "link": "",
+   "group": "principal",
+   "spotlight": true
+  },
+  {
+   "name": "McQuillan Process Services",
+   "note": "2026/27 club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "principal",
+   "spotlight": false
+  },
+  {
+   "name": "AJ Plumbing",
+   "note": "2026/27 club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "principal",
+   "spotlight": false
+  },
+  {
+   "name": "HMT",
+   "note": "2026/27 club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "principal",
+   "spotlight": false
+  },
+  {
+   "name": "Haldane Fisher",
+   "note": "2026/27 club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "principal",
+   "spotlight": false
   },
   {
    "name": "Car+Color",
-   "note": "",
+   "note": "2026/27 club partner",
    "main": false,
    "logo": "",
-   "link": ""
-  },
-  {
-   "name": "uhlsport, kit supplier",
-   "note": "",
-   "main": false,
-   "logo": "",
-   "link": ""
+   "link": "",
+   "group": "principal",
+   "spotlight": false
   },
   {
    "name": "MR Mechanical Services",
-   "note": "",
+   "note": "2026/27 club partner",
    "main": false,
    "logo": "",
-   "link": ""
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "Rooney Tyres",
+   "note": "2026/27 club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "LA Steel Fabrications",
+   "note": "Matchday sponsor",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "OGM26",
+   "note": "Pitchside partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "uhlsport",
+   "note": "Kit supplier",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "kit",
+   "spotlight": false
+  },
+  {
+   "name": "Klubfunder",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "partner",
+   "spotlight": false
   },
   {
    "name": "Church Lane Coffee",
-   "note": "",
+   "note": "Club partner",
    "main": false,
    "logo": "",
-   "link": ""
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "Best",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "Bar One",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "partner",
+   "spotlight": false
+  },
+  {
+   "name": "McGahan",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Keymore",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Andrews Ingredients",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Deli-lites",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Bumpers",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Gentle Dental",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Enviro",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Cole Groundworks",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "No. 7",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "La Dolce Vita",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "PBDFM",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Downey Developments",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "O'Hares",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Friar Tucks",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "NMFS",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Scicia",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "CP Brick",
+   "note": "2026/27 partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Malone",
+   "note": "Ball sponsor",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Lee Opticians",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Regen",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "JC Campbell",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "CD Architects",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Digney Boyd Hughes",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Paul Rafferty",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Elmer Bell",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "James Keenan",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "O'Reilly",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Phoenix Law",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Mourne Office",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Braham",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Murdocks",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Bay Interiors",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Dynamic Design",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Posh Pig",
+   "note": "Club partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Typerite",
+   "note": "Matchday partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
+  },
+  {
+   "name": "Centra",
+   "note": "Matchday partner",
+   "main": false,
+   "logo": "",
+   "link": "",
+   "group": "listed",
+   "spotlight": false
   }
  ]
 }

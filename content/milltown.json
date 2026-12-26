@@ -1,0 +1,39 @@
+{
+ "intro": "The club has applied for planning permission to redevelop Milltown, because the current facilities can't serve our many teams and the grass pitch is often waterlogged through the winter.",
+ "sourceNote": "Plans as reported by the Mourne Observer, December 2025.",
+ "donationUrl": "",
+ "donationCta": "Support the new Milltown",
+ "updates": [
+  {
+   "date": "2026-12-01",
+   "title": "Plans lodged for a new Milltown",
+   "body": "A 3G pitch, LED floodlights and a bigger clubhouse are in the redevelopment plans. We'll share more as the plans progress."
+  }
+ ],
+ "plans": [
+  {
+   "title": "3G pitch",
+   "detail": "Main pitch converted to all-weather, with new LED floodlights"
+  },
+  {
+   "title": "Clubhouse",
+   "detail": "Extended, with a new entrance, function room and offices"
+  },
+  {
+   "title": "Changing rooms",
+   "detail": "Separate girls' and boys' rooms and better facilities for officials"
+  },
+  {
+   "title": "Fan zone",
+   "detail": "New turnstile, covered standing, shop and hot food bar"
+  },
+  {
+   "title": "Gym",
+   "detail": "A new gym for players across the club"
+  },
+  {
+   "title": "Community",
+   "detail": "A playground and community area for families"
+  }
+ ]
+}

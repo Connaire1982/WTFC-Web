@@ -1,0 +1,29 @@
+{
+ "intro": "Tell us who wants to play and the right coach will be in touch. Under 18s: a parent or guardian should send the form.",
+ "routes": [
+  {
+   "group": "Youth",
+   "topic": "Youth football",
+   "coach": "",
+   "email": ""
+  },
+  {
+   "group": "Girls",
+   "topic": "Youth football",
+   "coach": "",
+   "email": ""
+  },
+  {
+   "group": "Ladies",
+   "topic": "Ladies football",
+   "coach": "",
+   "email": ""
+  },
+  {
+   "group": "Over-55s Walking Football",
+   "topic": "Walking football",
+   "coach": "",
+   "email": ""
+  }
+ ]
+}

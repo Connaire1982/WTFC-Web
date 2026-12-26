@@ -1,0 +1,25 @@
+{
+ "intro": "Approved senior club and match photos. No identifiable children.",
+ "photos": [
+  {
+   "image": "/img/milltown.jpg",
+   "caption": "Milltown under the Mournes",
+   "credit": ""
+  },
+  {
+   "image": "/img/captain.jpg",
+   "caption": "First-team captain at Milltown",
+   "credit": ""
+  },
+  {
+   "image": "/img/player-run.jpg",
+   "caption": "First-team action",
+   "credit": ""
+  },
+  {
+   "image": "/img/potg.jpg",
+   "caption": "Player of the Game at Milltown",
+   "credit": ""
+  }
+ ]
+}
