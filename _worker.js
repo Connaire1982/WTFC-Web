@@ -1,10 +1,11 @@
 // Cloudflare Pages advanced-mode worker.
 // Serves the static site, plus files that change without a redeploy, read live from the
 // GitHub repo (cached for 5 minutes) with the deployed copy as a fallback:
-//   /api/football -> data/football.json
 //   /content/*    -> content/*
 //   /img/*        -> img/*
 //   /docs/*       -> docs/*
+// /api/football is data/football.json too, except after a game: until that file has the result,
+// API-Football is asked directly (see football()).
 // Preview and local hosts serve the deployed copy first so a dev branch can be checked
 // before anything is merged to main. Production keeps reading CMS files from main.
 //
@@ -21,7 +22,6 @@ const PAGES = ['/', '/play', '/ratings', '/privacy', '/sponsorship', '/shop', '/
 const pollMemory = globalThis.__wtfcPolls || (globalThis.__wtfcPolls = new Map());
 
 function repoPath(pathname) {
-  if (pathname === '/api/football') return '/data/football.json';
   if (pathname.startsWith('/content/') || pathname.startsWith('/img/') || pathname.startsWith('/docs/')) return pathname;
   return null;
 }
@@ -53,6 +53,95 @@ async function readJson(env, url, path) {
   const r = await fromGithubOrAssets(env, url, path);
   if (!r.ok) return null;
   try { return await r.json(); } catch (e) { return null; }
+}
+
+// Fixtures, results and table in the shape of data/football.json, which scripts/update_football.py
+// writes. Keep the two in step. That file is refreshed twice a day, so once a game should be over
+// API-Football is asked at most every 15 minutes, only until it has the result and the new table.
+const FOOTBALL_API = 'https://v3.football.api-sports.io';
+const FOOTBALL_CACHE_KEY = 'https://warrenpointtownfc.co.uk/api/football/cached';
+const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const SETTLED = ['FT', 'AET', 'PEN', 'PST', 'CANC', 'ABD', 'AWD', 'WO'];
+const GAME_MINUTES = 105;
+const club = t => ({ id: t.id, name: t.name, logo: t.logo });
+
+// Minutes since kick-off, on London clocks.
+function minutesSince(fixture) {
+  const now = londonTime.format(new Date()).replace(' ', 'T');
+  return (Date.parse(now + 'Z') - Date.parse(`${fixture.date}T${fixture.time}Z`)) / 60000;
+}
+
+function mainLeague(fixtures) {
+  const games = {};
+  for (const f of fixtures) games[f.leagueId] = (games[f.leagueId] || 0) + 1;
+  return Number(Object.keys(games).sort((a, b) => games[b] - games[a])[0]);
+}
+
+// The game from the last day whose result, or whose place in the table, is not in the data yet.
+function gameToChase(data) {
+  const last = data.fixtures.filter(f => minutesSince(f) >= GAME_MINUTES && minutesSince(f) < 1440).pop();
+  if (!last) return null;
+  if (!SETTLED.includes(last.status)) return last;
+  const league = mainLeague(data.fixtures);
+  const played = data.fixtures.filter(f => f.leagueId === league && f.status === 'FT').length;
+  const row = data.table.find(t => t.id === data.team);
+  return last.leagueId === league && row && row.p < played ? last : null;
+}
+
+async function askFootballApi(env, path) {
+  const r = await fetch(FOOTBALL_API + path, { headers: { 'x-apisports-key': env.API_FOOTBALL_KEY }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('API-Football ' + r.status);
+  const d = await r.json();
+  if (d.errors && Object.keys(d.errors).length) throw new Error('API-Football: ' + JSON.stringify(d.errors));
+  return d.response;
+}
+
+async function liveFootball(env, file) {
+  const fixtures = (await askFootballApi(env, `/fixtures?team=${file.team}&season=${file.season}`)).map(f => {
+    const [date, time] = londonTime.format(new Date(f.fixture.date)).split(' ');
+    return {
+      date, time, status: f.fixture.status.short, venue: f.fixture.venue?.name ?? null, league: f.league.name, leagueId: f.league.id,
+      home: club(f.teams.home), away: club(f.teams.away), gh: f.goals.home, ga: f.goals.away,
+    };
+  }).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  if (!fixtures.length) throw new Error('API-Football returned no fixtures');
+  const live = { ...file, fixtures, updated: new Date().toISOString() };
+  try {
+    const found = (await askFootballApi(env, `/standings?league=${mainLeague(fixtures)}&season=${file.season}`))[0]?.league;
+    const group = found?.standings.find(g => g.some(r => r.team.id === file.team));
+    if (group) {
+      live.tableName = found.name;
+      live.table = group.map(r => ({ rank: r.rank, ...club(r.team), p: r.all.played, w: r.all.win, d: r.all.draw, l: r.all.lose, gd: r.goalsDiff, pts: r.points }));
+    }
+  } catch (e) {
+    console.error('table not refreshed', String(e));
+  }
+  return live;
+}
+
+async function football(env, url) {
+  const file = await readJson(env, url, '/data/football.json');
+  if (!file || !isProd(url) || !env.API_FOOTBALL_KEY) return file;
+  const game = gameToChase(file);
+  if (!game) return file;
+  const key = `${FOOTBALL_CACHE_KEY}/${game.date}`;
+  const held = await caches.default.match(key);
+  if (held) return held.json();
+  let data = file;
+  try {
+    data = await liveFootball(env, file);
+  } catch (e) {
+    console.error('using the saved scores', String(e));
+  }
+  const seconds = gameToChase(data) ? 900 : 86400;
+  await caches.default.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': TYPES.json, 'Cache-Control': `max-age=${seconds}` } }));
+  return data;
+}
+
+async function footballFeed(env, url) {
+  const data = await football(env, url);
+  if (!data) return reply(503, false);
+  return new Response(JSON.stringify(data), { headers: { 'Content-Type': TYPES.json, 'Cache-Control': `public, max-age=${CACHE_SECONDS}`, 'X-Content-Type-Options': 'nosniff' } });
 }
 
 async function contact(request, env, url) {
@@ -139,7 +228,7 @@ function vevent(fx, teamId, extras) {
 }
 
 async function calendar(env, url) {
-  const data = await readJson(env, url, '/data/football.json') || { fixtures: [], team: 5355 };
+  const data = await football(env, url) || { fixtures: [], team: 5355 };
   const extras = await readJson(env, url, '/content/fixtures.json') || { matches: [], leagueNames: {} };
   let list = data.fixtures || [];
   const date = url.searchParams.get('date');
@@ -199,13 +288,13 @@ function xmlEscape(s) {
 async function sitemap(env, url) {
   const news = await readJson(env, url, '/content/news.json') || { articles: [] };
   const partners = await readJson(env, url, '/content/partners.json') || { stories: [] };
-  const football = await readJson(env, url, '/data/football.json') || { fixtures: [], team: 5355 };
+  const footballData = await football(env, url) || { fixtures: [], team: 5355 };
   const host = isProd(url) ? 'https://warrenpointtownfc.co.uk' : url.origin;
   const urls = [...PAGES.filter(p => p !== '/404.html')];
   for (const a of news.articles || []) if (a && a.title) urls.push('/news/' + (a.slug || slug(a.title)));
   for (const s of partners.stories || []) if (s && s.name) urls.push('/partners/' + (s.slug || slug(s.name)));
-  for (const f of football.fixtures || []) {
-    const home = f.home.id === football.team;
+  for (const f of footballData.fixtures || []) {
+    const home = f.home.id === footballData.team;
     const opp = home ? f.away.name : f.home.name;
     urls.push('/match/' + f.date + '-' + slug(opp));
   }
@@ -272,9 +361,9 @@ async function partnerPage(env, url, slugPart) {
 
 async function matchPage(env, url) {
   const id = decodeURIComponent(cleanPath(url.pathname).slice(7));
-  const football = await readJson(env, url, '/data/football.json') || { fixtures: [], team: 5355 };
-  const found = (football.fixtures || []).some(f => {
-    const home = f.home.id === football.team;
+  const footballData = await football(env, url) || { fixtures: [], team: 5355 };
+  const found = (footballData.fixtures || []).some(f => {
+    const home = f.home.id === footballData.team;
     const opp = home ? f.away.name : f.home.name;
     return `${f.date}-${slug(opp)}` === id;
   });
@@ -303,6 +392,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = cleanPath(url.pathname);
+    if (path === '/api/football') return footballFeed(env, url);
     if (path === '/api/contact') return contact(request, env, url);
     if (path === '/api/signup') return signup(request, env, url);
     if (path === '/api/calendar.ics' || path === '/calendar/season.ics') return calendar(env, url);

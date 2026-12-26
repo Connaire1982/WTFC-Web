@@ -1,7 +1,8 @@
 name: Update fixtures and results
 on:
+  # Picks up moved fixtures and other clubs' results. _worker.js fetches our own result after a game.
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '17 5,21 * * *'
   workflow_dispatch:
 permissions:
   contents: write
