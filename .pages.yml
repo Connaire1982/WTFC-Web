@@ -173,8 +173,9 @@ content:
     format: json
     fields:
       - { name: bannerOn, label: Show the banner at the top of the site, type: boolean }
-      - { name: banner, label: Banner message, type: string }
-      - { name: bannerLink, label: Banner link (optional), type: string }
+      - { name: banner, label: Your own banner message (leave blank to show the next match automatically), type: string }
+      - { name: bannerLink, label: Link for your own message (optional), type: string }
+      - { name: bannerUntil, label: Last day to show your own message (optional). After it the next match shows again, type: date }
       - { name: matchday, label: Tickets and parking note (Contact section), type: text }
       - { name: accessibility, label: Accessibility at Milltown (leave blank until the details are confirmed), type: text }
       - { name: accessibilityNeeded, label: Flag that accessibility details are still needed, type: boolean }

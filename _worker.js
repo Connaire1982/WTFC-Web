@@ -59,7 +59,9 @@ async function readJson(env, url, path) {
 // writes. Keep the two in step. That file is refreshed twice a day, so once a game should be over
 // API-Football is asked at most every 15 minutes, only until it has the result and the new table.
 const FOOTBALL_API = 'https://v3.football.api-sports.io';
-const FOOTBALL_CACHE_KEY = 'https://warrenpointtownfc.co.uk/api/football/cached';
+const FOOTBALL_PAUSE_KEY = 'https://warrenpointtownfc.co.uk/api/football/pause';
+const ASK_SECONDS = 900;
+const RETRY_SECONDS = 60;
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const SETTLED = ['FT', 'AET', 'PEN', 'PST', 'CANC', 'ABD', 'AWD', 'WO'];
 const GAME_MINUTES = 105;
@@ -119,23 +121,34 @@ async function liveFootball(env, file) {
   return live;
 }
 
+const newer = (a, b) => b && b.season === a.season && Date.parse(b.updated) > Date.parse(a.updated) ? b : a;
+
+// The last answer from API-Football, shared by every Cloudflare location. API-Football turns some
+// locations away, so one that can't get through shows what another one fetched.
+async function sharedScores(env) {
+  if (!env.SCORES) return null;
+  try { return await env.SCORES.get('football', { type: 'json', cacheTtl: 60 }); } catch (e) { console.error('shared scores not read', String(e)); return null; }
+}
+
+const pauseAsking = seconds => caches.default.put(FOOTBALL_PAUSE_KEY, new Response('1', { headers: { 'Cache-Control': `max-age=${seconds}` } }));
+
 async function football(env, url) {
   const file = await readJson(env, url, '/data/football.json');
-  if (!file || !isProd(url) || !env.API_FOOTBALL_KEY) return file;
-  const game = gameToChase(file);
-  if (!game) return file;
-  const key = `${FOOTBALL_CACHE_KEY}/${game.date}`;
-  const held = await caches.default.match(key);
-  if (held) return held.json();
-  let data = file;
+  if (!file || !isProd(url)) return file;
+  const data = newer(file, await sharedScores(env));
+  if (!env.API_FOOTBALL_KEY || !gameToChase(data)) return data;
+  if (Date.now() - Date.parse(data.updated) < ASK_SECONDS * 1000) return data;
+  if (await caches.default.match(FOOTBALL_PAUSE_KEY)) return data;
   try {
-    data = await liveFootball(env, file);
+    const live = await liveFootball(env, data);
+    if (env.SCORES) await env.SCORES.put('football', JSON.stringify(live));
+    else await pauseAsking(ASK_SECONDS);
+    return live;
   } catch (e) {
     console.error('using the saved scores', String(e));
+    await pauseAsking(RETRY_SECONDS);
+    return data;
   }
-  const seconds = gameToChase(data) ? 900 : 86400;
-  await caches.default.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': TYPES.json, 'Cache-Control': `max-age=${seconds}` } }));
-  return data;
 }
 
 async function footballFeed(env, url) {

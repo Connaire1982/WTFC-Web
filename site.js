@@ -7,6 +7,9 @@ const ddmmyyyy = s => { const dt = day(s); if (!dt) return ''; const p = n => St
 const stamp = (d, t) => `${ddmmyyyy(d)}${t ? ' ' + t : ''}`;
 const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const paras = s => String(s || '').split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g,'<br>')}</p>`).join('');
+const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+let footballFeed;
+const football = () => footballFeed || (footballFeed = fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject(r.status)));
 const load = (name, fn) => fetch(`/content/${name}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(fn).catch(e => console.warn('content/' + name, e));
 
 const TOPIC_MAP = {
@@ -98,7 +101,7 @@ async function liveBanner() {
   const bar = document.getElementById('livebar');
   if (!bar) return;
   try {
-    const data = await fetch('/api/football').then(r => r.ok ? r.json() : Promise.reject());
+    const data = await football();
     const liveCodes = ['1H','2H','HT','ET','BT','P','LIVE','INT'];
     const today = new Date(); today.setHours(0,0,0,0);
     const live = (data.fixtures || []).find(x => liveCodes.includes(x.status));
@@ -117,16 +120,60 @@ async function liveBanner() {
   } catch (e) {}
 }
 
-function applySite(d) {
+// A game is over once it has a final status, or two hours after kick-off if the result is late. London clocks.
+const OVER = ['FT','AET','PEN','PST','CANC','ABD','AWD','WO'];
+function gameOver(f, now) {
+  const clock = londonTime.format(now).replace(' ', 'T');
+  return OVER.includes(f.status) || Date.parse(clock + 'Z') - Date.parse(`${f.date}T${f.time || '15:00'}Z`) >= 2 * 3600e3;
+}
+const opponent = (f, team) => f.home.id === team ? f.away.name : f.home.name;
+const matchLink = (f, team) => `/match/${f.date}-${slug(opponent(f, team))}`;
+
+// The club's own message stays up through its last day. With no last day, a message that links to a
+// match comes down when that match is over, and any other message stays until it is changed.
+function ownBanner(d, data, now) {
+  const text = String(d.banner || '').trim(), link = String(d.bannerLink || '').trim();
+  if (!text) return null;
+  const today = londonTime.format(now).slice(0, 10);
+  if (d.bannerUntil) return String(d.bannerUntil).slice(0, 10) >= today ? { text, link } : null;
+  const match = link.match(/\/match\/(\d{4}-\d{2}-\d{2})-/);
+  if (match) {
+    const game = ((data && data.fixtures) || []).find(f => f.date === match[1]);
+    if (match[1] < today || (game && gameOver(game, now))) return null;
+  }
+  return { text, link };
+}
+
+function matchBanner(data, extras, now) {
+  const f = ((data && data.fixtures) || []).filter(x => !gameOver(x, now)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  if (!f) return null;
+  const home = f.home.id === data.team, opp = opponent(f, data.team);
+  const extra = ((extras && extras.matches) || []).find(m => m.date === f.date && (!m.opponent || opp.toLowerCase().includes(String(m.opponent).toLowerCase())));
+  const when = `${ddmmyyyy(f.date)}${f.time && f.status !== 'TBD' ? `, ${f.time} kick-off` : ''}`;
+  return { text: `${(extra && extra.title) || 'Next match'}: ${opp} ${home ? 'at Milltown' : 'away'} on ${when}.${home ? " Get there early and back the 'Point." : ''}`, link: matchLink(f, data.team) };
+}
+
+async function applyBanner(d) {
   const b = document.getElementById('banner');
-  if (b) {
-    const on = d.bannerOn && d.banner;
-    b.hidden = !on;
-    if (on) {
-      const href = safe(d.bannerLink);
-      b.innerHTML = href ? `<a href="${esc(href)}">${esc(d.banner)}</a>` : esc(d.banner);
+  if (!b) return;
+  let show = null;
+  if (d.bannerOn) {
+    const now = new Date();
+    const data = await football().catch(() => null);
+    show = ownBanner(d, data, now);
+    if (!show && data) {
+      const extras = await fetch('/content/fixtures.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      show = matchBanner(data, extras, now);
     }
   }
+  b.hidden = !show;
+  if (!show) return;
+  const href = safe(show.link);
+  b.innerHTML = href ? `<a href="${esc(href)}">${esc(show.text)}</a>` : esc(show.text);
+}
+
+function applySite(d) {
+  applyBanner(d);
   const md = document.getElementById('matchday');
   if (md && d.matchday) md.innerHTML = paras(d.matchday);
   const access = document.getElementById('access');
@@ -152,5 +199,5 @@ document.addEventListener('DOMContentLoaded', () => {
   liveBanner();
 });
 
-window.WTFCSite = { esc, safe, day, ddmmyyyy, stamp, slug, paras, load, TOPIC_MAP };
+window.WTFCSite = { esc, safe, day, ddmmyyyy, stamp, slug, paras, load, football, gameOver, TOPIC_MAP };
 })();
