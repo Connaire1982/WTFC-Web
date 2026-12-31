@@ -107,7 +107,7 @@ function arrange(ps, formation) {
   return { picks: out, left };
 }
 
-async function team({ formation, picks, captain, manager, teamName, fixture, matches }) {
+async function team({ formation, picks, captain, manager, teamName, fixture, matches, sponsor }) {
   const score = teamScore(picks, matches);
   const [c, g] = canvas();
   const ps = picks.map(p => p && local(p.photo) ? img(p.photo) : null);
@@ -142,6 +142,36 @@ async function team({ formation, picks, captain, manager, teamName, fixture, mat
   });
   text(g, `#BackThePoint  ·  Pick yours at ${SITE}/play`, 40, 1314, 27, 650, { font: BODY, weight: 600, color: '#fff' });
   text(g, "Fan's pick, not the official team", W - 40, 1314, 22, 330, { align: 'right', font: BODY, weight: 600, color: '#9fb0dc' });
+  if (sponsor && local(sponsor.logo)) {
+    const logo = await img(sponsor.logo);
+    if (logo) {
+      const h = 54, w = Math.min(180, logo.width * h / logo.height);
+      g.fillStyle = '#ffffff'; rr(g, W - 40 - w, 1244, w, h, 10); g.fill();
+      g.drawImage(logo, W - 40 - w + 8, 1250, w - 16, h - 12);
+    }
+  }
+  return blob(c);
+}
+
+async function puzzleCard({ title, result, streak, dateLabel, sponsor }) {
+  const [c, g] = canvas();
+  const [, crest, logo] = await Promise.all([fonts(), img('/logo.svg'), sponsor && local(sponsor.logo) ? img(sponsor.logo) : null]);
+  g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
+  g.fillStyle = NAVY; rr(g, 40, 40, W - 80, H - 80, 36); g.fill();
+  if (crest) g.drawImage(crest, 80, 80, 140, 140);
+  text(g, 'Daily Point puzzle', 250, 140, 64, 720);
+  text(g, dateLabel || '', 252, 186, 30, 700, { font: BODY, weight: 600, color: SKY });
+  text(g, title || 'Warrenpoint Town', 80, 340, 48, 920, { color: GOLD });
+  text(g, result || '', 80, 460, 72, 920);
+  text(g, `Streak ${streak || 0} day${Number(streak) === 1 ? '' : 's'}`, 80, 560, 56, 920, { color: SKY });
+  text(g, 'Free to play. Come back tomorrow for a new puzzle.', 80, 680, 32, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  if (logo) {
+    const h = 90, w = Math.min(280, logo.width * h / logo.height);
+    g.fillStyle = '#fff'; rr(g, 80, 760, w + 24, h + 24, 16); g.fill();
+    g.drawImage(logo, 92, 772, w, h);
+    if (sponsor.name) text(g, sponsor.name, 80, 900, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  }
+  text(g, `#BackThePoint  ·  ${SITE}/play`, W / 2, 1240, 28, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
   return blob(c);
 }
 
@@ -151,5 +181,5 @@ const save = (b, name) => { const a = document.createElement('a'), u = URL.creat
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { rating, teamScore, card, team, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
+window.WTFC = { rating, teamScore, card, team, puzzleCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();

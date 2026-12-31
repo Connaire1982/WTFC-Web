@@ -27,6 +27,7 @@ fixtures = []
 for f in api(f'/fixtures?team={TEAM}&season={SEASON}'):
     t = datetime.fromisoformat(f['fixture']['date']).astimezone(LONDON)
     fixtures.append({
+        'id': f['fixture']['id'],
         'date': t.strftime('%Y-%m-%d'), 'time': t.strftime('%H:%M'),
         'status': f['fixture']['status']['short'],
         'venue': (f['fixture'].get('venue') or {}).get('name'),

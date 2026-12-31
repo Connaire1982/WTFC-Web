@@ -9,7 +9,10 @@
 // Preview and local hosts serve the deployed copy first so a dev branch can be checked
 // before anything is merged to main. Production keeps reading CMS files from main.
 //
-// POST /api/contact, POST /api/signup, GET /api/calendar.ics, GET/POST /api/polls.
+// POST /api/contact, POST /api/signup, GET /api/calendar.ics, GET/POST /api/polls,
+// and /api/play/* for the Play It games hub.
+
+import { playApi } from './play-api.js';
 
 const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Shop', 'Membership / season ticket', 'Youth football', 'Ladies football', 'Walking football', 'Milltown redevelopment', 'Something else'];
 
@@ -102,7 +105,7 @@ async function liveFootball(env, file) {
   const fixtures = (await askFootballApi(env, `/fixtures?team=${file.team}&season=${file.season}`)).map(f => {
     const [date, time] = londonTime.format(new Date(f.fixture.date)).split(' ');
     return {
-      date, time, status: f.fixture.status.short, venue: f.fixture.venue?.name ?? null, league: f.league.name, leagueId: f.league.id,
+      id: f.fixture.id, date, time, status: f.fixture.status.short, venue: f.fixture.venue?.name ?? null, league: f.league.name, leagueId: f.league.id,
       home: club(f.teams.home), away: club(f.teams.away), gh: f.goals.home, ga: f.goals.away,
     };
   }).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -410,6 +413,10 @@ export default {
     if (path === '/api/signup') return signup(request, env, url);
     if (path === '/api/calendar.ics' || path === '/calendar/season.ics') return calendar(env, url);
     if (path === '/api/polls') return polls(request, env, url);
+    if (path.startsWith('/api/play')) {
+      const play = await playApi(request, env, url, { football, readJson, askFootballApi });
+      if (play) return play;
+    }
     if (path === '/sitemap.xml') return sitemap(env, url);
     if (path === '/robots.txt') return robots(url);
     if (path.startsWith('/news/') && path !== '/news.html') return newsPage(env, url, decodeURIComponent(path.slice(6)));
@@ -419,6 +426,10 @@ export default {
     }
     if (path.startsWith('/partners/')) return partnerPage(env, url, decodeURIComponent(path.slice(10)));
     if (path.startsWith('/match/')) return matchPage(env, url);
+    if (path === '/play' || path.startsWith('/play/')) {
+      const html = await env.ASSETS.fetch(new Request(url.origin + '/play.html'));
+      if (html.ok) return html;
+    }
 
     const repo = repoPath(path);
     if (repo) {
