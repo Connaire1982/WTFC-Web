@@ -7,7 +7,10 @@
    "home": true,
    "score": "1–1",
    "scorers": [
-    "Jinadu 76'"
+    {
+     "player": "Jinadu",
+     "minute": 76
+    }
    ],
    "lineup": [
     "Devine",
@@ -77,8 +80,14 @@
    "home": false,
    "score": "2–1",
    "scorers": [
-    "Storey 18'",
-    "Leddy 90'"
+    {
+     "player": "Storey",
+     "minute": 18
+    },
+    {
+     "player": "Leddy",
+     "minute": 90
+    }
    ],
    "lineup": [
     "Devine",
@@ -113,7 +122,10 @@
    "home": true,
    "score": "1–4",
    "scorers": [
-    "Prendergast 86'"
+    {
+     "player": "Prendergast",
+     "minute": 86
+    }
    ],
    "lineup": [
     "Devine",
@@ -182,7 +194,10 @@
    "home": true,
    "score": "1–0",
    "scorers": [
-    "Jinadu 52'"
+    {
+     "player": "Jinadu",
+     "minute": 52
+    }
    ],
    "lineup": [
     "Devine",
@@ -218,8 +233,14 @@
    "home": true,
    "score": "2–0",
    "scorers": [
-    "Leddy 7'",
-    "Leddy 75'"
+    {
+     "player": "Leddy",
+     "minute": 7
+    },
+    {
+     "player": "Leddy",
+     "minute": 75
+    }
    ],
    "lineup": [
     "Devine",
@@ -254,7 +275,10 @@
    "home": true,
    "score": "1–3",
    "scorers": [
-    "Jinadu 12'"
+    {
+     "player": "Jinadu",
+     "minute": 12
+    }
    ],
    "lineup": [
     "Devine",
@@ -290,12 +314,30 @@
    "home": true,
    "score": "6–2",
    "scorers": [
-    "J O'Hanlon 22'",
-    "Carroll 26'",
-    "Storey 52'",
-    "Jinadu 12'",
-    "Jinadu 72'",
-    "Leddy 59'"
+    {
+     "player": "J O'Hanlon",
+     "minute": 22
+    },
+    {
+     "player": "Carroll",
+     "minute": 26
+    },
+    {
+     "player": "Storey",
+     "minute": 52
+    },
+    {
+     "player": "Jinadu",
+     "minute": 12
+    },
+    {
+     "player": "Jinadu",
+     "minute": 72
+    },
+    {
+     "player": "Leddy",
+     "minute": 59
+    }
    ],
    "lineup": [
     "Devine",
@@ -331,7 +373,10 @@
    "home": false,
    "score": "1–1",
    "scorers": [
-    "Haughey 31'"
+    {
+     "player": "Haughey",
+     "minute": 31
+    }
    ],
    "lineup": [
     "Devine",
@@ -367,7 +412,10 @@
    "home": true,
    "score": "1–3",
    "scorers": [
-    "Jinadu 78'"
+    {
+     "player": "Jinadu",
+     "minute": 78
+    }
    ],
    "lineup": [
     "Devine",
@@ -403,8 +451,14 @@
    "home": false,
    "score": "2–2",
    "scorers": [
-    "Powell 47'",
-    "Carroll 42'"
+    {
+     "player": "Powell",
+     "minute": 47
+    },
+    {
+     "player": "Carroll",
+     "minute": 42
+    }
    ],
    "lineup": [
     "Devine",
@@ -507,8 +561,14 @@
    "home": false,
    "score": "3–1",
    "scorers": [
-    "Powell 40'",
-    "Prendergast 83'"
+    {
+     "player": "Powell",
+     "minute": 40
+    },
+    {
+     "player": "Prendergast",
+     "minute": 83
+    }
    ],
    "lineup": [
     "Devine",
@@ -544,9 +604,18 @@
    "home": false,
    "score": "3–0",
    "scorers": [
-    "Powell 78'",
-    "Carroll 32'",
-    "Leddy 49'"
+    {
+     "player": "Powell",
+     "minute": 78
+    },
+    {
+     "player": "Carroll",
+     "minute": 32
+    },
+    {
+     "player": "Leddy",
+     "minute": 49
+    }
    ],
    "lineup": [
     "Devine",
@@ -582,11 +651,26 @@
    "home": true,
    "score": "5–2",
    "scorers": [
-    "Powell 41'",
-    "Powell 82'",
-    "Powell 94'",
-    "Jinadu 118'",
-    "Trainor 116'"
+    {
+     "player": "Powell",
+     "minute": 41
+    },
+    {
+     "player": "Powell",
+     "minute": 82
+    },
+    {
+     "player": "Powell",
+     "minute": 94
+    },
+    {
+     "player": "Jinadu",
+     "minute": 118
+    },
+    {
+     "player": "Trainor",
+     "minute": 116
+    }
    ],
    "lineup": [
     "Devine",
@@ -622,7 +706,10 @@
    "home": true,
    "score": "1–0",
    "scorers": [
-    "D O'Hanlon 65'"
+    {
+     "player": "D O'Hanlon",
+     "minute": 65
+    }
    ],
    "lineup": [
     "Devine",
@@ -691,8 +778,14 @@
    "home": false,
    "score": "2–0",
    "scorers": [
-    "J O'Hanlon 45'",
-    "Storey 23'"
+    {
+     "player": "J O'Hanlon",
+     "minute": 45
+    },
+    {
+     "player": "Storey",
+     "minute": 23
+    }
    ],
    "lineup": [
     "Rainey",
@@ -728,7 +821,10 @@
    "home": true,
    "score": "1–1",
    "scorers": [
-    "Jinadu 14'"
+    {
+     "player": "Jinadu",
+     "minute": 14
+    }
    ],
    "lineup": [
     "Devine",
@@ -764,9 +860,18 @@
    "home": false,
    "score": "3–3",
    "scorers": [
-    "Crane 15'",
-    "Loye 61'",
-    "Prendergast 81'"
+    {
+     "player": "Crane",
+     "minute": 15
+    },
+    {
+     "player": "Loye",
+     "minute": 61
+    },
+    {
+     "player": "Prendergast",
+     "minute": 81
+    }
    ],
    "lineup": [
     "Devine",
@@ -801,8 +906,14 @@
    "home": true,
    "score": "2–2",
    "scorers": [
-    "Storey 50'",
-    "Leddy 57'"
+    {
+     "player": "Storey",
+     "minute": 50
+    },
+    {
+     "player": "Leddy",
+     "minute": 57
+    }
    ],
    "lineup": [
     "Rainey",
@@ -838,7 +949,10 @@
    "home": false,
    "score": "1–1",
    "scorers": [
-    "Jinadu 90'"
+    {
+     "player": "Jinadu",
+     "minute": 90
+    }
    ],
    "lineup": [
     "Rainey",

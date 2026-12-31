@@ -1,5 +1,7 @@
 // Private Play It sponsor stats. Aggregates only. No cookies, IP addresses or player ids on this page.
 
+import { matchDataWarnings } from './play-extra.js';
+
 const londonDate = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 function ddmmyyyy(iso) {
@@ -147,6 +149,7 @@ async function gather(env) {
 }
 
 function page(stats) {
+  const warnings = (stats.warnings || []).map(w => `<tr><td>${esc(ddmmyyyy(w.date))}</td><td>${esc(w.opponent)}</td><td>${esc(w.issue)}</td></tr>`).join('');
   const max = Math.max(1, ...stats.days.map(d => Math.max(d.active, d.views)));
   const bars = stats.days.map(d => {
     const h1 = Math.round((d.active / max) * 80);
@@ -181,6 +184,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
  <p><a href="/play">Play It</a></p>
  <h1>Play It sponsor stats</h1>
  <p class="lead">Private summary for a Play It sponsorship pitch, including a future 2027/28 season. Updated ${esc(stats.todayLabel)}. Games are free. These figures are for reach and engagement only.</p>
+ <h2>Match data warnings</h2>
+ <p class="note">Finished fixtures with missing or incomplete CMS match data. Play It scoring uses the CMS as the main source for scorers, assists, cards and line-ups.</p>
+ ${warnings ? `<table><thead><tr><th>Date</th><th>Opponent</th><th>Warning</th></tr></thead><tbody>${warnings}</tbody></table>` : '<p class="note">No finished fixtures are missing match data.</p>'}
  <p><a class="btn" href="/play/stats?format=csv">Download CSV</a></p>
  <h2>Headline numbers</h2>
  <div class="grid">
@@ -257,6 +263,18 @@ export async function playStats(request, env, url) {
   try {
     await env.FANS.prepare('SELECT 1 FROM play_players LIMIT 1').first();
     const stats = await gather(env);
+    try {
+      const football = env.ASSETS ? await env.ASSETS.fetch(new Request(url.origin + '/data/football.json')).then(r => r.ok ? r.json() : null) : null;
+      stats.warnings = football ? await matchDataWarnings(env, url, football, {
+        readJson: async (_env, _url, path) => {
+          const r = await env.ASSETS.fetch(new Request(url.origin + path));
+          return r.ok ? r.json() : null;
+        },
+      }) : [];
+    } catch (e) {
+      stats.warnings = [];
+      console.error('match data warnings failed', String(e));
+    }
     if (url.searchParams.get('format') === 'csv') return csv(toCsv(stats));
     return html(200, page(stats));
   } catch (e) {

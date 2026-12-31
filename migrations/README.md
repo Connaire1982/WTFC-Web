@@ -38,6 +38,14 @@ If `0003` is not applied yet, games and tables keep working. `/play/stats` shows
 
 If `0004` is not applied yet, the original games and tables keep working. Pick the scorer, Fantasy Point and Matchday bingo show a storage message.
 
+`0005_play_api_budget.sql` adds only:
+
+- `play_api_budget` – daily Play It API-Football request count and backoff
+- `play_api_cache` – short cache for fixture lookups, including empty responses
+- `play_api_lock` – one refresh at a time
+
+If `0005` is not applied yet, scoring still uses CMS records and does not call API-Football from page loads.
+
 ## Apply locally
 
 ```
@@ -45,6 +53,7 @@ npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0001_play_games.
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0002_play_tables.sql
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0003_play_stats.sql
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0004_play_match_games.sql
+npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0005_play_api_budget.sql
 ```
 
 ## Apply to a remote development database
@@ -54,6 +63,7 @@ npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0001_play_games
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0002_play_tables.sql
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0003_play_stats.sql
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0004_play_match_games.sql
+npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0005_play_api_budget.sql
 ```
 
 Do not run these against production until Connaire has reviewed the preview.

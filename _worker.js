@@ -14,6 +14,7 @@
 
 import { playApi } from './play-api.js';
 import { playStats, recordPageView } from './play-stats.js';
+import { refreshPlayMatchData } from './play-extra.js';
 
 const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Shop', 'Membership / season ticket', 'Youth football', 'Ladies football', 'Walking football', 'Milltown redevelopment', 'Something else'];
 
@@ -488,5 +489,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     return injectPreview(await injectBeacon(await handle(request, env), env), url);
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(refreshPlayMatchData(env, { football, readJson, askFootballApi }));
   },
 };

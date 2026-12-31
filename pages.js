@@ -146,7 +146,7 @@ if (page === 'match') {
       <div class="matchgrid">
         <div>
           <h2>Scorers</h2>
-          <p>${(detail.scorers || []).length ? esc(detail.scorers.join(', ')) : 'Scorers will be added after the match.'}</p>
+          <p>${(detail.scorers || []).length ? esc((detail.scorers || []).map(s => s && typeof s === 'object' ? `${s.player || s.name || ''}${s.minute != null && s.minute !== '' ? ' ' + s.minute + "'" : ''}` : s).join(', ')) : 'Scorers will be added after the match.'}</p>
           <h2>Line-up</h2>
           <p>${(detail.lineup || []).length ? esc(detail.lineup.join(', ')) : 'The line-up will be added when it is confirmed.'}</p>
           ${(detail.bench || []).length ? `<p class="note">Bench: ${esc(detail.bench.join(', '))}</p>` : ''}

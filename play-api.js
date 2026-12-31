@@ -4,7 +4,7 @@
 
 import { buildTables, invalidateTableCache, pointsConfig, predictorPoints, tablesResponse } from './play-tables.js';
 import { recordShareEvent } from './play-stats.js';
-import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, scoreExtraGames } from './play-extra.js';
+import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const FINISHED = ['FT', 'AET', 'PEN'];
@@ -299,20 +299,11 @@ async function fetchLineup(env, url, data, fx, helpers) {
   const opp = home ? fx.away.name : fx.home.name;
   const detail = (cms.matches || []).find(m => m.date === fx.date && (!m.opponent || opp.toLowerCase().includes(String(m.opponent).toLowerCase().split(' ')[0])));
   if (detail && (detail.lineup || []).length) return detail.lineup;
-  if (!env.API_FOOTBALL_KEY) return [];
   try {
-    let fixtureId = fx.id;
-    if (!fixtureId) {
-      const list = await helpers.askFootballApi(env, `/fixtures?team=${data.team}&season=${data.season}&date=${fx.date}`);
-      const found = (list || []).find(f => f.teams.home.id === fx.home.id && f.teams.away.id === fx.away.id);
-      fixtureId = found && found.fixture && found.fixture.id;
-    }
-    if (!fixtureId) return [];
-    const lines = await helpers.askFootballApi(env, `/fixtures/lineups?fixture=${fixtureId}`);
-    const side = (lines || []).find(l => l.team && l.team.id === data.team);
-    return ((side && side.startXI) || []).map(x => x.player && (x.player.name || '')).filter(Boolean);
+    const saved = await env.FANS.prepare('SELECT facts_json FROM play_match_facts WHERE match_id = ?1').bind(matchId(fx, data.team)).first();
+    const facts = saved && saved.facts_json ? JSON.parse(saved.facts_json) : null;
+    return (facts && facts.lineup) || [];
   } catch (e) {
-    console.error('lineup fetch failed', String(e));
     return [];
   }
 }
@@ -759,7 +750,7 @@ export async function playApi(request, env, url, helpers) {
         if (request.method === 'GET') {
           const mine = playerId && match ? await env.FANS.prepare('SELECT events_json, points FROM bingo_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first() : null;
           const facts = match && fx ? await loadFacts(env, url, football, fx, helpers, match.id) : null;
-          const events = cfg.bingoEvents.filter(ev => bingoCanVerify(ev.check, facts, env));
+          const events = cfg.bingoEvents.filter(ev => bingoCanVerify(ev.check, facts));
           return json(200, { ok: true, match, mine: mine ? { events: JSON.parse(mine.events_json || '[]'), points: mine.points } : null, events, hiddenEvents: cfg.bingoEvents.filter(ev => !events.includes(ev)).map(ev => ev.label), points: pointsConfig(play), sponsors: { name: play.bingoSponsorName || '', logo: play.bingoSponsorLogo || '' } });
         }
         if (request.method !== 'POST') return json(405, { ok: false });
@@ -772,7 +763,7 @@ export async function playApi(request, env, url, helpers) {
         if (locked(target)) return json(409, { ok: false, error: 'Picks locked at kick-off.' });
         const events = Array.isArray(body.events) ? body.events.map(x => line(x, 40)).filter(Boolean) : [];
         const allowedFacts = target ? await loadFacts(env, url, football, target, helpers, matchId(target, football.team)) : null;
-        const allowed = new Set(cfg.bingoEvents.filter(e => bingoCanVerify(e.check, allowedFacts, env)).map(e => e.id));
+        const allowed = new Set(cfg.bingoEvents.filter(e => bingoCanVerify(e.check, allowedFacts)).map(e => e.id));
         if (events.length !== 3 || new Set(events).size !== 3 || events.some(id => !allowed.has(id))) return json(400, { ok: false, error: 'Pick 3 different events from the list.' });
         const player = await ensurePlayer(env, request, squad.players);
         const mid = matchId(target, football.team);
@@ -827,6 +818,14 @@ export async function playApi(request, env, url, helpers) {
       await env.FANS.prepare('INSERT INTO fantasy_squads (player_id, players_json, captain, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(player_id) DO UPDATE SET players_json = ?2, captain = ?3, updated_at = ?4').bind(player.id, JSON.stringify(names), captain, new Date().toISOString()).run();
       await invalidateTableCache(env);
       return withCookie(json(200, { ok: true, match: publicMatch(fx, football.team, play, fixturesCms), players: names, captain, nickname: player.nickname }), player.id, url);
+    }
+
+    if (path === '/api/play/refresh') {
+      if (request.method !== 'POST') return json(405, { ok: false });
+      const key = request.headers.get('X-Stats-Key') || '';
+      if (!env.STATS_KEY || key !== env.STATS_KEY) return json(401, { ok: false, error: 'Authentication required' });
+      const result = await refreshPlayMatchData(env, helpers);
+      return json(result.ok ? 200 : 409, result);
     }
 
     if (path === '/api/play/tables') {

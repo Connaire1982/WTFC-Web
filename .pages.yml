@@ -324,13 +324,54 @@ content:
           - { name: opponent, label: Opponent, type: string }
           - { name: home, label: Home, type: boolean }
           - { name: score, label: Score, type: string }
-          - { name: scorers, label: Scorers, type: string, list: true }
-          - { name: assists, label: Assists in the same order as the scorers (leave the list empty until checked), type: string, list: true }
-          - { name: cards, label: Cards, such as Farley yellow 40, type: string, list: true }
+          - name: scorers
+            label: Scorers (pick the player, then add the minute)
+            type: object
+            list: true
+            fields:
+              - name: player
+                label: Player
+                type: select
+                options:
+                  values: [Devine, Farley, Murray, Crane, Boyle, Lynch, J O'Hanlon, Powell, Carroll, Storey, D O'Hanlon, Rainey, Haughey, McLoughlin, Jinadu, Trainor, Prendergast, Reilly, Loye, McGrandles, Dunne, McGauley Madigan, Leddy]
+              - { name: minute, label: Minute, type: number }
+          - name: assists
+            label: Assists in the same order as the scorers
+            type: select
+            list: true
+            options:
+              values: [Devine, Farley, Murray, Crane, Boyle, Lynch, J O'Hanlon, Powell, Carroll, Storey, D O'Hanlon, Rainey, Haughey, McLoughlin, Jinadu, Trainor, Prendergast, Reilly, Loye, McGrandles, Dunne, McGauley Madigan, Leddy]
+          - name: cards
+            label: Cards
+            type: object
+            list: true
+            fields:
+              - name: player
+                label: Player
+                type: select
+                options:
+                  values: [Devine, Farley, Murray, Crane, Boyle, Lynch, J O'Hanlon, Powell, Carroll, Storey, D O'Hanlon, Rainey, Haughey, McLoughlin, Jinadu, Trainor, Prendergast, Reilly, Loye, McGrandles, Dunne, McGauley Madigan, Leddy]
+              - { name: card, label: Card, type: select, options: { values: [yellow, red] } }
+              - { name: minute, label: Minute, type: number }
           - { name: penalties, label: Penalty awarded in this match, type: boolean }
-          - { name: lineup, label: Starting XI, type: string, list: true }
-          - { name: bench, label: Bench, type: string, list: true }
-          - { name: subsOn, label: Substitutes who came on (used for appearances and Fantasy points), type: string, list: true }
+          - name: lineup
+            label: Starting XI (tick or pick the 11 starters)
+            type: select
+            list: true
+            options:
+              values: [Devine, Farley, Murray, Crane, Boyle, Lynch, J O'Hanlon, Powell, Carroll, Storey, D O'Hanlon, Rainey, Haughey, McLoughlin, Jinadu, Trainor, Prendergast, Reilly, Loye, McGrandles, Dunne, McGauley Madigan, Leddy]
+          - name: bench
+            label: Bench
+            type: select
+            list: true
+            options:
+              values: [Devine, Farley, Murray, Crane, Boyle, Lynch, J O'Hanlon, Powell, Carroll, Storey, D O'Hanlon, Rainey, Haughey, McLoughlin, Jinadu, Trainor, Prendergast, Reilly, Loye, McGrandles, Dunne, McGauley Madigan, Leddy]
+          - name: subsOn
+            label: Substitutes who came on
+            type: select
+            list: true
+            options:
+              values: [Devine, Farley, Murray, Crane, Boyle, Lynch, J O'Hanlon, Powell, Carroll, Storey, D O'Hanlon, Rainey, Haughey, McLoughlin, Jinadu, Trainor, Prendergast, Reilly, Loye, McGrandles, Dunne, McGauley Madigan, Leddy]
           - { name: attendance, label: Attendance, type: string }
           - { name: matchSponsor, label: Match sponsor, type: string }
           - { name: veoUrl, label: Veo highlights link (when available), type: string }

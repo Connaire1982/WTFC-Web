@@ -68,13 +68,14 @@ main{max-width:1100px;margin:auto;padding:24px 16px 60px}
 .gcard.predict{background:linear-gradient(-45deg,#000D52,#123a8a,#FFDB7D)}
 .gcard.manager{background:linear-gradient(-45deg,#000a3f,#000D52,#3DC2FF)}
 .gcard.manager img{object-fit:contain;object-position:bottom right;opacity:1;padding:8px 0 0}
-.gaffer{display:flex;gap:12px;align-items:flex-end;background:linear-gradient(-45deg,#000D52,#123a8a,#3DC2FF);border-radius:16px;padding:14px}
-.gaffer picture{flex:none;width:112px}
-.gaffer > div{flex:1;min-width:0;background:#000D52;border-radius:14px;padding:12px}
-.gaffer img{width:112px;height:auto;display:block}
-.gaffer h1{font-size:42px;color:#fff}
-.gaffer .lead,.gaffer .note{color:#fff}
-.gaffer .pointsline{color:var(--gold)}
+.gaffer{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:10px;align-items:stretch;height:280px;overflow:hidden;background:linear-gradient(-45deg,#000D52,#123a8a,#3DC2FF);border-radius:16px;padding:12px}
+.gaffer picture{grid-column:2;grid-row:1;width:118px;align-self:end}
+.gaffer > div{grid-column:1;grid-row:1;min-width:0;align-self:stretch;overflow:hidden;background:#000D52;border-radius:14px;padding:12px}
+.gaffer img{width:118px;height:auto;max-height:220px;object-fit:contain;object-position:bottom;display:block}
+.gaffer h1{font-size:36px;color:#fff}
+.gaffer .lead,.gaffer .note{color:#fff;font-size:15px;line-height:1.35}
+.gaffer .pointsline{color:var(--gold);font-size:14px}
+@media(max-width:560px){.gaffer{height:280px}.gaffer .lead:last-of-type{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
 .gcard.scorer{background:linear-gradient(-45deg,#000D52,#00FF87,#3DC2FF)}
 .gcard.fantasy{background:linear-gradient(-45deg,#000D52,#FFDB7D,#3DC2FF)}
 .gcard.bingo{background:linear-gradient(-45deg,#000a3f,#3DC2FF,#FFDB7D)}
@@ -255,7 +256,7 @@ dialog::backdrop{background:#00051ecc}
 
  <section id="manager" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div class="gaffer"><picture><source type="image/webp" srcset="/img/play/gary-boyle-420.webp 420w, /img/play/gary-boyle-720.webp 720w"><img id="gafferpic" src="/img/play/gary-boyle-420.webp" alt="Warrenpoint Town manager Gary Boyle" width="112" height="104"></picture><div><h1>Manager challenge</h1><p class="lead" id="gafferhook">Think like the gaffer. Pick Gary Boyle's XI. Bragging rights only.</p><p class="lead">Pick an XI for the next fixture from the squad. After the match we compare your picks with the official starting line-up. You can share the team picture. League and cup games count. Friendlies do not.</p><p class="pointsline" id="manpts"></p></div></div>
+  <div class="gaffer"><picture><source type="image/webp" srcset="/img/play/gary-boyle-420.webp 420w, /img/play/gary-boyle-720.webp 720w"><img id="gafferpic" src="/img/play/gary-boyle-420.webp" alt="Warrenpoint Town manager Gary Boyle" width="112" height="104"></picture><div><h1>Manager challenge</h1><p class="lead" id="gafferhook">Think like the gaffer. Pick Gary Boyle's XI. Bragging rights only.</p><p class="lead">Pick an XI from the squad. League and cup games count.</p><p class="pointsline" id="manpts"></p></div></div>
   <div class="sponsor" id="manspon" hidden></div>
   <div class="game" id="mangame"><div><b>Next match</b><small>Loading…</small></div></div>
   <div class="saved" id="manentry" hidden></div>
