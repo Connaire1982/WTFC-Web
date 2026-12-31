@@ -166,6 +166,49 @@ content:
           - { name: years, label: Years, type: string }
           - { name: yearsVerified, label: Years verified, type: boolean }
           - { name: note, label: Note if the year still needs checking, type: string }
+  - name: play
+    label: Play It games hub
+    type: file
+    path: content/play.json
+    format: json
+    fields:
+      - { name: puzzleSponsorName, label: Daily puzzle sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: puzzleSponsorLogo, label: Daily puzzle sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: predictorSponsorName, label: Predictor league sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: predictorSponsorLogo, label: Predictor league sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: managerSponsorName, label: Manager challenge sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: managerSponsorLogo, label: Manager challenge sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: motmWindowHours, label: Hours that Man of the Match stays open after full time, type: number }
+      - name: historyQuestions
+        label: Club-history puzzle questions. Only verified questions enter the live daily rotation.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.question}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: question, label: Question, type: string, required: true }
+          - { name: options, label: Options, type: string, list: true }
+          - { name: answer, label: Correct answer, type: string, required: true }
+          - { name: verified, label: Verified (must be ticked to appear in the live puzzle), type: boolean }
+          - { name: needsConfirmation, label: Needs confirmation (keeps the question out of the live rotation), type: boolean }
+          - { name: note, label: Note, type: text }
+      - name: unverifiedHistory
+        label: History questions that still need confirmation. These stay out of the live puzzle.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.question}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: question, label: Question, type: string }
+          - { name: options, label: Options, type: string, list: true }
+          - { name: answer, label: Answer (leave blank until confirmed), type: string }
+          - { name: verified, label: Verified, type: boolean }
+          - { name: needsConfirmation, label: Needs confirmation, type: boolean }
+          - { name: note, label: Why this still needs checking, type: text }
   - name: site
     label: Banner, matchday and accessibility
     type: file

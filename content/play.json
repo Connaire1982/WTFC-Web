@@ -1,0 +1,139 @@
+{
+  "puzzleSponsorName": "",
+  "puzzleSponsorLogo": "",
+  "predictorSponsorName": "",
+  "predictorSponsorLogo": "",
+  "managerSponsorName": "",
+  "managerSponsorLogo": "",
+  "motmWindowHours": 48,
+  "historyQuestions": [
+    {
+      "id": "founded-1987",
+      "question": "In which year was Warrenpoint Town FC founded?",
+      "options": ["1979", "1987", "1993", "2001"],
+      "answer": "1987",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "home-milltown",
+      "question": "What is the name of Warrenpoint Town's home ground?",
+      "options": ["Milltown", "Stangmore Park", "The Oval", "Shamrock Park"],
+      "answer": "Milltown",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "capacity-2000",
+      "question": "What is the published capacity at Milltown?",
+      "options": ["1,200", "2,000", "3,500", "5,000"],
+      "answer": "2,000",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "seats-200",
+      "question": "How many seats are in the Milltown stand?",
+      "options": ["50", "120", "200", "400"],
+      "answer": "200",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "premiership-2013",
+      "question": "In which year did The Point first reach the Premiership?",
+      "options": ["2009", "2013", "2017", "2021"],
+      "answer": "2013",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "playoff-donegal",
+      "question": "Who did Warrenpoint Town beat in the 2013 play-off to reach the Premiership?",
+      "options": ["Donegal Celtic", "Newry City", "Crusaders", "Glenavon"],
+      "answer": "Donegal Celtic",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "return-2017",
+      "question": "In which year did The Point return to the Premiership after relegation the season before?",
+      "options": ["2015", "2016", "2017", "2019"],
+      "answer": "2017",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "mid-ulster-league",
+      "question": "How many times have Warrenpoint Town won the Mid-Ulster Football League, according to the club honours list?",
+      "options": ["1", "2", "3", "4"],
+      "answer": "3",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "mid-ulster-cup",
+      "question": "How many times have Warrenpoint Town won the Mid-Ulster Cup, according to the club honours list?",
+      "options": ["1", "2", "3", "5"],
+      "answer": "2",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "nickname-point",
+      "question": "What is the club nickname?",
+      "options": ["The Point", "The Town", "The Mournes", "The Mill"],
+      "answer": "The Point",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "league-member",
+      "question": "Warrenpoint Town is a member of which league body?",
+      "options": ["Northern Ireland Football League", "League of Ireland", "Scottish League Two", "Welsh Premier League"],
+      "answer": "Northern Ireland Football League",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    },
+    {
+      "id": "championship-now",
+      "question": "Which division does the first team play in during the 2026/27 season, as shown on the club site?",
+      "options": ["NIFL Championship", "NIFL Premiership", "Mid-Ulster Football League", "Irish Cup only"],
+      "answer": "NIFL Championship",
+      "verified": true,
+      "needsConfirmation": false,
+      "note": ""
+    }
+  ],
+  "unverifiedHistory": [
+    {
+      "id": "nifl-champions-year",
+      "question": "In which year did Warrenpoint Town win the NIFL Championship?",
+      "options": [],
+      "answer": "",
+      "verified": false,
+      "needsConfirmation": true,
+      "note": "Honours list marks the NIFL Championship title year as still to be confirmed. Keep this question out of the live puzzle until the year is verified."
+    },
+    {
+      "id": "ifa-champ-2-year",
+      "question": "In which year did Warrenpoint Town win IFA Championship 2?",
+      "options": [],
+      "answer": "",
+      "verified": false,
+      "needsConfirmation": true,
+      "note": "Honours list marks the IFA Championship 2 title year as still to be confirmed. Keep this question out of the live puzzle until the year is verified."
+    }
+  ]
+}

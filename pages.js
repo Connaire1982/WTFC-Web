@@ -164,34 +164,62 @@ if (page === 'match') {
   }).catch(() => put('match', '<div class="need">Match details could not be loaded.</div>'));
 }
 
+function playId() {
+  try {
+    let id = localStorage.getItem('wtfc-pid') || '';
+    try { const parsed = JSON.parse(id); if (typeof parsed === 'string') id = parsed; } catch (e) {}
+    if (!/^[0-9a-f-]{36}$/i.test(id || '')) { id = crypto.randomUUID(); localStorage.setItem('wtfc-pid', JSON.stringify(id)); }
+    return id;
+  } catch (e) { return ''; }
+}
+function playHeaders() {
+  return { 'Content-Type': 'application/json', 'X-Play-Id': playId() };
+}
+
 async function renderPolls(match, finished, players, home) {
   const box = document.getElementById('polls');
   if (!box) return;
-  const localKey = 'wtfc-poll-' + match;
-  let remote = { votes: {}, scores: [] };
-  try { remote = await fetch('/api/polls?match=' + encodeURIComponent(match)).then(r => r.json()); } catch (e) {}
-  const saved = (() => { try { return JSON.parse(localStorage.getItem(localKey) || '{}'); } catch (e) { return {}; } })();
+  box.innerHTML = `<p class="note"><a href="/play/predict">Predictor league</a> · <a href="/play">Play It games</a></p><div id="pollbody"></div>`;
+  const body = document.getElementById('pollbody');
   if (!finished) {
-    box.innerHTML = `<h2>Score predictor</h2><form class="poll" id="pred"><label>Warrenpoint Town<input name="home" type="number" min="0" max="19" required></label><label>Opponents<input name="away" type="number" min="0" max="19" required></label><button class="btn p" type="submit">Save prediction</button><p class="note" id="predout">${saved.score ? 'Your prediction: ' + esc(saved.score) : 'Predict the score before kick-off.'}</p></form>`;
+    let remote = {};
+    try { remote = await fetch('/api/play/predict?match=' + encodeURIComponent(match), { headers: playHeaders(), credentials: 'same-origin' }).then(r => r.json()); } catch (e) { remote = { ok: false }; }
+    if (!remote.ok) {
+      body.innerHTML = `<div class="need">${esc(remote.error || 'Score predictions are not available just now. The rest of this match page still works.')}</div>`;
+      return;
+    }
+    if (remote.match && remote.match.locked) {
+      body.innerHTML = `<h2>Score predictor</h2><p class="note">Predictions locked at kick-off.${remote.mine ? ' Your prediction: ' + esc(remote.mine.home_goals + '–' + remote.mine.away_goals) : ''}</p>`;
+      return;
+    }
+    body.innerHTML = `<h2>Score predictor</h2><form class="poll" id="pred"><label>Warrenpoint Town<input name="home" type="number" min="0" max="19" required value="${remote.mine ? remote.mine.home_goals : ''}"></label><label>Opponents<input name="away" type="number" min="0" max="19" required value="${remote.mine ? remote.mine.away_goals : ''}"></label><button class="btn p" type="submit">Save prediction</button><p class="note" id="predout">${remote.mine ? 'Your prediction: ' + esc(remote.mine.home_goals + '–' + remote.mine.away_goals) : 'Predict the score before kick-off. One entry per player id.'}</p></form>`;
     document.getElementById('pred').addEventListener('submit', async e => {
       e.preventDefault();
       const homeG = +e.target.home.value, awayG = +e.target.away.value;
-      saved.score = `${homeG}–${awayG}`;
-      try { localStorage.setItem(localKey, JSON.stringify(saved)); } catch (err) {}
-      try { await fetch('/api/polls?match=' + encodeURIComponent(match), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'score', home: homeG, away: awayG }) }); } catch (err) {}
-      document.getElementById('predout').textContent = 'Your prediction: ' + saved.score;
+      let res = {};
+      try { res = await fetch('/api/play/predict', { method: 'POST', headers: playHeaders(), credentials: 'same-origin', body: JSON.stringify({ match, home: homeG, away: awayG }) }).then(r => r.json()); } catch (err) { res = { ok: false }; }
+      document.getElementById('predout').textContent = res.ok ? 'Your prediction: ' + homeG + '–' + awayG : (res.error || 'Could not save that prediction.');
     });
+    return;
+  }
+  let remote = {};
+  try { remote = await fetch('/api/play/motm?match=' + encodeURIComponent(match), { headers: playHeaders(), credentials: 'same-origin' }).then(r => r.json()); } catch (e) { remote = { ok: false }; }
+  if (!remote.ok) {
+    body.innerHTML = `<div class="need">${esc(remote.error || 'Man of the Match voting is not available just now. The rest of this match page still works.')}</div>`;
     return;
   }
   const votes = remote.votes || {};
   const winner = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
-  box.innerHTML = `<h2>Man of the Match</h2><div class="poll">${players.map(p => `<button class="btn g" type="button" data-p="${esc(p.name)}">${esc(p.fullName || p.name)}${votes[p.name] ? ' · ' + votes[p.name] : ''}</button>`).join('')}</div><p class="note" id="motmout">${saved.motm ? 'Your vote: ' + esc(saved.motm) : 'Vote for Man of the Match.'}${winner ? ' Current leader: ' + esc(winner[0]) + '.' : ''}</p>${winner ? '<button class="btn p" type="button" id="motmcard">Make a winner card</button>' : ''}`;
-  box.querySelectorAll('button[data-p]').forEach(btn => btn.addEventListener('click', async () => {
-    saved.motm = btn.dataset.p;
-    try { localStorage.setItem(localKey, JSON.stringify(saved)); } catch (e) {}
-    try { remote = await fetch('/api/polls?match=' + encodeURIComponent(match), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'motm', player: btn.dataset.p }) }).then(r => r.json()); } catch (e) {}
-    document.getElementById('motmout').textContent = 'Your vote: ' + saved.motm;
-  }));
+  if (!remote.open) {
+    body.innerHTML = `<h2>Man of the Match</h2><p class="note">${esc(remote.reason || 'Voting is closed.')}${winner ? ' Leader: ' + esc(winner[0]) + '.' : ''}${remote.mine ? ' Your vote: ' + esc(remote.mine) + '.' : ''}</p>${winner ? '<button class="btn p" type="button" id="motmcard">Make a winner card</button>' : ''}`;
+  } else {
+    body.innerHTML = `<h2>Man of the Match</h2><div class="poll">${players.map(p => `<button class="btn g" type="button" data-p="${esc(p.name)}"${remote.mine ? ' disabled' : ''}>${esc(p.fullName || p.name)}${votes[p.name] ? ' · ' + votes[p.name] : ''}</button>`).join('')}</div><p class="note" id="motmout">${remote.mine ? 'Your vote: ' + esc(remote.mine) : 'Vote for Man of the Match. One vote per player id.'}${winner ? ' Current leader: ' + esc(winner[0]) + '.' : ''}</p>${winner ? '<button class="btn p" type="button" id="motmcard">Make a winner card</button>' : ''}`;
+    box.querySelectorAll('button[data-p]').forEach(btn => btn.addEventListener('click', async () => {
+      let next = {};
+      try { next = await fetch('/api/play/motm?match=' + encodeURIComponent(match), { method: 'POST', headers: playHeaders(), credentials: 'same-origin', body: JSON.stringify({ player: btn.dataset.p }) }).then(r => r.json()); } catch (e) { next = { ok: false }; }
+      document.getElementById('motmout').textContent = next.ok || next.mine ? 'Your vote: ' + (next.mine || btn.dataset.p) : (next.error || 'Could not save that vote.');
+    }));
+  }
   document.getElementById('motmcard')?.addEventListener('click', async () => {
     const p = players.find(x => x.name === (winner && winner[0])) || players[0];
     if (!p || !window.WTFC) return;
