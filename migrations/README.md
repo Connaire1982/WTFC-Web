@@ -31,12 +31,20 @@ If `0002` is not applied yet, `/play/tables` still calculates from the `0001` ta
 
 If `0003` is not applied yet, games and tables keep working. `/play/stats` shows a friendly message.
 
+`0004_play_match_games.sql` adds only:
+
+- `play_match_facts` – stored match events used to score the extra games
+- `scorer_picks`, `fantasy_squads`, `fantasy_locks`, `fantasy_transfers`, `bingo_picks`
+
+If `0004` is not applied yet, the original games and tables keep working. Pick the scorer, Fantasy Point and Matchday bingo show a storage message.
+
 ## Apply locally
 
 ```
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0001_play_games.sql
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0002_play_tables.sql
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0003_play_stats.sql
+npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0004_play_match_games.sql
 ```
 
 ## Apply to a remote development database
@@ -45,6 +53,7 @@ npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0003_play_stats.
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0001_play_games.sql
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0002_play_tables.sql
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0003_play_stats.sql
+npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0004_play_match_games.sql
 ```
 
 Do not run these against production until Connaire has reviewed the preview.

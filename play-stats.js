@@ -57,7 +57,7 @@ export async function recordShareEvent(env, kind, game) {
   if (!env.FANS) return false;
   const day = londonDate();
   const safeKind = kind === 'share_click' ? 'share_click' : 'share_card';
-  const safeGame = ['puzzle', 'predictor', 'manager', 'shield', 'play'].includes(game) ? game : 'play';
+  const safeGame = ['puzzle', 'predictor', 'manager', 'scorer', 'fantasy', 'bingo', 'shield', 'play'].includes(game) ? game : 'play';
   try {
     await env.FANS.prepare('INSERT INTO play_share_events (event_date, kind, game, events) VALUES (?1, ?2, ?3, 1) ON CONFLICT(event_date, kind, game) DO UPDATE SET events = events + 1').bind(day, safeKind, safeGame).run();
     return true;

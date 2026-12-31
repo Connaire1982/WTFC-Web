@@ -3,8 +3,8 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const WORD = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attacker' };
 const path = location.pathname.replace(/\/$/, '') || '/play';
 if (path === '/play/xi') { location.replace('/play/manager'); }
-const view = path === '/play/puzzle' ? 'puzzle' : path === '/play/predict' ? 'predict' : path === '/play/manager' || path === '/play/xi' ? 'manager' : path === '/play/tables' ? 'tables' : 'hub';
-['hub', 'puzzle', 'predict', 'manager', 'tables'].forEach(id => { const el = $(id); if (el) el.hidden = id !== view; });
+const view = path === '/play/puzzle' ? 'puzzle' : path === '/play/predict' ? 'predict' : path === '/play/manager' || path === '/play/xi' ? 'manager' : path === '/play/scorer' ? 'scorer' : path === '/play/fantasy' ? 'fantasy' : path === '/play/bingo' ? 'bingo' : path === '/play/tables' ? 'tables' : 'hub';
+['hub', 'puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo', 'tables'].forEach(id => { const el = $(id); if (el) el.hidden = id !== view; });
 
 const store = {
   get(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } },
@@ -47,6 +47,9 @@ function pts(p) {
     puzzleSolvePoints: 1, puzzleStreakEvery: 7, puzzleStreakBonus: 1,
     predictorExactPoints: 5, predictorResultPoints: 3, managerPointsPerHit: 1,
     shieldPuzzleScale: 1, shieldPredictorScale: 2, shieldManagerScale: 1,
+    scorerGoalPoints: 3, scorerFirstBonus: 2, shieldScorerScale: 2,
+    fantasyAppear: 1, fantasyAssist: 3, fantasyCleanSheet: 4, fantasyMotm: 3, shieldFantasyScale: 1,
+    bingoEventPoints: 2, bingoAllBonus: 3, shieldBingoScale: 1,
     seasonStart: '2026-07-01', seasonEnd: '2027-06-30',
   }, p || {});
 }
@@ -66,6 +69,18 @@ function managerLine(p) {
   p = pts(p);
   return `${p.managerPointsPerHit} point${p.managerPointsPerHit === 1 ? '' : 's'} per correct starter. League and cup games only.`;
 }
+function scorerLine(p) {
+  p = pts(p);
+  return `${p.scorerGoalPoints} if he scores, plus ${p.scorerFirstBonus} if he scores the first Warrenpoint goal. Counts ×${p.shieldScorerScale} in the Shield.`;
+}
+function fantasyLine(p) {
+  p = pts(p);
+  return `${p.fantasyAppear} for an appearance, assists ${p.fantasyAssist}, clean sheets ${p.fantasyCleanSheet} for keepers and defenders, Man of the Match ${p.fantasyMotm}. Captain scores double.`;
+}
+function bingoLine(p) {
+  p = pts(p);
+  return `${p.bingoEventPoints} for each event that happens, plus ${p.bingoAllBonus} if all 3 happen.`;
+}
 function howHtml(p) {
   p = pts(p);
   return `<p>Top the Shield for bragging rights at Milltown. Games are free. Tables show nicknames only.</p>
@@ -73,6 +88,9 @@ function howHtml(p) {
    <li>Daily puzzle: ${esc(puzzleLine(p))}</li>
    <li>Predictor: ${esc(predictLine(p))}</li>
    <li>Manager challenge: ${esc(managerLine(p))}</li>
+   <li>Pick the scorer: ${esc(scorerLine(p))}</li>
+   <li>Fantasy Point: ${esc(fantasyLine(p))}</li>
+   <li>Matchday bingo: ${esc(bingoLine(p))}</li>
    <li>Friendlies do not count. League and cup games do.</li>
    <li>Each game has a monthly table and a season table. The season runs from ${esc(ddmmyyyy(p.seasonStart))} to ${esc(ddmmyyyy(p.seasonEnd))}.</li>
    <li>Ties: most points, then most played, then nickname A to Z.</li>
@@ -116,7 +134,7 @@ function table(rows) {
 }
 function leagueTable(rows, shield) {
   if (!rows || !rows.length) return '<p class="note">No scored games in this table yet.</p>';
-  return `<table class="board"><thead><tr><th>#</th><th>Nickname</th><th>Played</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.you ? 'you' : ''}"><td>${r.rank}</td><td><span class="who">${esc(r.nickname)}${r.you ? ' · You' : ''}</span>${shield ? `<span class="sub">${r.puzzle || 0}/${r.predictor || 0}/${r.manager || 0}</span>` : ''}</td><td>${r.played}</td><td>${r.points}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="board"><thead><tr><th>#</th><th>Nickname</th><th>Played</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.you ? 'you' : ''}"><td>${r.rank}</td><td><span class="who">${esc(r.nickname)}${r.you ? ' · You' : ''}</span>${shield ? `<span class="sub">${r.puzzle || 0}/${r.predictor || 0}/${r.manager || 0}/${r.scorer || 0}/${r.fantasy || 0}/${r.bingo || 0}</span>` : ''}</td><td>${r.played}</td><td>${r.points}</td></tr>`).join('')}</tbody></table>`;
 }
 
 let squad = [], matches = 0, status = null;
@@ -134,7 +152,39 @@ async function boot() {
   if (view === 'puzzle') puzzle();
   if (view === 'predict') predict();
   if (view === 'manager') manager();
+  if (view === 'scorer') scorer();
+  if (view === 'fantasy') fantasy();
+  if (view === 'bingo') bingo();
   if (view === 'tables') tables();
+}
+
+function countdown(iso) {
+  if (!iso) return '—';
+  const end = Date.parse(iso.length === 16 ? iso + ':00' : iso);
+  const ms = end - Date.now();
+  if (!Number.isFinite(end) || ms <= 0) return 'Now';
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+function confetti() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.className = 'confetti'; c.width = innerWidth; c.height = innerHeight;
+  document.body.append(c); const g = c.getContext('2d');
+  const bits = Array.from({ length: 70 }, () => ({ x: Math.random() * c.width, y: -20, v: 2 + Math.random() * 4, c: ['#3DC2FF', '#FFDB7D', '#00FF87', '#fff'][Math.floor(Math.random() * 4)] }));
+  let n = 0;
+  const tick = () => {
+    g.clearRect(0, 0, c.width, c.height);
+    bits.forEach(b => { b.y += b.v; g.fillStyle = b.c; g.fillRect(b.x, b.y, 6, 10); });
+    if (++n < 50) requestAnimationFrame(tick); else c.remove();
+  };
+  tick();
+}
+async function showGameCard(opts) {
+  if (!window.WTFC || !WTFC.posterCard) return;
+  const feed = await WTFC.posterCard({ ...opts, story: false });
+  window.__gameBlob = feed; window.__gameShare = opts;
+  $('gpic').src = URL.createObjectURL(feed); $('goh').textContent = opts.title || 'Share card'; $('gout').showModal();
+  track('share_card', opts.game || 'play');
 }
 
 async function hub() {
@@ -153,11 +203,27 @@ async function hub() {
     const d = await api('/api/play/session');
     if (d.ok) { store.set('wtfc-nick', d.nickname); $('nick').value = d.nickname; }
   };
-  const board = await api('/api/play/tables?game=shield&scope=month');
-  if (!board.ok) { $('hubshield').innerHTML = `<p class="note">${esc(board.error || 'The Shield table will appear once Play It storage is ready.')}</p>`; return; }
-  const top = (board.board || []).slice(0, 3);
-  const me = board.me ? `<p class="note">Your position: ${board.me.rank} · ${esc(board.me.nickname)} · ${board.me.points} points</p>` : '<p class="note">Play a scored game to appear in the Shield.</p>';
-  $('hubshield').innerHTML = `${top.length ? `<ol>${top.map(r => `<li><span>${r.rank}. ${esc(r.nickname)}${r.you ? ' · You' : ''}</span><b>${r.points}</b></li>`).join('')}</ol>` : '<p class="note">No Shield points yet this month.</p>'}${me}`;
+  const hubd = await api('/api/play/hub');
+  if ($('fansweek')) $('fansweek').textContent = hubd.ok ? String(hubd.fansWeek || 0) : '—';
+  if ($('puzzleft')) $('puzzleft').textContent = countdown((hubd.puzzleEnds || '') + '+00:00');
+  if ($('kickleft')) $('kickleft').textContent = hubd.next ? countdown(`${hubd.next.date}T${hubd.next.time || '15:00'}`) : '—';
+  if ($('streakflame')) $('streakflame').textContent = hubd.streak ? `${hubd.streak}` : '0';
+  const badges = hubd.badges || [];
+  if ($('hubbadges')) $('hubbadges').innerHTML = badges.length ? badges.map(b => `<span class="badge">${esc(b)}</span>`).join('') : '<span class="note">Play this week to earn badges. Bragging rights only.</span>';
+  const games = hubd.games || {};
+  document.querySelectorAll('[data-chip]').forEach(el => {
+    const g = games[el.dataset.chip];
+    const lock = hubd.next && !hubd.next.locked ? `Open: locks in ${countdown(`${hubd.next.date}T${hubd.next.time || '15:00'}`)}` : 'Open';
+    el.textContent = g && g.done ? (g.label || 'Done') : (el.dataset.chip === 'puzzle' ? 'New' : lock);
+  });
+  const doneN = ['puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo'].filter(k => games[k] && games[k].done).length;
+  if ($('fullhouse')) {
+    $('fullhouse').innerHTML = `<div class="ring" style="--p:${doneN / 6}"><b>${doneN}/6</b></div><div><b>${hubd.fullHouse ? 'Full House' : 'Play all 6 this week'}</b><span class="note">${hubd.fullHouse ? 'Full House badge earned. Bragging rights only.' : 'Tick off every game this week for the Full House badge.'}</span></div>`;
+  }
+  const top = hubd.podium || [];
+  const me = hubd.me ? `<p class="note">Your position: ${hubd.me.rank} · ${esc(hubd.me.nickname)} · ${hubd.me.points} points</p>` : '<p class="note">Play a scored game to appear in the Shield.</p>';
+  const order = [top[1], top[0], top[2]].filter(Boolean);
+  if ($('hubshield')) $('hubshield').innerHTML = `${order.length ? `<ol class="podium">${order.map(r => `<li class="p${r.rank}"><span>${r.rank}. ${esc(r.nickname)}${r.you ? ' · You' : ''}</span><b>${r.points}</b></li>`).join('')}</ol>` : '<p class="note">No Shield points yet this month.</p>'}${me}`;
 }
 
 async function puzzle() {
@@ -187,7 +253,7 @@ async function puzzle() {
     const b = e.target.closest('button[data-g]'); if (!b) return;
     const res = await api('/api/play/puzzle', { method: 'POST', body: JSON.stringify({ guess: b.dataset.g }) });
     if (!res.ok) { fail($('puzzmsg'), res.error || 'Could not save that puzzle entry.'); return; }
-    toast('Saved');
+    toast('Saved'); if (res.correct) confetti();
     showDone({ solved: res.correct, correct: res.correct, answer: res.answer }, res.streak);
   };
   if (d.unavailable || d.store === 'local') fail($('puzzmsg'), d.error || 'Play It storage is not ready yet. This puzzle entry cannot be saved to the table.');
@@ -222,7 +288,7 @@ async function predict() {
     e.preventDefault();
     const res = await api('/api/play/predict', { method: 'POST', body: JSON.stringify({ match: d.match && d.match.id, home: +e.target.home.value, away: +e.target.away.value }) });
     if (!res.ok) { fail($('predmsg'), res.error || 'Could not save that prediction.'); return; }
-    toast('Saved');
+    toast('Saved'); confetti();
     $('predmsg').hidden = true;
     showPredEntry(res.match || d.match, { home: res.home, away: res.away });
   };
@@ -305,7 +371,7 @@ function manager() {
   $('mansave').onclick = async () => {
     const res = await api('/api/play/manager', { method: 'POST', body: JSON.stringify({ match: match && match.id, formation: st.f, picks: st.p }) });
     if (!res.ok) { fail($('manmsg'), res.error || 'Could not save that XI.'); return; }
-    toast('Saved');
+    toast('Saved'); confetti();
     $('manmsg').hidden = true;
     showManEntry(res.match || match, res.picks || st.p);
   };
@@ -319,11 +385,116 @@ function manager() {
   draw();
 }
 
+async function scorer() {
+  const d = await api('/api/play/scorer');
+  $('scorerpts').textContent = scorerLine(d.points || (status && status.points));
+  showSponsor('scorerspon', d.sponsors);
+  matchCard($('scorergame'), d.match, 'No upcoming league or cup match');
+  if (!d.ok) { fail($('scorermsg'), d.error || 'Pick the scorer needs Play It storage.'); return; }
+  if (d.match && d.match.friendly) { fail($('scorermsg'), 'Friendly: no points.'); $('scoreropts').innerHTML = ''; return; }
+  const show = mine => {
+    if (!mine) return;
+    $('scorerentry').hidden = false;
+    $('scorerentry').innerHTML = `<b>Your scorer: ${esc(mine.player_name || mine.player)}</b><span>${esc(lockText(d.match))}${mine.points != null ? ` · ${mine.points} points` : ''}</span>`;
+    $('scorercard').hidden = false;
+  };
+  if (d.mine) show(d.mine);
+  $('scoreropts').innerHTML = (d.players || []).map(n => `<button type="button" data-p="${esc(n)}" aria-pressed="${d.mine && d.mine.player_name === n ? 'true' : 'false'}" ${d.match && d.match.locked ? 'disabled' : ''}>${esc(n)}</button>`).join('');
+  if (d.match && d.match.locked) fail($('scorermsg'), d.mine ? 'Locked' : 'Picks locked at kick-off.');
+  $('scoreropts').onclick = async e => {
+    const b = e.target.closest('button[data-p]'); if (!b || (d.match && d.match.locked)) return;
+    const res = await api('/api/play/scorer', { method: 'POST', body: JSON.stringify({ match: d.match && d.match.id, player: b.dataset.p }) });
+    if (!res.ok) { fail($('scorermsg'), res.error || 'Could not save that pick.'); return; }
+    toast('Saved'); confetti(); $('scorermsg').hidden = true; show({ player: res.player });
+  };
+  $('scorercard').onclick = () => showGameCard({ game: 'scorer', title: 'Pick the scorer', line: ($('scorerentry').innerText || '').split('\n')[0], sub: d.match ? `${d.match.dateLabel} · ${d.match.opponent}` : '', sponsor: d.sponsors });
+}
+
+async function fantasy() {
+  const d = await api('/api/play/fantasy');
+  $('fantasypts').textContent = fantasyLine(d.points || (status && status.points));
+  showSponsor('fantasyspon', d.sponsors);
+  matchCard($('fantasygame'), d.match, 'No upcoming league or cup match');
+  if (!d.ok) { fail($('fantasymsg'), d.error || 'Fantasy Point needs Play It storage.'); return; }
+  let picked = (d.mine && d.mine.players) || [];
+  const locked = d.match && d.match.locked;
+  const draw = () => {
+    const cost = picked.reduce((s, n) => s + ((d.prices || []).find(p => p.name === n) || {}).price || 0, 0);
+    $('fantasybudget').textContent = `Budget ${cost}/${d.budget}. Free transfers left before kick-off: ${Math.max(0, (d.freeTransfers || 0) - (d.transfersUsed || 0))}. Season points: ${d.seasonPoints || 0}.`;
+    $('fantasyopts').innerHTML = (d.prices || []).map(p => `<button type="button" data-p="${esc(p.name)}" aria-pressed="${picked.includes(p.name) ? 'true' : 'false'}" ${locked ? 'disabled' : ''}>${esc(p.name)} · ${esc(p.position || 'Any')} · ${p.price}</button>`).join('');
+    $('fantasycap').innerHTML = picked.map(n => `<option value="${esc(n)}" ${d.mine && d.mine.captain === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    $('fantasysave').disabled = locked || picked.length !== 5;
+  };
+  if (d.mine) {
+    $('fantasyentry').hidden = false;
+    $('fantasyentry').innerHTML = `<b>Your squad is saved</b><span>${d.mine.players.map(esc).join(', ')}. Captain ${esc(d.mine.captain)}. ${esc(lockText(d.match))}</span>`;
+    $('fantasycard').hidden = false;
+  }
+  if (locked) fail($('fantasymsg'), 'Fantasy changes locked at kick-off.');
+  $('fantasygaps').textContent = 'If API-Football has no assist or card detail for a NIFL match, those points are left out and appearance, goals and clean sheets still count.';
+  draw();
+  $('fantasyopts').onclick = e => {
+    const b = e.target.closest('button[data-p]'); if (!b || locked) return;
+    const n = b.dataset.p;
+    if (picked.includes(n)) picked = picked.filter(x => x !== n);
+    else if (picked.length < 5) picked = picked.concat(n);
+    draw();
+  };
+  $('fantasysave').onclick = async () => {
+    const res = await api('/api/play/fantasy', { method: 'POST', body: JSON.stringify({ players: picked, captain: $('fantasycap').value }) });
+    if (!res.ok) { fail($('fantasymsg'), res.error || 'Could not save that squad.'); return; }
+    toast('Saved'); confetti();
+    $('fantasyentry').hidden = false;
+    $('fantasyentry').innerHTML = `<b>Your squad is saved</b><span>${res.players.map(esc).join(', ')}. Captain ${esc(res.captain)}. ${esc(lockText(res.match || d.match))}</span>`;
+    $('fantasycard').hidden = false; $('fantasymsg').hidden = true;
+  };
+  $('fantasycard').onclick = () => showGameCard({ game: 'fantasy', title: 'Fantasy Point', line: 'Your squad is saved', sub: picked.join(', '), sponsor: d.sponsors });
+}
+
+async function bingo() {
+  const d = await api('/api/play/bingo');
+  $('bingopts').textContent = bingoLine(d.points || (status && status.points));
+  showSponsor('bingospon', d.sponsors);
+  matchCard($('bingogame'), d.match, 'No upcoming league or cup match');
+  if (!d.ok) { fail($('bingomsg'), d.error || 'Matchday bingo needs Play It storage.'); return; }
+  if (d.match && d.match.friendly) { fail($('bingomsg'), 'Friendly: no points.'); return; }
+  let picked = (d.mine && d.mine.events) || [];
+  const locked = d.match && d.match.locked;
+  const draw = () => {
+    $('bingoopts').innerHTML = (d.events || []).map(ev => `<button type="button" data-p="${esc(ev.id)}" aria-pressed="${picked.includes(ev.id) ? 'true' : 'false'}" ${locked ? 'disabled' : ''}>${esc(ev.label)}</button>`).join('');
+    $('bingosave').disabled = locked || picked.length !== 3;
+  };
+  if (d.mine) {
+    $('bingoentry').hidden = false;
+    const labels = (d.events || []).filter(ev => d.mine.events.includes(ev.id)).map(ev => ev.label);
+    $('bingoentry').innerHTML = `<b>Your bingo card is saved</b><span>${labels.map(esc).join(' · ')}. ${esc(lockText(d.match))}${d.mine.points != null ? ` · ${d.mine.points} points` : ''}</span>`;
+    $('bingocard').hidden = false;
+  }
+  if (locked) fail($('bingomsg'), d.mine ? 'Locked' : 'Picks locked at kick-off.');
+  draw();
+  $('bingoopts').onclick = e => {
+    const b = e.target.closest('button[data-p]'); if (!b || locked) return;
+    const id = b.dataset.p;
+    if (picked.includes(id)) picked = picked.filter(x => x !== id);
+    else if (picked.length < 3) picked = picked.concat(id);
+    draw();
+  };
+  $('bingosave').onclick = async () => {
+    const res = await api('/api/play/bingo', { method: 'POST', body: JSON.stringify({ match: d.match && d.match.id, events: picked }) });
+    if (!res.ok) { fail($('bingomsg'), res.error || 'Could not save that bingo card.'); return; }
+    toast('Saved'); confetti();
+    $('bingoentry').hidden = false;
+    $('bingoentry').innerHTML = `<b>Your bingo card is saved</b><span>${esc(lockText(res.match || d.match))}</span>`;
+    $('bingocard').hidden = false; $('bingomsg').hidden = true;
+  };
+  $('bingocard').onclick = () => showGameCard({ game: 'bingo', title: 'Matchday bingo', line: 'Your bingo card is saved', sub: d.match ? d.match.opponent : '', sponsor: d.sponsors });
+}
+
 async function tables() {
   const params = new URLSearchParams(location.search);
-  let game = ['shield', 'puzzle', 'predictor', 'manager'].includes(params.get('game')) ? params.get('game') : 'shield';
+  let game = ['shield', 'puzzle', 'predictor', 'manager', 'scorer', 'fantasy', 'bingo'].includes(params.get('game')) ? params.get('game') : 'shield';
   let scope = params.get('scope') === 'season' ? 'season' : 'month';
-  const titles = { shield: "Supporters' Shield", puzzle: 'Puzzle table', predictor: 'Predictor table', manager: 'Manager table' };
+  const titles = { shield: "Supporters' Shield", puzzle: 'Puzzle table', predictor: 'Predictor table', manager: 'Manager table', scorer: 'Scorer table', fantasy: 'Fantasy table', bingo: 'Bingo table' };
   const drawTabs = () => {
     document.querySelectorAll('#tabletabs [data-game]').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === game ? 'true' : 'false'));
     document.querySelectorAll('#tablescope [data-scope]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scope === scope ? 'true' : 'false'));
@@ -345,12 +516,12 @@ async function tables() {
     }
     if (game === 'shield') showSponsor('shieldspon', d.sponsor);
     else { $('shieldspon').hidden = true; $('shieldspon').innerHTML = ''; }
-    $('tablewhen').textContent = `${d.window && d.window.label ? d.window.label : ''} · updated ${d.todayLabel || ''}${game === 'shield' ? ' · breakdown is puzzle/predictor/manager' : ''}`.replace(/^ · /, '');
+    $('tablewhen').textContent = `${d.window && d.window.label ? d.window.label : ''} · updated ${d.todayLabel || ''}${game === 'shield' ? ' · breakdown is puzzle/predictor/manager/scorer/fantasy/bingo' : ''}`.replace(/^ · /, '');
     $('tableboard').innerHTML = leagueTable(d.board, game === 'shield');
     $('tablerule').textContent = d.tieBreak || '';
     if (d.me) {
       $('tableme').hidden = false;
-      $('tableme').innerHTML = `<b>Your position: ${d.me.rank}</b><span>${esc(d.me.nickname)} · ${d.me.points} points · played ${d.me.played}</span>${game === 'shield' ? `<span class="note">${d.me.puzzle || 0}/${d.me.predictor || 0}/${d.me.manager || 0} puzzle/predictor/manager</span>` : ''}`;
+      $('tableme').innerHTML = `<b>Your position: ${d.me.rank}</b><span>${esc(d.me.nickname)} · ${d.me.points} points · played ${d.me.played}</span>${game === 'shield' ? `<span class="note">${d.me.puzzle || 0}/${d.me.predictor || 0}/${d.me.manager || 0}/${d.me.scorer || 0}/${d.me.fantasy || 0}/${d.me.bingo || 0} puzzle/predictor/manager/scorer/fantasy/bingo</span>` : ''}`;
     } else {
       $('tableme').hidden = false;
       $('tableme').innerHTML = '<b>Your position</b><span>Play a scored game on this device to appear in the table.</span>';
@@ -376,6 +547,12 @@ async function tables() {
   $('ssave').onclick = () => window.__shieldBlob && WTFC.save(window.__shieldBlob, 'supporters-shield.jpg');
   await load();
 }
+if ($('gshare')) $('gshare').onclick = () => { const s = window.__gameShare || {}; track('share_click', s.game || 'play'); window.__gameBlob && WTFC.share(window.__gameBlob, 'play-card.jpg', s.title || 'Warrenpoint Town Play It'); };
+if ($('gsave')) $('gsave').onclick = () => window.__gameBlob && WTFC.save(window.__gameBlob, 'play-card.jpg');
+if ($('gstory')) $('gstory').onclick = async () => {
+  const s = window.__gameShare; if (!s || !window.WTFC || !WTFC.posterCard) return;
+  const b = await WTFC.posterCard({ ...s, story: true }); window.__gameBlob = b; $('gpic').src = URL.createObjectURL(b);
+};
 
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('x')) d.close(); }));
 boot();

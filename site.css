@@ -31,6 +31,11 @@ nav a:hover,nav a[aria-current=page]{background:#ffffff1a}
 #menu{display:none;margin-left:auto;background:none;border:0;color:#fff;width:48px;height:48px;font-size:28px;cursor:pointer}
 @media(max-width:1180px){#menu{display:block}nav{display:none;position:absolute;inset:68px 0 auto 0;flex-direction:column;background:var(--deep);padding:8px max(5vw,16px) 20px}nav.open{display:flex}nav a{padding:14px 8px;border-bottom:1px solid #ffffff1f}}
 
+.playpromo{background:linear-gradient(-45deg,#000D52 0%,#3DC2FF 55%,#00FF87 100%);color:#fff}
+.playpromo .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:end}
+.playpromo h2{font-size:clamp(64px,10vw,120px)}
+.playpromo img{width:min(360px,80%);height:auto;justify-self:end}
+@media(max-width:820px){.playpromo .wrap{grid-template-columns:1fr}.playpromo img{justify-self:center}}
 .hero{position:relative;color:#fff;overflow:hidden;padding-bottom:0;background:linear-gradient(90deg,#000D52f2 0%,#000D52b8 45%,#000D5240 100%),linear-gradient(0deg,#000D52 0%,#000D5200 40%),url(/img/milltown.jpg) center 70%/cover,var(--navy)}
 @media(max-width:820px){.hero{background:linear-gradient(0deg,#000D52 35%,#000D5299 70%,#000D5240),url(/img/milltown.jpg) center top/cover,var(--navy)}}
 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:end;min-height:min(78vh,680px);padding-bottom:clamp(28px,5vw,56px)}

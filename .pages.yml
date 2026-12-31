@@ -180,6 +180,12 @@ content:
       - { name: managerSponsorLogo, label: Manager challenge sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
       - { name: shieldSponsorName, label: Supporters' Shield sponsor name (leave blank until a sponsor is confirmed), type: string }
       - { name: shieldSponsorLogo, label: Supporters' Shield sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: scorerSponsorName, label: Pick the scorer sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: scorerSponsorLogo, label: Pick the scorer sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: fantasySponsorName, label: Fantasy Point sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: fantasySponsorLogo, label: Fantasy Point sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: bingoSponsorName, label: Matchday bingo sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: bingoSponsorLogo, label: Matchday bingo sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
       - { name: motmWindowHours, label: Hours that Man of the Match stays open after full time, type: number }
       - { name: puzzleSolvePoints, label: Daily puzzle points for a solve, type: number }
       - { name: puzzleGuessPenalty, label: Daily puzzle points taken off for each extra guess, if the puzzle later allows more than one guess, type: number }
@@ -192,6 +198,15 @@ content:
       - { name: shieldPuzzleScale, label: Supporters' Shield multiplier for puzzle points, type: number }
       - { name: shieldPredictorScale, label: Supporters' Shield multiplier for predictor points, type: number }
       - { name: shieldManagerScale, label: Supporters' Shield multiplier for manager points, type: number }
+      - { name: scorerGoalPoints, label: Pick the scorer points if that player scores, type: number }
+      - { name: scorerFirstBonus, label: Extra points if that player scores the first Warrenpoint goal, type: number }
+      - { name: shieldScorerScale, label: Supporters' Shield multiplier for scorer points, type: number }
+      - { name: fantasyBudget, label: Fantasy Point budget, type: number }
+      - { name: fantasyFreeTransfers, label: Fantasy Point free transfers before each kick-off, type: number }
+      - { name: shieldFantasyScale, label: Supporters' Shield multiplier for fantasy points, type: number }
+      - { name: bingoEventPoints, label: Matchday bingo points for each event that happens, type: number }
+      - { name: bingoAllBonus, label: Matchday bingo bonus if all 3 events happen, type: number }
+      - { name: shieldBingoScale, label: Supporters' Shield multiplier for bingo points, type: number }
       - { name: seasonStart, label: First day of the Play It season (YYYY-MM-DD), type: date }
       - { name: seasonEnd, label: Last day of the Play It season (YYYY-MM-DD), type: date }
       - name: noPointsMatches

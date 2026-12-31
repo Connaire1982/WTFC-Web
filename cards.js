@@ -208,5 +208,34 @@ const save = (b, name) => { const a = document.createElement('a'), u = URL.creat
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { rating, teamScore, card, team, puzzleCard, shieldCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
+async function posterCard(o = {}) {
+  await fonts();
+  const story = !!o.story;
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = story ? 1920 : 1350;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, c.height, c.width, 0);
+  grad.addColorStop(0, NAVY); grad.addColorStop(.5, SKY); grad.addColorStop(1, GREEN);
+  g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#000D52cc'; g.fillRect(0, 0, c.width, c.height);
+  const crest = await img('/img/play/crest-240.webp');
+  if (crest) g.drawImage(crest, 64, 48, 120, 120);
+  text(g, o.title || 'PLAY IT', 210, 130, 64, 800);
+  g.font = '36px "Rock Salt", cursive'; g.fillStyle = GOLD; g.fillText('Play every day, Milltown!', 64, story ? 280 : 230);
+  text(g, o.line || '', 64, story ? 420 : 360, 52, 940, { color: GOLD });
+  text(g, o.sub || '', 64, story ? 500 : 440, 32, 940, { font: BODY, weight: 600, color: '#e7f6ff' });
+  if (o.badges && o.badges.length) text(g, o.badges.join(' · '), 64, story ? 580 : 520, 30, 940, { font: BODY, weight: 600, color: GREEN });
+  const sponsor = o.sponsor || {};
+  const logo = sponsor.logo ? await img(local(sponsor.logo)) : null;
+  const y = story ? 1680 : 1120;
+  if (logo) {
+    const h = 80, w = Math.min(260, logo.width * h / logo.height);
+    g.fillStyle = '#fff'; rr(g, 64, y, w + 20, h + 20, 14); g.fill();
+    g.drawImage(logo, 74, y + 10, w, h);
+  } else if (sponsor.name) text(g, sponsor.name, 64, y + 40, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  text(g, `#BackThePoint  ·  ${SITE}/play`, 540, c.height - 48, 28, 0, { align: 'center', font: BODY, weight: 600, color: '#e7f6ff' });
+  return blob(c);
+}
+
+window.WTFC = { rating, teamScore, card, team, puzzleCard, shieldCard, posterCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();

@@ -1,6 +1,9 @@
 // Play It league tables: per-game boards and the combined Supporters' Shield.
-// Points are calculated on the server from puzzle_results, predictions and manager_picks.
+// Points are calculated on the server from puzzle_results, predictions, manager_picks,
+// scorer_picks, fantasy_locks and bingo_picks.
 // Manager challenge is the scored XI game. /play/xi redirects there.
+
+import { extraConfig } from './play-extra.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -19,6 +22,9 @@ const DEFAULTS = {
   shieldPuzzleScale: 1,
   shieldPredictorScale: 2,
   shieldManagerScale: 1,
+  shieldScorerScale: 2,
+  shieldFantasyScale: 1,
+  shieldBingoScale: 1,
 };
 
 function num(v, fallback) {
@@ -44,6 +50,7 @@ export function pointsConfig(play) {
     shieldPuzzleScale: int(p.shieldPuzzleScale, DEFAULTS.shieldPuzzleScale, 0, 10),
     shieldPredictorScale: int(p.shieldPredictorScale, DEFAULTS.shieldPredictorScale, 0, 10),
     shieldManagerScale: int(p.shieldManagerScale, DEFAULTS.shieldManagerScale, 0, 10),
+    ...extraConfig(p),
     seasonStart: /^\d{4}-\d{2}-\d{2}$/.test(p.seasonStart || '') ? p.seasonStart : '',
     seasonEnd: /^\d{4}-\d{2}-\d{2}$/.test(p.seasonEnd || '') ? p.seasonEnd : '',
   };
@@ -92,7 +99,7 @@ function missingTable(err) {
 }
 
 function fingerprint(cfg, window) {
-  return [window.start, window.end, cfg.puzzleSolvePoints, cfg.puzzleGuessPenalty, cfg.puzzleMinSolvePoints, cfg.puzzleStreakEvery, cfg.puzzleStreakBonus, cfg.predictorExactPoints, cfg.predictorResultPoints, cfg.managerPointsPerHit, cfg.shieldPuzzleScale, cfg.shieldPredictorScale, cfg.shieldManagerScale].join('|');
+  return [window.start, window.end, cfg.puzzleSolvePoints, cfg.puzzleGuessPenalty, cfg.puzzleMinSolvePoints, cfg.puzzleStreakEvery, cfg.puzzleStreakBonus, cfg.predictorExactPoints, cfg.predictorResultPoints, cfg.managerPointsPerHit, cfg.scorerGoalPoints, cfg.scorerFirstBonus, cfg.fantasyAppear, cfg.bingoEventPoints, cfg.bingoAllBonus, cfg.shieldPuzzleScale, cfg.shieldPredictorScale, cfg.shieldManagerScale, cfg.shieldScorerScale, cfg.shieldFantasyScale, cfg.shieldBingoScale].join('|');
 }
 
 async function cacheGet(env, key) {
@@ -140,6 +147,9 @@ function publicRow(r, youId, shield) {
     row.puzzle = r.puzzle;
     row.predictor = r.predictor;
     row.manager = r.manager;
+    row.scorer = r.scorer;
+    row.fantasy = r.fantasy;
+    row.bingo = r.bingo;
   }
   return row;
 }
@@ -200,21 +210,43 @@ async function managerRows(env, cfg, window, skipIds) {
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
-function combineShield(puzzle, predictor, manager, cfg) {
+async function scoredRows(env, table, window, skipIds) {
+  try {
+    const skip = excludeSql(skipIds || [], 3);
+    const rows = (await env.FANS.prepare(
+      `SELECT t.player_id, pl.nickname, SUM(COALESCE(t.points, 0)) AS pts, COUNT(*) AS played
+       FROM ${table} t
+       JOIN play_players pl ON pl.player_id = t.player_id
+       WHERE t.points IS NOT NULL
+         AND substr(t.match_id, 1, 10) >= ?1 AND substr(t.match_id, 1, 10) <= ?2
+         ${skip.sql.replaceAll('match_id', 't.match_id')}
+       GROUP BY t.player_id, pl.nickname`
+    ).bind(window.start, window.end, ...skip.binds).all()).results || [];
+    return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
+  } catch (e) {
+    if (/no such table|D1_ERROR/i.test(String(e && e.message || e))) return [];
+    throw e;
+  }
+}
+
+function combineShield(puzzle, predictor, manager, scorer, fantasy, bingo, cfg) {
   const map = new Map();
   const add = (rows, key, scale) => {
     for (const r of rows) {
-      const cur = map.get(r.player_id) || { player_id: r.player_id, nickname: r.nickname, played: 0, points: 0, puzzle: 0, predictor: 0, manager: 0 };
+      const cur = map.get(r.player_id) || { player_id: r.player_id, nickname: r.nickname, played: 0, points: 0, puzzle: 0, predictor: 0, manager: 0, scorer: 0, fantasy: 0, bingo: 0 };
       cur.nickname = r.nickname || cur.nickname;
       cur[key] = (Number(r.points) || 0) * scale;
       cur.played += Number(r.played) || 0;
-      cur.points = cur.puzzle + cur.predictor + cur.manager;
+      cur.points = cur.puzzle + cur.predictor + cur.manager + cur.scorer + cur.fantasy + cur.bingo;
       map.set(r.player_id, cur);
     }
   };
   add(puzzle, 'puzzle', cfg.shieldPuzzleScale);
   add(predictor, 'predictor', cfg.shieldPredictorScale);
   add(manager, 'manager', cfg.shieldManagerScale);
+  add(scorer, 'scorer', cfg.shieldScorerScale);
+  add(fantasy, 'fantasy', cfg.shieldFantasyScale);
+  add(bingo, 'bingo', cfg.shieldBingoScale);
   return [...map.values()];
 }
 
@@ -226,10 +258,13 @@ export async function buildTables(env, football, play, scope, month, skipIds) {
   const cached = await cacheGet(env, key);
   if (cached) return { ...cached, cached: true };
 
-  const [puzzle, predictor, manager] = await Promise.all([
+  const [puzzle, predictor, manager, scorer, fantasy, bingo] = await Promise.all([
     puzzleRows(env, cfg, window),
     predictorRows(env, window, skip),
     managerRows(env, cfg, window, skip),
+    scoredRows(env, 'scorer_picks', window, skip),
+    scoredRows(env, 'fantasy_locks', window, skip),
+    scoredRows(env, 'bingo_picks', window, skip),
   ]);
   const payload = {
     scope: scope === 'season' ? 'season' : 'month',
@@ -240,7 +275,10 @@ export async function buildTables(env, football, play, scope, month, skipIds) {
       puzzle,
       predictor,
       manager,
-      shield: combineShield(puzzle, predictor, manager, cfg),
+      scorer,
+      fantasy,
+      bingo,
+      shield: combineShield(puzzle, predictor, manager, scorer, fantasy, bingo, cfg),
     },
     tieBreak: 'Most points, then most played, then nickname A to Z. A remaining tie uses the anonymous player id, which is never shown.',
     xiNote: 'Manager challenge is the scored XI game. Pick your team now opens there.',
@@ -250,7 +288,7 @@ export async function buildTables(env, football, play, scope, month, skipIds) {
 }
 
 export function tablesResponse(built, game, youId, play) {
-  const wanted = ['shield', 'puzzle', 'predictor', 'manager'].includes(game) ? game : 'shield';
+  const wanted = ['shield', 'puzzle', 'predictor', 'manager', 'scorer', 'fantasy', 'bingo'].includes(game) ? game : 'shield';
   const shield = wanted === 'shield';
   const shown = present(built.games[wanted] || [], youId, shield);
   return {

@@ -4,6 +4,7 @@
 
 import { buildTables, invalidateTableCache, pointsConfig, predictorPoints, tablesResponse } from './play-tables.js';
 import { recordShareEvent } from './play-stats.js';
+import { extraConfig, lockFantasySquads, playerPrice, scoreExtraGames } from './play-extra.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const FINISHED = ['FT', 'AET', 'PEN'];
@@ -394,6 +395,91 @@ export async function playApi(request, env, url, helpers) {
   const fixturesCms = await helpers.readJson(env, url, '/content/fixtures.json') || { matches: [] };
   helpers = { ...helpers, play, fixturesCms };
 
+  if (path === '/api/play/hub' && request.method === 'GET') {
+    const next = nextCompetitive(football, play, fixturesCms) || nextOpen(football);
+    const playerId = cookieId(request) || headerId(request);
+    const week = (() => {
+      const today = londonDate();
+      const d = new Date(today + 'T12:00:00Z');
+      d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      return d.toISOString().slice(0, 10);
+    })();
+    let fansWeek = 0, streak = 0, badges = [], fullHouse = false, games = {};
+    if (env.FANS) {
+      try {
+        await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
+        const ids = new Set();
+        const add = rows => { for (const r of rows || []) if (r.player_id) ids.add(r.player_id); };
+        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM puzzle_results WHERE puzzle_date >= ?1').bind(week).all()).results);
+        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM predictions WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
+        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM manager_picks WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
+        try {
+          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM scorer_picks WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
+          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM bingo_picks WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
+          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM fantasy_squads WHERE substr(updated_at, 1, 10) >= ?1').bind(week).all()).results);
+        } catch (e) { if (!missingTable(e)) throw e; }
+        fansWeek = ids.size;
+        if (playerId) {
+          const last = await env.FANS.prepare('SELECT streak FROM puzzle_results WHERE player_id = ?1 ORDER BY puzzle_date DESC LIMIT 1').bind(playerId).first();
+          streak = last ? last.streak : 0;
+          const todayPuzzle = await env.FANS.prepare('SELECT solved FROM puzzle_results WHERE player_id = ?1 AND puzzle_date = ?2').bind(playerId, londonDate()).first();
+          const mid = next ? matchId(next, football.team) : '';
+          const pred = mid ? await env.FANS.prepare('SELECT home_goals FROM predictions WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first() : null;
+          const man = mid ? await env.FANS.prepare('SELECT formation FROM manager_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first() : null;
+          let scorer = null, bingo = null, fantasy = null;
+          try {
+            scorer = mid ? await env.FANS.prepare('SELECT player_name, points FROM scorer_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first() : null;
+            bingo = mid ? await env.FANS.prepare('SELECT events_json FROM bingo_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first() : null;
+            fantasy = await env.FANS.prepare('SELECT captain FROM fantasy_squads WHERE player_id = ?1').bind(playerId).first();
+          } catch (e) { if (!missingTable(e)) throw e; }
+          games = {
+            puzzle: { done: !!todayPuzzle, label: todayPuzzle ? 'Done today' : 'New' },
+            predict: { done: !!pred, label: pred ? 'Saved' : 'Open' },
+            manager: { done: !!man, label: man ? 'Saved' : 'Open' },
+            scorer: { done: !!scorer, label: scorer ? 'Saved' : 'Open' },
+            fantasy: { done: !!fantasy, label: fantasy ? 'Squad saved' : 'New' },
+            bingo: { done: !!bingo, label: bingo ? 'Saved' : 'Open' },
+          };
+          const played = [todayPuzzle || (await env.FANS.prepare('SELECT 1 AS n FROM puzzle_results WHERE player_id = ?1 AND puzzle_date >= ?2').bind(playerId, week).first()), pred || (await env.FANS.prepare('SELECT 1 AS n FROM predictions WHERE player_id = ?1 AND substr(created_at,1,10) >= ?2').bind(playerId, week).first()), man || (await env.FANS.prepare('SELECT 1 AS n FROM manager_picks WHERE player_id = ?1 AND substr(created_at,1,10) >= ?2').bind(playerId, week).first()), scorer, fantasy, bingo];
+          fullHouse = played.every(Boolean);
+          if (scorer && scorer.points > 0) badges.push('First Blood');
+          if (fullHouse) badges.push('Full House');
+          try {
+            const clean = await env.FANS.prepare("SELECT 1 AS n FROM bingo_picks WHERE player_id = ?1 AND events_json LIKE '%clean-sheet%' AND points > 0 LIMIT 1").bind(playerId).first();
+            if (clean) badges.push('Clean Sheet');
+          } catch (e) {}
+        }
+      } catch (e) {
+        if (!missingTable(e)) console.error('play hub failed', String(e));
+      }
+    }
+    let podium = [], me = null;
+    try {
+      if (env.FANS) {
+        const built = await buildTables(env, football, play, 'month', londonDate().slice(0, 7), friendlyMatchIds(football, play, fixturesCms));
+        const shown = tablesResponse(built, 'shield', playerId, play);
+        podium = (shown.board || []).slice(0, 3);
+        me = shown.me;
+        if (me && me.rank <= 10) badges.push('Shield top 10');
+      }
+    } catch (e) {}
+    const kick = next ? `${next.date}T${next.time || '15:00'}:00` : '';
+    return json(200, {
+      ok: true,
+      fansWeek,
+      streak,
+      badges,
+      fullHouse,
+      games,
+      podium,
+      me,
+      next: publicMatch(next, football.team, play, fixturesCms),
+      kickoff: kick,
+      puzzleEnds: londonDate() + 'T23:59:59',
+      weekStart: week,
+    });
+  }
+
   if (path === '/api/play/status' && request.method === 'GET') {
     const next = nextOpen(football);
     const home = nextHome(football);
@@ -421,6 +507,9 @@ export async function playApi(request, env, url, helpers) {
         predictor: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' },
         manager: { name: play.managerSponsorName || '', logo: play.managerSponsorLogo || '' },
         shield: { name: play.shieldSponsorName || '', logo: play.shieldSponsorLogo || '' },
+        scorer: { name: play.scorerSponsorName || '', logo: play.scorerSponsorLogo || '' },
+        fantasy: { name: play.fantasySponsorName || '', logo: play.fantasySponsorLogo || '' },
+        bingo: { name: play.bingoSponsorName || '', logo: play.bingoSponsorLogo || '' },
       },
       motmWindowHours: Number(play.motmWindowHours) || 48,
     });
@@ -627,10 +716,119 @@ export async function playApi(request, env, url, helpers) {
       return json(saved ? 200 : 503, { ok: saved });
     }
 
+    if (path === '/api/play/scorer' || path === '/api/play/fantasy' || path === '/api/play/bingo') {
+      const cfg = extraConfig(play);
+      const id = line(url.searchParams.get('match') || '', 80);
+      let fx = id ? findFixture(football, id) : nextCompetitive(football, play, fixturesCms);
+      if (fx && locked(fx)) await lockFantasySquads(env, matchId(fx, football.team));
+      await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
+      const match = publicMatch(fx, football.team, play, fixturesCms);
+      const playerId = cookieId(request) || headerId(request);
+      const prices = (squad.players || []).filter(p => p && p.name && !p.noCard).map(p => ({ name: p.name, position: p.position || '', price: playerPrice(p, cfg) }));
+
+      if (path === '/api/play/scorer') {
+        if (request.method === 'GET') {
+          const mine = playerId && match ? await env.FANS.prepare('SELECT player_name, points FROM scorer_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first() : null;
+          return json(200, { ok: true, match, mine, players: prices.map(p => p.name), points: pointsConfig(play), sponsors: { name: play.scorerSponsorName || '', logo: play.scorerSponsorLogo || '' } });
+        }
+        if (request.method !== 'POST') return json(405, { ok: false });
+        if (!(await rateLimit(env, request, 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
+        const body = await readBody(request);
+        if (!body || body.website) return json(body && body.website ? 200 : 400, { ok: !!(body && body.website) });
+        const target = findFixture(football, line(body.match, 80)) || fx;
+        if (!target) return json(400, { ok: false, error: 'No match to pick for.' });
+        if (isFriendlyFixture(target, football.team, play, fixturesCms)) return json(409, { ok: false, error: 'Friendly: no points.' });
+        if (locked(target)) return json(409, { ok: false, error: 'Picks locked at kick-off.' });
+        const name = line(body.player, 60);
+        if (!(squad.players || []).some(p => p && p.name === name && !p.noCard)) return json(400, { ok: false, error: 'Pick a player from the squad list.' });
+        const player = await ensurePlayer(env, request, squad.players);
+        const mid = matchId(target, football.team);
+        const now = new Date().toISOString();
+        await env.FANS.prepare('INSERT INTO scorer_picks (player_id, match_id, player_name, points, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) ON CONFLICT(player_id, match_id) DO UPDATE SET player_name = ?3, points = NULL, updated_at = ?4').bind(player.id, mid, name, now).run();
+        await invalidateTableCache(env);
+        return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), player: name, nickname: player.nickname }), player.id, url);
+      }
+
+      if (path === '/api/play/bingo') {
+        if (request.method === 'GET') {
+          const mine = playerId && match ? await env.FANS.prepare('SELECT events_json, points FROM bingo_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first() : null;
+          return json(200, { ok: true, match, mine: mine ? { events: JSON.parse(mine.events_json || '[]'), points: mine.points } : null, events: cfg.bingoEvents, points: pointsConfig(play), sponsors: { name: play.bingoSponsorName || '', logo: play.bingoSponsorLogo || '' } });
+        }
+        if (request.method !== 'POST') return json(405, { ok: false });
+        if (!(await rateLimit(env, request, 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
+        const body = await readBody(request);
+        if (!body || body.website) return json(body && body.website ? 200 : 400, { ok: !!(body && body.website) });
+        const target = findFixture(football, line(body.match, 80)) || fx;
+        if (!target) return json(400, { ok: false, error: 'No match to pick for.' });
+        if (isFriendlyFixture(target, football.team, play, fixturesCms)) return json(409, { ok: false, error: 'Friendly: no points.' });
+        if (locked(target)) return json(409, { ok: false, error: 'Picks locked at kick-off.' });
+        const events = Array.isArray(body.events) ? body.events.map(x => line(x, 40)).filter(Boolean) : [];
+        const allowed = new Set(cfg.bingoEvents.map(e => e.id));
+        if (events.length !== 3 || new Set(events).size !== 3 || events.some(id => !allowed.has(id))) return json(400, { ok: false, error: 'Pick 3 different events from the list.' });
+        const player = await ensurePlayer(env, request, squad.players);
+        const mid = matchId(target, football.team);
+        const now = new Date().toISOString();
+        await env.FANS.prepare('INSERT INTO bingo_picks (player_id, match_id, events_json, points, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) ON CONFLICT(player_id, match_id) DO UPDATE SET events_json = ?3, points = NULL, updated_at = ?4').bind(player.id, mid, JSON.stringify(events), now).run();
+        await invalidateTableCache(env);
+        return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), events, nickname: player.nickname }), player.id, url);
+      }
+
+      if (request.method === 'GET') {
+        const squadRow = playerId ? await env.FANS.prepare('SELECT players_json, captain FROM fantasy_squads WHERE player_id = ?1').bind(playerId).first() : null;
+        const lockRow = playerId && match ? await env.FANS.prepare('SELECT players_json, captain, points FROM fantasy_locks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first() : null;
+        const used = playerId && match ? Number((await env.FANS.prepare('SELECT COUNT(*) AS n FROM fantasy_transfers WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first() || {}).n) || 0 : 0;
+        const seasonPts = playerId ? Number((await env.FANS.prepare('SELECT SUM(COALESCE(points, 0)) AS n FROM fantasy_locks WHERE player_id = ?1 AND points IS NOT NULL').bind(playerId).first() || {}).n) || 0 : 0;
+        return json(200, {
+          ok: true, match, prices, budget: cfg.fantasyBudget, size: cfg.fantasySquadSize, freeTransfers: cfg.fantasyFreeTransfers, transfersUsed: used,
+          mine: squadRow ? { players: JSON.parse(squadRow.players_json || '[]'), captain: squadRow.captain } : null,
+          lockedSquad: lockRow ? { players: JSON.parse(lockRow.players_json || '[]'), captain: lockRow.captain, points: lockRow.points } : null,
+          seasonPoints: seasonPts, points: pointsConfig(play),
+          sponsors: { name: play.fantasySponsorName || '', logo: play.fantasySponsorLogo || '' },
+        });
+      }
+      if (request.method !== 'POST') return json(405, { ok: false });
+      if (!(await rateLimit(env, request, 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
+      const body = await readBody(request);
+      if (!body || body.website) return json(body && body.website ? 200 : 400, { ok: !!(body && body.website) });
+      if (!fx) return json(400, { ok: false, error: 'No fixture to lock against.' });
+      if (locked(fx)) return json(409, { ok: false, error: 'Fantasy changes locked at kick-off.' });
+      const names = Array.isArray(body.players) ? body.players.map(n => line(n, 40)).filter(Boolean) : [];
+      const captain = line(body.captain, 40);
+      if (names.length !== cfg.fantasySquadSize || new Set(names).size !== names.length) return json(400, { ok: false, error: 'Pick 5 different players.' });
+      if (!names.includes(captain)) return json(400, { ok: false, error: 'Pick a captain from your 5.' });
+      const byName = new Map(prices.map(p => [p.name, p]));
+      if (names.some(n => !byName.has(n))) return json(400, { ok: false, error: 'Pick players from the current squad.' });
+      const cost = names.reduce((s, n) => s + byName.get(n).price, 0);
+      if (cost > cfg.fantasyBudget) return json(400, { ok: false, error: 'That squad is over the budget.' });
+      const player = await ensurePlayer(env, request, squad.players);
+      const existing = await env.FANS.prepare('SELECT players_json FROM fantasy_squads WHERE player_id = ?1').bind(player.id).first();
+      const mid = matchId(fx, football.team);
+      if (existing) {
+        const prev = JSON.parse(existing.players_json || '[]');
+        const outgoing = prev.filter(n => !names.includes(n));
+        const incoming = names.filter(n => !prev.includes(n));
+        if (outgoing.length !== incoming.length) return json(400, { ok: false, error: 'Transfers must swap players in and out.' });
+        const used = Number((await env.FANS.prepare('SELECT COUNT(*) AS n FROM fantasy_transfers WHERE player_id = ?1 AND match_id = ?2').bind(player.id, mid).first() || {}).n) || 0;
+        if (outgoing.length && used + outgoing.length > cfg.fantasyFreeTransfers) return json(409, { ok: false, error: 'No free transfers left before this kick-off.' });
+        const now = new Date().toISOString();
+        for (let i = 0; i < outgoing.length; i++) {
+          await env.FANS.prepare('INSERT INTO fantasy_transfers (player_id, match_id, out_name, in_name, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(player.id, mid, outgoing[i], incoming[i], now).run();
+        }
+      }
+      await env.FANS.prepare('INSERT INTO fantasy_squads (player_id, players_json, captain, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(player_id) DO UPDATE SET players_json = ?2, captain = ?3, updated_at = ?4').bind(player.id, JSON.stringify(names), captain, new Date().toISOString()).run();
+      await invalidateTableCache(env);
+      return withCookie(json(200, { ok: true, match: publicMatch(fx, football.team, play, fixturesCms), players: names, captain, nickname: player.nickname }), player.id, url);
+    }
+
     if (path === '/api/play/tables') {
       if (request.method !== 'GET') return json(405, { ok: false });
       await scorePredictions(env, football, play, fixturesCms);
       await scoreManagers(env, url, football, helpers);
+      const nextFx = nextCompetitive(football, play, fixturesCms);
+      if (nextFx && locked(nextFx)) await lockFantasySquads(env, matchId(nextFx, football.team));
+      const lastFx = lastFinished(football);
+      if (lastFx && locked(lastFx) && !isFriendlyFixture(lastFx, football.team, play, fixturesCms)) await lockFantasySquads(env, matchId(lastFx, football.team));
+      await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
       const scope = url.searchParams.get('scope') === 'season' ? 'season' : 'month';
       const month = url.searchParams.get('month') || londonDate().slice(0, 7);
       const game = url.searchParams.get('game') || 'shield';

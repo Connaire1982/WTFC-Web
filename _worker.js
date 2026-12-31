@@ -328,6 +328,24 @@ function beaconToken(env) {
   return String(env.CF_BEACON_TOKEN || '').replace(/[^A-Za-z0-9]/g, '');
 }
 
+function isPreviewHost(url) {
+  return url.hostname !== 'warrenpointtownfc.co.uk' && url.hostname !== 'www.warrenpointtownfc.co.uk';
+}
+
+async function injectPreview(response, url) {
+  if (!response || !isPreviewHost(url)) return response;
+  const type = response.headers.get('Content-Type') || '';
+  const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (!type.includes('text/html')) return new Response(response.body, { status: response.status, headers });
+  let html = await response.text();
+  if (!/name=["']robots["']/i.test(html)) html = html.replace(/<head([^>]*)>/i, '<head$1>\n<meta name="robots" content="noindex, nofollow">');
+  const banner = '<div class="wtfc-preview" style="background:#FFDB7D;color:#000D52;text-align:center;font:600 14px Figtree,system-ui,sans-serif;padding:8px 12px">Preview site: entries here are test only</div>';
+  html = html.includes('<body') ? html.replace(/<body([^>]*)>/i, `<body$1>\n${banner}`) : banner + html;
+  headers.delete('Content-Length');
+  return new Response(html, { status: response.status, headers });
+}
+
 async function injectBeacon(response, env) {
   const token = beaconToken(env);
   if (!token || !response) return response;
@@ -468,6 +486,7 @@ async function handle(request, env) {
 
 export default {
   async fetch(request, env) {
-    return injectBeacon(await handle(request, env), env);
+    const url = new URL(request.url);
+    return injectPreview(await injectBeacon(await handle(request, env), env), url);
   },
 };
