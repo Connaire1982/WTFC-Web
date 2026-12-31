@@ -46,6 +46,18 @@ If `0004` is not applied yet, the original games and tables keep working. Pick t
 
 If `0005` is not applied yet, scoring still uses CMS records and does not call API-Football from page loads.
 
+`0006_loyalty.sql` adds the loyalty wallet, ledger and badges.
+
+`0007_signup_mail.sql` adds double opt-in, suppression, the dev email outbox and a held CRM table. It creates `signups` only if that table is missing.
+
+`0008_checkin.sql` adds matchday QR codes and stamps.
+
+`0009_rewards_sponsors_history.sql` adds streak rewards, sponsor challenge totals and History quiz results.
+
+`0010_prizes.sql` adds prize-entry rows. Public prize pages stay off unless `PRIZES_ENABLED` is set.
+
+If these files are not applied yet, the existing Play It games keep working.
+
 ## Apply locally
 
 ```

@@ -3,8 +3,8 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const WORD = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attacker' };
 const path = location.pathname.replace(/\/$/, '') || '/play';
 if (path === '/play/xi') { location.replace('/play/manager'); }
-const view = path === '/play/puzzle' ? 'puzzle' : path === '/play/predict' ? 'predict' : path === '/play/manager' || path === '/play/xi' ? 'manager' : path === '/play/scorer' ? 'scorer' : path === '/play/fantasy' ? 'fantasy' : path === '/play/bingo' ? 'bingo' : path === '/play/tables' ? 'tables' : 'hub';
-['hub', 'puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo', 'tables'].forEach(id => { const el = $(id); if (el) el.hidden = id !== view; });
+const view = path === '/play/puzzle' ? 'puzzle' : path === '/play/predict' ? 'predict' : path === '/play/manager' || path === '/play/xi' ? 'manager' : path === '/play/scorer' ? 'scorer' : path === '/play/fantasy' ? 'fantasy' : path === '/play/bingo' ? 'bingo' : path === '/play/tables' ? 'tables' : path === '/play/history' ? 'history' : path === '/play/passport' ? 'passport' : path === '/play/checkin' ? 'checkin' : path === '/play/rewards' ? 'rewards' : path === '/play/prizes' ? 'prizes' : 'hub';
+['hub', 'puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo', 'tables', 'history', 'passport', 'checkin', 'rewards', 'prizes'].forEach(id => { const el = $(id); if (el) el.hidden = id !== view; });
 
 const store = {
   get(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } },
@@ -233,6 +233,11 @@ async function hub() {
   if ($('streakflame')) $('streakflame').textContent = hubd.streak ? `${hubd.streak}` : '0';
   const badges = hubd.badges || [];
   if ($('hubbadges')) $('hubbadges').innerHTML = badges.length ? badges.map(b => `<span class="badge">${esc(b)}</span>`).join('') : '<span class="note">Play this week to earn badges. Bragging rights only.</span>';
+  if ($('walletbox')) {
+    const wallet = hubd.wallet || {};
+    const earned = wallet.badges || [];
+    $('walletbox').innerHTML = `<b>My points and badges</b><p>${wallet.points || 0} loyalty points from every Play It game. This wallet is separate from the Supporters' Shield.</p>${earned.length ? earned.map(b => `<span class="badge">${esc(b.name || b)}</span>`).join('') : '<p class="note">Play a game to start collecting badges.</p>'}`;
+  }
   const games = hubd.games || {};
   const kick = hubd.kickoff || (hubd.next ? `${hubd.next.date}T${hubd.next.time || '15:00'}:00` : '');
   const puzzleEnd = hubd.puzzleEnds || '';
@@ -301,6 +306,7 @@ async function puzzle() {
   $('puzzdate').textContent = d.todayLabel ? `Puzzle for ${d.todayLabel}` : "Today's puzzle";
   $('puzzpts').textContent = puzzleLine(d.points || (status && status.points));
   showSponsor('puzzspon', d.sponsors);
+  if (d.challenge && d.challenge.name) showSponsor('puzzspon', { name: d.challenge.name + (d.challenge.beatEnabled ? ' · Beat the sponsor' : ''), logo: d.challenge.logo });
   const p = d.puzzle;
   if (!p) { $('puzzbox').innerHTML = '<div class="need">Today\'s puzzle could not be loaded. Please refresh.</div>'; return; }
   const showDone = (saved, streak) => {

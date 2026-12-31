@@ -175,7 +175,7 @@ dialog::backdrop{background:#00051ecc}
 <body>
 <header>
  <a href="/"><img src="/logo.svg" alt="">Warrenpoint Town</a>
- <nav><a href="/play">Play It</a><a href="/play/tables">Tables</a><a href="/#squad">Player cards</a></nav>
+ <nav><a href="/play">Play It</a><a href="/play/tables">Tables</a><a href="/play/passport">Passport</a><a href="/#squad">Player cards</a></nav>
 </header>
 <main>
  <section id="hub" class="hub">
@@ -209,7 +209,20 @@ dialog::backdrop{background:#00051ecc}
   </a>
   <div class="needplay" id="needplay" hidden></div>
   <div class="house" id="fullhouse">Loading this week's games…</div>
+  <div class="mebox" id="walletbox"><b>My points and badges</b><p class="note">Loading your wallet…</p></div>
   <div id="hubbadges"></div>
+  <div class="stack" id="emailprompt">
+   <h2>Optional club emails</h2>
+   <p class="note">This does not block play. We send a confirmation link first. Marketing consent is separate from the games.</p>
+   <form data-play-signup>
+    <div hidden><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <label>Email<input name="email" type="email" required></label>
+    <label class="tick"><input name="consent" type="checkbox"><span>Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.</span></label>
+    <label class="tick"><input name="linkPlayer" type="checkbox"><span>Optional: link this email to my Play It player id on this device.</span></label>
+    <button class="btn g" type="submit">Send confirmation email</button>
+    <p class="note" data-sent role="status"></p>
+   </form>
+  </div>
   <div class="game" id="hubgame"><div><b>Next match</b><small>Loading…</small></div></div>
   <p id="hubhome" class="note"></p>
   <div class="cards">
@@ -219,7 +232,9 @@ dialog::backdrop{background:#00051ecc}
    <a class="gcard scorer" data-game="scorer" href="/play/scorer"><picture><source type="image/avif" srcset="/img/play/fb_01-480.avif"><img src="/img/play/fb_01-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="scorer">Open</span><h2>Pick the scorer</h2><small>Name one Warrenpoint player to score.</small></a>
    <a class="gcard fantasy" data-game="fantasy" href="/play/fantasy"><picture><source type="image/avif" srcset="/img/play/fb_06-480.avif"><img src="/img/play/fb_06-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="fantasy">New</span><h2>Fantasy Point</h2><small>Five players, a captain, and transfers.</small></a>
    <a class="gcard bingo" data-game="bingo" href="/play/bingo"><picture><source type="image/avif" srcset="/img/play/fb_12-480.avif"><img src="/img/play/fb_12-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="bingo">Open</span><h2>Matchday bingo</h2><small>Pick 3 match events. Free to play, for fun only.</small></a>
+   <a class="gcard puzzle" data-game="history" href="/play/history"><picture><source type="image/avif" srcset="/img/play/fb_03-480.avif"><img src="/img/play/fb_03-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip">Quiz</span><h2>History quiz</h2><small>Club history questions from the CMS. Skill game, free to play.</small></a>
   </div>
+  <p class="do"><a class="btn g" href="/play/passport">Matchday passport</a><a class="btn g" href="/play/rewards">Streak rewards</a><a class="btn g" href="/play/checkin">Matchday check-in</a></p>
   <div class="stack">
    <label>Leaderboard nickname<input id="nick" maxlength="24" autocomplete="off" placeholder="Nickname, not your real name"><span class="bad" id="nickb" role="alert" hidden></span></label>
    <div class="do"><button class="btn p" type="button" id="nickgo">Save nickname</button><button class="btn g" type="button" id="nicknew">Give me a nickname</button></div>
@@ -321,6 +336,57 @@ dialog::backdrop{background:#00051ecc}
   <p><a class="btn g" href="/play/tables?game=bingo">Bingo table</a></p>
  </section>
 
+ <section id="history" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>History quiz</h1><p class="lead" id="histlead">Questions, answers and explanations come from the CMS. Placeholder questions are marked until the club replaces them.</p></div>
+  <div class="sponsor" id="histspon" hidden></div>
+  <div class="saved" id="histentry" hidden></div>
+  <form id="histform" class="stack"></form>
+  <p class="need" id="histmsg" hidden></p>
+ </section>
+
+ <section id="passport" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Matchday passport</h1><p class="lead">Stamps from home league and cup games at Milltown. One stamp per match. Children's attendance is not tracked.</p></div>
+  <div id="passlist" class="stack"></div>
+ </section>
+
+ <section id="checkin" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Matchday check-in</h1><p class="lead" id="checklead">Scan the Milltown poster. Check-in is for fans aged 13 or over.</p></div>
+  <form id="checkform" class="stack">
+   <label class="tick"><input name="age13" type="checkbox"><span>I confirm I am 13 or over. If you are under 13, stop here. Nothing will be saved.</span></label>
+   <button class="btn p" type="submit">Collect my stamp</button>
+  </form>
+  <div class="saved" id="checkentry" hidden></div>
+  <p class="need" id="checkmsg" hidden></p>
+  <form data-play-signup data-source="checkin" class="stack">
+   <h2>Optional club emails</h2>
+   <p class="note">Separate from the stamp. You can check in without signing up.</p>
+   <div hidden><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+   <label>Email<input name="email" type="email"></label>
+   <label class="tick"><input name="consent" type="checkbox"><span>Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.</span></label>
+   <label class="tick"><input name="linkPlayer" type="checkbox"><span>Optional: link this email to my Play It player id on this device.</span></label>
+   <button class="btn g" type="submit">Send confirmation email</button>
+   <p class="note" data-sent role="status"></p>
+  </form>
+ </section>
+
+ <section id="rewards" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Streak rewards</h1><p class="lead">Small club shop discounts for skill and participation streaks. Forecast games never earn a discount.</p></div>
+  <div id="rewardlist" class="stack"></div>
+  <div class="how" id="rewardterms"></div>
+ </section>
+
+ <section id="prizes" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Play It prizes</h1><p class="lead">DRAFT - pending solicitor review</p></div>
+  <p>Non-cash prizes, if later approved, would be for skill games only: the Daily Point puzzle and the History quiz. No cash, no cash equivalents, no paid entry, and no purchase necessary.</p>
+  <p>The Predictor, Pick the scorer, Fantasy Point, Matchday bingo and other forecasting or chance games can never be prize-eligible.</p>
+  <p><a href="/privacy">Privacy notice</a></p>
+ </section>
+
  <section id="tables" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
   <div><h1>Supporters' Shield</h1><p class="lead">Each game has its own table. All six games combine into one Supporters' Shield. Games are free. Tables show nicknames only. Top the Shield for bragging rights at Milltown.</p></div>
@@ -360,5 +426,6 @@ dialog::backdrop{background:#00051ecc}
 <script src="/cards.js?v=28fe77a031"></script>
 <script src="/words.js?v=4a9dd03c81"></script>
 <script src="/play.js?v=554c829496"></script>
+<script src="/play-fans.js"></script>
 </body>
 </html>

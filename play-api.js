@@ -5,6 +5,9 @@
 import { buildTables, invalidateTableCache, pointsConfig, predictorPoints, tablesResponse } from './play-tables.js';
 import { recordShareEvent } from './play-stats.js';
 import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
+import { afterGamePlay, fansApi, sponsorPublic } from './play-fans-api.js';
+import { recordShare, walletView } from './play-loyalty.js';
+import { prizesEnabled, prizeEligible } from './play-prizes.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const FINISHED = ['FT', 'AET', 'PEN'];
@@ -454,7 +457,12 @@ export async function playApi(request, env, url, helpers) {
         if (me && me.rank <= 10) badges.push('Shield top 10');
       }
     } catch (e) {}
+    let wallet = null;
+    if (playerId) {
+      try { wallet = await walletView(env, playerId, play); } catch (e) { wallet = null; }
+    }
     return json(200, {
+      wallet,
       ok: true,
       fansWeek,
       streak,
@@ -493,6 +501,7 @@ export async function playApi(request, env, url, helpers) {
       nextHome: publicMatch(home, football.team, play, fixturesCms),
       last: publicMatch(last, football.team, play, fixturesCms),
       points: pointsConfig(play),
+      prizesEnabled: prizesEnabled(env),
       sponsors: {
         puzzle: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' },
         predictor: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' },
@@ -575,7 +584,7 @@ export async function playApi(request, env, url, helpers) {
           const last = await env.FANS.prepare('SELECT puzzle_date, streak FROM puzzle_results WHERE player_id = ?1 ORDER BY puzzle_date DESC LIMIT 1').bind(id).first();
           streak = last ? last.streak : 0;
         }
-        return json(200, { ok: true, store: 'd1', puzzle: publicPuzzle(puzzle), todayLabel: ddmmyyyy(date), saved, streak, points: pointsConfig(play), sponsors: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' } });
+        return json(200, { ok: true, store: 'd1', puzzle: publicPuzzle(puzzle), todayLabel: ddmmyyyy(date), saved, streak, points: pointsConfig(play), sponsors: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' }, challenge: sponsorPublic(play, 'puzzle'), prizesEnabled: prizesEnabled(env) && prizeEligible('puzzle') });
       }
       if (request.method !== 'POST') return json(405, { ok: false });
       if (!(await rateLimit(env, request, 30))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
@@ -593,7 +602,9 @@ export async function playApi(request, env, url, helpers) {
       const streak = (prev ? prev.streak : 0) + 1;
       await env.FANS.prepare('INSERT INTO puzzle_results (player_id, puzzle_date, solved, attempts, streak, created_at) VALUES (?1, ?2, ?3, 1, ?4, ?5)').bind(player.id, date, correct ? 1 : 0, streak, new Date().toISOString()).run();
       await invalidateTableCache(env);
-      return withCookie(json(200, { ok: true, correct, answer: puzzle.answer, streak, nickname: player.nickname }), player.id, url);
+      const extra = { correct, roundId: date };
+      try { await afterGamePlay(env, play, player.id, 'puzzle', extra); } catch (e) { console.error('loyalty after puzzle failed', String(e)); }
+      return withCookie(json(200, { ok: true, correct, answer: puzzle.answer, streak, nickname: player.nickname, challenge: extra.challenge || null }), player.id, url);
     }
 
     if (path === '/api/play/predict') {
@@ -610,7 +621,7 @@ export async function playApi(request, env, url, helpers) {
         const match = publicMatch(fx, football.team, play, fixturesCms);
         let mine = null;
         if (playerId && match) mine = await env.FANS.prepare('SELECT home_goals, away_goals, points FROM predictions WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first();
-        return json(200, { ok: true, match, mine, nextHome: publicMatch(nextHome(football), football.team, play, fixturesCms), points: pointsConfig(play), sponsors: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' } });
+        return json(200, { ok: true, match, mine, nextHome: publicMatch(nextHome(football), football.team, play, fixturesCms), points: pointsConfig(play), sponsors: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' }, challenge: sponsorPublic(play, 'predictor') });
       }
       if (request.method !== 'POST') return json(405, { ok: false });
       if (!(await rateLimit(env, request, 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
@@ -627,7 +638,9 @@ export async function playApi(request, env, url, helpers) {
       const now = new Date().toISOString();
       await env.FANS.prepare('INSERT INTO predictions (player_id, match_id, home_goals, away_goals, points, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5) ON CONFLICT(player_id, match_id) DO UPDATE SET home_goals = ?3, away_goals = ?4, points = NULL, updated_at = ?5').bind(player.id, mid, home, away, now).run();
       await invalidateTableCache(env);
-      return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), home, away, nickname: player.nickname }), player.id, url);
+      const extra = { home, away, finished: false };
+      try { await afterGamePlay(env, play, player.id, 'predict', extra); } catch (e) { console.error('loyalty after predict failed', String(e)); }
+      return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), home, away, nickname: player.nickname, challenge: extra.challenge || null }), player.id, url);
     }
 
     if (path === '/api/play/motm') {
@@ -701,6 +714,7 @@ export async function playApi(request, env, url, helpers) {
       const now = new Date().toISOString();
       await env.FANS.prepare('INSERT INTO manager_picks (player_id, match_id, formation, picks_json, hits, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5) ON CONFLICT(player_id, match_id) DO UPDATE SET formation = ?3, picks_json = ?4, hits = NULL, updated_at = ?5').bind(player.id, mid, formation, JSON.stringify(picks), now).run();
       await invalidateTableCache(env);
+      try { await afterGamePlay(env, play, player.id, 'manager', {}); } catch (e) { console.error('loyalty after manager failed', String(e)); }
       return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), formation, picks, nickname: player.nickname }), player.id, url);
     }
 
@@ -710,6 +724,10 @@ export async function playApi(request, env, url, helpers) {
       const body = await readBody(request) || {};
       if (body.website) return json(200, { ok: true });
       const saved = await recordShareEvent(env, body.kind, body.game);
+      const shareId = cookieId(request) || headerId(request);
+      if (saved && shareId && (body.kind === 'share_card' || !body.kind)) {
+        try { await recordShare(env, shareId); await afterGamePlay(env, play, shareId, 'share', {}); } catch (e) { console.error('share loyalty failed', String(e)); }
+      }
       return json(saved ? 200 : 503, { ok: saved });
     }
 
@@ -743,6 +761,7 @@ export async function playApi(request, env, url, helpers) {
         const now = new Date().toISOString();
         await env.FANS.prepare('INSERT INTO scorer_picks (player_id, match_id, player_name, points, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) ON CONFLICT(player_id, match_id) DO UPDATE SET player_name = ?3, points = NULL, updated_at = ?4').bind(player.id, mid, name, now).run();
         await invalidateTableCache(env);
+        try { await afterGamePlay(env, play, player.id, 'scorer', {}); } catch (e) { console.error('loyalty after scorer failed', String(e)); }
         return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), player: name, nickname: player.nickname }), player.id, url);
       }
 
@@ -770,6 +789,7 @@ export async function playApi(request, env, url, helpers) {
         const now = new Date().toISOString();
         await env.FANS.prepare('INSERT INTO bingo_picks (player_id, match_id, events_json, points, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) ON CONFLICT(player_id, match_id) DO UPDATE SET events_json = ?3, points = NULL, updated_at = ?4').bind(player.id, mid, JSON.stringify(events), now).run();
         await invalidateTableCache(env);
+        try { await afterGamePlay(env, play, player.id, 'bingo', {}); } catch (e) { console.error('loyalty after bingo failed', String(e)); }
         return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), events, nickname: player.nickname }), player.id, url);
       }
 
@@ -817,6 +837,7 @@ export async function playApi(request, env, url, helpers) {
       }
       await env.FANS.prepare('INSERT INTO fantasy_squads (player_id, players_json, captain, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(player_id) DO UPDATE SET players_json = ?2, captain = ?3, updated_at = ?4').bind(player.id, JSON.stringify(names), captain, new Date().toISOString()).run();
       await invalidateTableCache(env);
+      try { await afterGamePlay(env, play, player.id, 'fantasy', {}); } catch (e) { console.error('loyalty after fantasy failed', String(e)); }
       return withCookie(json(200, { ok: true, match: publicMatch(fx, football.team, play, fixturesCms), players: names, captain, nickname: player.nickname }), player.id, url);
     }
 
@@ -847,6 +868,34 @@ export async function playApi(request, env, url, helpers) {
       const youId = cookieId(request) || headerId(request);
       const built = await buildTables(env, football, play, scope, month, friendlyMatchIds(football, play, fixturesCms));
       return json(200, tablesResponse(built, game, youId, play));
+    }
+
+    if (['/api/play/wallet', '/api/play/history', '/api/play/checkin', '/api/play/passport', '/api/play/rewards', '/api/play/poster', '/api/play/prizes'].includes(path)) {
+      let body = {};
+      if (request.method === 'POST') {
+        if (!(await rateLimit(env, request, path === '/api/play/checkin' ? 12 : 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
+        body = await readBody(request) || {};
+        if (body.website) return json(200, { ok: true });
+      }
+      let player = null;
+      const existingId = cookieId(request) || headerId(request);
+      if (existingId) {
+        const row = await env.FANS.prepare('SELECT player_id, nickname FROM play_players WHERE player_id = ?1').bind(existingId).first();
+        if (row) player = { id: row.player_id, nickname: row.nickname };
+      }
+      if (!player && request.method === 'POST' && path !== '/api/play/checkin') player = await ensurePlayer(env, request, squad.players);
+      if (!player && request.method === 'POST' && path === '/api/play/checkin' && body.age13 === true) player = await ensurePlayer(env, request, squad.players);
+      const fans = await fansApi(request, env, url, {
+        play, football, player, body, helpers,
+        findFixture: (data, id) => findFixture(data, id),
+        publicMatch: fx => publicMatch(fx, football.team, play, fixturesCms),
+        isFriendly: fx => isFriendlyFixture(fx, football.team, play, fixturesCms),
+        matchId: fx => matchId(fx, football.team),
+      });
+      if (fans) {
+        if (player) return withCookie(fans, player.id, url);
+        return fans;
+      }
     }
 
     return json(404, { ok: false, error: 'Not found' });
