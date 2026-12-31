@@ -78,7 +78,7 @@
       const res = await api('/api/play/history', { method: 'POST', body: JSON.stringify({ answers }) });
       if (!res.ok) { $('histmsg').hidden = false; $('histmsg').textContent = res.error || 'Could not save the quiz.'; return; }
       $('histentry').hidden = false;
-      $('histentry').innerHTML = `<b>${res.score} / ${res.total}</b><span>${(res.detail || []).map(x => `${x.correct ? 'Correct' : 'Answer: ' + esc(x.answer)}. ${esc(x.explanation || '')}`).join(' ')}</span>`;
+      $('histentry').innerHTML = `<b>${res.score} / ${res.total}</b>${(res.detail || []).map(x => `<span>${x.correct ? 'Correct.' : 'Answer: ' + esc(x.answer) + '.'} ${esc(x.explanation || '')}</span>`).join('')}`;
       $('histform').hidden = true;
     };
   }
