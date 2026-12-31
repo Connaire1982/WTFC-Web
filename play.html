@@ -29,15 +29,18 @@ main{max-width:1100px;margin:auto;padding:24px 16px 60px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .card{display:grid;gap:8px;background:var(--navy);border-radius:16px;padding:18px;text-decoration:none;color:#fff;min-height:150px}
 .card small{color:var(--soft)}
-.poster{position:relative;overflow:hidden;border-radius:0;margin:0 -16px;padding:28px 16px 18px;min-height:420px;background:linear-gradient(-45deg,#000D52 0%,#3DC2FF 48%,#00FF87 100%);color:#fff}
-.poster .copy{position:relative;z-index:2;max-width:62%;background:#000D52;border-radius:16px;padding:14px 14px 12px}
-.poster h1{font-size:clamp(72px,18vw,128px);letter-spacing:.02em}
-.poster .copy{background:#000D52;border-radius:16px;padding:14px 14px 12px}
-.poster .script{font-family:"Rock Salt",cursive;color:var(--gold);font-size:clamp(16px,3.4vw,26px);display:block;margin:6px 0 10px;line-height:1.35}
+.poster{position:relative;overflow:hidden;border-radius:0;margin:0 -16px;padding:18px 16px 14px;min-height:min(76dvh,640px);max-height:min(88dvh,720px);display:flex;flex-direction:column;justify-content:flex-start;background:linear-gradient(90deg,#000D52 0%,#000D52f2 34%,#000D5288 58%,#000D5233 100%),linear-gradient(-45deg,#000D52 0%,#3DC2FF 48%,#00FF87 100%);color:#fff}
+.posterbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.posterbg .stripe{position:absolute;inset:-30% -20%;background:linear-gradient(118deg,transparent 36%,#ffffff18 46%,#3DC2FF2e 50%,transparent 60%),linear-gradient(118deg,transparent 62%,#00FF8722 68%,transparent 74%)}
+.posterbg .crestbg{position:absolute;right:-18%;top:6%;width:min(92%,520px);height:auto;opacity:.2;filter:drop-shadow(0 0 18px #3DC2FF55)}
+.poster h1{position:relative;z-index:1;margin:4px 0 8px;max-width:96%;font-size:clamp(92px,26vw,148px);letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 #000D52,0 8px 24px #000D52cc}
+.poster .heroplayer{position:absolute;top:38px;right:-10%;height:68%;width:auto;z-index:2;pointer-events:none}
+.poster .heroplayer img{display:block;height:100%;width:auto;max-width:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #3DC2FF) drop-shadow(0 0 16px #3DC2FF) drop-shadow(0 0 28px #00FF87aa) drop-shadow(12px 18px 16px #000814cc)}
+.poster .copy{position:relative;z-index:3;margin-top:auto;max-width:54%;background:#000D52;border-radius:16px;padding:12px 14px}
+.poster .copy img{display:block;width:56px;height:56px}
+.poster .script{font-family:"Rock Salt",cursive;color:var(--gold);font-size:clamp(16px,3.4vw,26px);display:block;margin:6px 0 8px;line-height:1.35}
 .poster .lead{color:#fff;font-size:16px;font-weight:600;line-height:1.4;margin:8px 0 0}
-.poster picture{position:absolute;right:-2%;bottom:86px;height:78%;width:min(42%,380px);z-index:1;pointer-events:none}
-.poster picture img{width:100%;height:100%;object-fit:contain;object-position:bottom right;display:block}
-.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;position:relative;z-index:2}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;position:relative;z-index:3}
 .counts div{background:#000D52;border-radius:12px;padding:10px 8px}
 .counts b{display:block;font:400 22px/1 "Bebas Neue",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
 .counts span{font-size:16px;font-weight:600;color:#fff}
@@ -89,7 +92,8 @@ main{max-width:1100px;margin:auto;padding:24px 16px 60px}
 .confetti{position:fixed;inset:0;z-index:30;pointer-events:none}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.podium li,.gcard{animation:none}}
-@media(max-width:560px){.poster .copy{max-width:68%}.poster picture{width:52%;right:-8%;bottom:92px;opacity:.95}.counts{grid-template-columns:1fr 1fr 1fr}.podium span{font-size:12px}}
+@media(max-width:560px){.poster{min-height:min(74dvh,620px);max-height:min(86dvh,680px);padding:14px 14px 12px}.poster h1{font-size:clamp(84px,24vw,112px)}.poster .heroplayer{top:34px;height:68%;right:-16%}.poster .copy{max-width:52%;padding:10px 12px}.posterbg .crestbg{width:118%;right:-28%;top:10%}.counts{grid-template-columns:1fr 1fr 1fr}.podium span{font-size:12px}}
+@media(min-width:821px){.poster{min-height:700px;max-height:none;padding:28px 28px 20px}.poster h1{font-size:clamp(140px,13vw,188px);max-width:88%;margin-bottom:12px}.poster .heroplayer{top:22px;height:88%;right:-5%}.poster .heroplayer img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #3DC2FF) drop-shadow(0 0 22px #3DC2FF) drop-shadow(0 0 36px #00FF87bb) drop-shadow(16px 24px 20px #000814cc)}.poster .copy{max-width:42%;padding:16px 18px}.poster .copy img{width:72px;height:72px}.posterbg .crestbg{width:min(78%,700px);right:2%;top:2%;opacity:.22}}
 .game{display:flex;align-items:center;gap:14px;background:var(--navy);border-radius:16px;padding:14px 16px}
 .game img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:50%;padding:7px}.game b{display:block;font:400 28px/1.05 "Bebas Neue",sans-serif}.game small{color:var(--soft);font-size:15px}
 .sponsor{display:flex;align-items:center;gap:12px;background:#ffffff10;border-radius:14px;padding:10px 14px}
@@ -168,17 +172,21 @@ dialog::backdrop{background:#00051ecc}
 <main>
  <section id="hub" class="hub">
   <div class="poster">
+   <div class="posterbg" aria-hidden="true">
+    <span class="stripe"></span>
+    <img class="crestbg" src="/img/play/crest-600.webp" alt="" width="600" height="600">
+   </div>
+   <h1>PLAY IT</h1>
+   <picture class="heroplayer">
+    <source type="image/webp" srcset="/img/play/cutout_06-hero-480.webp 480w, /img/play/cutout_06-hero-720.webp 720w, /img/play/cutout_06-hero.webp 829w" sizes="(max-width:560px) 78vw, 46vw">
+    <img class="cut" src="/img/play/cutout_06-hero.webp" alt="" width="829" height="1380" fetchpriority="high">
+   </picture>
    <div class="copy">
     <img src="/img/play/crest-240.webp" alt="" width="72" height="72">
-    <h1>PLAY IT</h1>
     <span class="script">Play every day, Milltown!</span>
     <p class="lead">Free games for Warrenpoint Town fans. Bragging rights only.</p>
     <p class="flame">Streak <b id="streakflame">0</b></p>
    </div>
-   <picture>
-    <source type="image/webp" srcset="/img/play/cutout_01-420.webp 420w, /img/play/cutout_01-720.webp 720w" sizes="(max-width:560px) 58vw, 420px">
-    <img class="cut" src="/img/play/cutout_01-720.webp" alt="" width="420" height="525" fetchpriority="high">
-   </picture>
    <div class="counts">
     <div><b id="fansweek">—</b><span>Fans this week</span></div>
     <div><b id="puzzleft">—</b><span>Puzzle closes in</span></div>
