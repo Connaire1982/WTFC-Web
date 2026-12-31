@@ -109,15 +109,33 @@ function goalPoints(player, cfg) {
   return cfg.fantasyGoalMID;
 }
 
+async function cachedApi(env, key, loader) {
+  if (env.SCORES) {
+    try {
+      const hit = await env.SCORES.get(key, { type: 'json' });
+      if (hit) return hit;
+    } catch (e) {}
+  }
+  const value = await loader();
+  if (env.SCORES && value) {
+    try { await env.SCORES.put(key, JSON.stringify(value), { expirationTtl: 60 * 60 * 24 * 30 }); } catch (e) {}
+  }
+  return value;
+}
+
 async function fixtureIdFor(env, data, fx, helpers) {
-  if (fx.id) return fx.id;
-  if (!env.API_FOOTBALL_KEY || !helpers.askFootballApi) return null;
+  if (fx.id) return { id: fx.id, note: '' };
+  if (!env.API_FOOTBALL_KEY) return { id: null, note: 'No API_FOOTBALL_KEY, so the API-Football fixture id was not looked up.' };
+  if (!helpers.askFootballApi) return { id: null, note: 'API-Football helper is missing, so the fixture id was not looked up.' };
   try {
-    const list = await helpers.askFootballApi(env, `/fixtures?team=${data.team}&season=${data.season}&date=${fx.date}`);
-    const found = (list || []).find(f => f.teams.home.id === fx.home.id && f.teams.away.id === fx.away.id);
-    return found && found.fixture && found.fixture.id;
+    const list = await cachedApi(env, `fx-date-${data.team}-${data.season}-${fx.date}`, () => helpers.askFootballApi(env, `/fixtures?team=${data.team}&season=${data.season}&date=${fx.date}`));
+    if (!list || !list.length) return { id: null, note: `API-Football returned no fixtures for ${fx.date}.` };
+    const found = list.find(f => f.teams && f.teams.home && f.teams.away && f.teams.home.id === fx.home.id && f.teams.away.id === fx.away.id);
+    if (!found || !found.fixture || !found.fixture.id) return { id: null, note: `API-Football returned ${list.length} fixture(s) on ${fx.date}, but none matched team ids ${fx.home.id} and ${fx.away.id}.` };
+    fx.id = found.fixture.id;
+    return { id: found.fixture.id, note: '' };
   } catch (e) {
-    return null;
+    return { id: null, note: 'API-Football fixture lookup failed: ' + String(e && e.message || e) };
   }
 }
 
@@ -128,12 +146,49 @@ function parseCmsScorers(list) {
   });
 }
 
+function cmsDetail(cms, fx, teamId) {
+  const home = fx.home.id === teamId;
+  const opp = home ? fx.away.name : fx.home.name;
+  return ((cms && cms.matches) || []).find(m => m.date === fx.date && (!m.opponent || opp.toLowerCase().includes(String(m.opponent).toLowerCase().split(' ')[0]))) || null;
+}
+
+function parseCmsCards(list) {
+  return (list || []).map(row => {
+    const text = String(row);
+    const red = /red/i.test(text);
+    const name = text.replace(/\b(yellow|red)\b/ig, '').replace(/\d+.*/, '').trim();
+    return { type: 'Card', detail: red ? 'Red Card' : 'Yellow Card', player: { name } };
+  }).filter(e => e.player.name);
+}
+
+function recentFixture(fx) {
+  const then = Date.parse(fx.date + 'T12:00:00Z');
+  return Number.isFinite(then) && (Date.now() - then) < 14 * 86400000;
+}
+
+export function bingoCanVerify(check, facts, env) {
+  if (['cleanSheet', 'bothScore', 'townScore', 'twoGoals'].includes(check)) return true;
+  if (check === 'earlyGoal') return !!(facts && (facts.source === 'api' || (facts.townGoals || []).some(g => g.minute)));
+  if (check === 'penalty') return !!(facts && facts.penaltiesKnown) || !!(env && env.API_FOOTBALL_KEY);
+  return false;
+}
+
 export async function loadFacts(env, url, data, fx, helpers, matchId) {
+  const cms = await helpers.readJson(env, url, '/content/matches.json') || { matches: [] };
+  const detail = cmsDetail(cms, fx, data.team);
+  const cmsKey = JSON.stringify(detail || {});
+  let saved = null;
   try {
-    const saved = await env.FANS.prepare('SELECT facts_json FROM play_match_facts WHERE match_id = ?1').bind(matchId).first();
-    if (saved && saved.facts_json) return JSON.parse(saved.facts_json);
+    saved = await env.FANS.prepare('SELECT facts_json, source, updated_at, fixture_id FROM play_match_facts WHERE match_id = ?1').bind(matchId).first();
   } catch (e) {
     if (!missingTable(e)) throw e;
+  }
+  if (saved && saved.facts_json) {
+    const prev = JSON.parse(saved.facts_json);
+    const cmsChanged = prev.cmsKey !== cmsKey;
+    const needsApi = env.API_FOOTBALL_KEY && prev.source !== 'api';
+    const due = recentFixture(fx) && Date.now() - Date.parse(saved.updated_at || 0) > 6 * 3600000;
+    if (!cmsChanged && !needsApi && !due) return prev;
   }
 
   const facts = {
@@ -152,26 +207,46 @@ export async function loadFacts(env, url, data, fx, helpers, matchId) {
   facts.townScore = home ? Number(fx.gh) || 0 : Number(fx.ga) || 0;
   facts.opponentGoals = home ? Number(fx.ga) || 0 : Number(fx.gh) || 0;
 
-  const cms = await helpers.readJson(env, url, '/content/matches.json') || { matches: [] };
-  const opp = home ? fx.away.name : fx.home.name;
-  const detail = (cms.matches || []).find(m => m.date === fx.date && (!m.opponent || opp.toLowerCase().includes(String(m.opponent).toLowerCase().split(' ')[0])));
+  facts.cmsKey = cmsKey;
   if (detail) {
-    facts.lineup = detail.lineup || [];
-    facts.townGoals = parseCmsScorers(detail.scorers).filter(g => !g.own);
+    const scorers = parseCmsScorers(detail.scorers).filter(g => !g.own);
+    const assists = parseCmsScorers(detail.assists);
+    scorers.forEach((goal, i) => { if (assists[i]) goal.assist = assists[i].name; });
+    const subsOn = detail.subsOn && detail.subsOn.length ? detail.subsOn : (detail.bench || []).filter(name => scorers.some(g => samePlayer(g.name, name)) || assists.some(a => samePlayer(a.name, name)) || (detail.cards || []).some(c => samePlayer(String(c), name)));
+    facts.lineup = [...(detail.lineup || []), ...subsOn];
+    facts.townGoals = scorers;
+    facts.events = parseCmsCards(detail.cards);
+    facts.assistsKnown = Array.isArray(detail.assists);
+    facts.cardsKnown = Array.isArray(detail.cards);
+    facts.penaltiesKnown = detail.penalties === true || detail.penalties === false || (Array.isArray(detail.penalties) && detail.penalties.length > 0) || scorers.some(g => g.penalty);
+    if (detail.penalties === true || (Array.isArray(detail.penalties) && detail.penalties.length)) facts.events.push({ type: 'Penalty', detail: 'Penalty' });
     facts.source = 'cms';
-    facts.gaps.push('CMS scorers have no assist, card or penalty detail.');
+    if (!facts.assistsKnown) facts.gaps.push('CMS assists are not entered for this fixture.');
+    if (!facts.cardsKnown) facts.gaps.push('CMS cards are not entered for this fixture.');
+    if (!facts.penaltiesKnown) facts.gaps.push('CMS penalties are not entered for this fixture.');
+    if (scorers.length !== facts.townScore) facts.gaps.push(`Listed Warrenpoint scorers (${scorers.length}) do not add up to Warrenpoint goals (${facts.townScore}).`);
   }
 
-  const fixtureId = await fixtureIdFor(env, data, fx, helpers);
+  const lookup = await fixtureIdFor(env, data, fx, helpers);
+  const fixtureId = lookup.id;
+  facts.fixtureId = fixtureId;
+  facts.lookup = lookup.note;
+  if (lookup.note) {
+    facts.gaps.push(lookup.note);
+    console.error('fixture id lookup', matchId, lookup.note);
+  }
   if (fixtureId && env.API_FOOTBALL_KEY && helpers.askFootballApi) {
     try {
-      const events = await helpers.askFootballApi(env, `/fixtures/events?fixture=${fixtureId}`);
-      const lines = await helpers.askFootballApi(env, `/fixtures/lineups?fixture=${fixtureId}`);
+      const events = await cachedApi(env, `fx-events-${fixtureId}`, () => helpers.askFootballApi(env, `/fixtures/events?fixture=${fixtureId}`));
+      const lines = await cachedApi(env, `fx-lineups-${fixtureId}`, () => helpers.askFootballApi(env, `/fixtures/lineups?fixture=${fixtureId}`));
+      if (!(events && events.length) && !(lines && lines.length) && facts.source === 'cms') {
+        facts.gaps.push('API-Football returned no events or line-ups for this fixture, so the CMS record was kept.');
+      } else {
       const side = (lines || []).find(l => l.team && l.team.id === data.team);
       const start = ((side && side.startXI) || []).map(x => x.player && x.player.name).filter(Boolean);
-      const bench = ((side && side.substitutes) || []).map(x => x.player && x.player.name).filter(Boolean);
+      const cameOn = (events || []).filter(e => e.team && e.team.id === data.team && e.type === 'subst').map(e => e.assist && e.assist.name).filter(Boolean);
       facts.events = events || [];
-      facts.lineup = start.concat(bench);
+      facts.lineup = start.concat(cameOn);
       facts.townGoals = (events || []).filter(e => e.team && e.team.id === data.team && e.type === 'Goal' && !/own goal/i.test(e.detail || '')).map(e => ({
         name: e.player && e.player.name, minute: e.time && e.time.elapsed, own: false, penalty: /penalty/i.test(e.detail || ''), assist: e.assist && e.assist.name,
       }));
@@ -179,15 +254,19 @@ export async function loadFacts(env, url, data, fx, helpers, matchId) {
       facts.penaltiesKnown = true;
       facts.cardsKnown = (events || []).some(e => e.type === 'Card');
       facts.source = 'api';
-      facts.gaps = [];
+      facts.gaps = facts.gaps.filter(g => !/CMS/.test(g));
       if (!facts.assistsKnown) facts.gaps.push('API-Football returned no assist names for this fixture.');
       if (!facts.cardsKnown) facts.gaps.push('API-Football returned no card events for this fixture.');
+      if (facts.townGoals.length !== facts.townScore) facts.gaps.push(`API-Football scorers (${facts.townGoals.length}) do not add up to Warrenpoint goals (${facts.townScore}).`);
+      }
     } catch (e) {
-      facts.gaps.push('API-Football events could not be loaded.');
+      facts.gaps.push('API-Football events could not be loaded: ' + String(e && e.message || e));
+      console.error('fixture events lookup', matchId, String(e));
     }
   } else if (facts.source !== 'cms') {
     facts.gaps.push('No API-Football key or CMS match record, so only the final score can be used.');
   }
+  facts.changed = true;
 
   try {
     await env.FANS.prepare('INSERT INTO play_match_facts (match_id, fixture_id, facts_json, source, updated_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(match_id) DO UPDATE SET facts_json = ?3, source = ?4, updated_at = ?5').bind(matchId, fixtureId || null, JSON.stringify(facts), facts.source, new Date().toISOString()).run();
@@ -221,11 +300,15 @@ function bingoHappened(check, facts) {
 }
 
 export function bingoPoints(picks, facts, cfg) {
-  const hits = (picks || []).filter(id => {
+  const usable = (picks || []).filter(id => {
     const ev = cfg.bingoEvents.find(e => e.id === id);
-    return ev && bingoHappened(ev.check, facts);
+    return ev && bingoCanVerify(ev.check, facts);
   });
-  return hits.length * cfg.bingoEventPoints + (hits.length === 3 ? cfg.bingoAllBonus : 0);
+  const hits = usable.filter(id => {
+    const ev = cfg.bingoEvents.find(e => e.id === id);
+    return bingoHappened(ev.check, facts);
+  });
+  return hits.length * cfg.bingoEventPoints + (usable.length === 3 && hits.length === 3 ? cfg.bingoAllBonus : 0);
 }
 
 async function motmWinner(env, matchId) {
@@ -262,15 +345,37 @@ export function fantasyPoints(lock, facts, squad, cfg, motm) {
   return total;
 }
 
+async function resetMatchPoints(env, matchId) {
+  try {
+    await env.FANS.prepare('UPDATE scorer_picks SET points = NULL WHERE match_id = ?1').bind(matchId).run();
+    await env.FANS.prepare('UPDATE bingo_picks SET points = NULL WHERE match_id = ?1').bind(matchId).run();
+    await env.FANS.prepare('UPDATE fantasy_locks SET points = NULL WHERE match_id = ?1').bind(matchId).run();
+  } catch (e) {
+    if (!missingTable(e)) throw e;
+  }
+}
+
 export async function scoreExtraGames(env, url, data, helpers, matchIdFn, findFixture, isFriendly) {
   const cfg = extraConfig(helpers.play);
   const squad = await helpers.readJson(env, url, '/content/squad.json') || { players: [] };
+  await dropBackfilledFantasyLocks(env, data, matchIdFn);
+  try {
+    for (const fx of data.fixtures || []) {
+      if (!FINISHED.includes(fx.status) || !recentFixture(fx) || isFriendly(fx)) continue;
+      const id = matchIdFn(fx, data.team);
+      const facts = await loadFacts(env, url, data, fx, helpers, id);
+      if (facts.changed) await resetMatchPoints(env, id);
+    }
+  } catch (e) {
+    if (!missingTable(e)) console.error('match facts refresh failed', String(e));
+  }
   try {
     const scorers = (await env.FANS.prepare('SELECT player_id, match_id, player_name FROM scorer_picks WHERE points IS NULL').all()).results || [];
     for (const row of scorers) {
       const fx = findFixture(data, row.match_id);
       if (!fx || !FINISHED.includes(fx.status) || isFriendly(fx)) continue;
       const facts = await loadFacts(env, url, data, fx, helpers, row.match_id);
+      if (facts.changed) await resetMatchPoints(env, row.match_id);
       if (facts.source === 'none' && !(facts.townGoals || []).length) continue;
       await env.FANS.prepare('UPDATE scorer_picks SET points = ?1 WHERE player_id = ?2 AND match_id = ?3').bind(scorerPoints(row.player_name, facts, cfg), row.player_id, row.match_id).run();
     }
@@ -297,12 +402,41 @@ export async function scoreExtraGames(env, url, data, helpers, matchIdFn, findFi
   }
 }
 
-export async function lockFantasySquads(env, matchId) {
+function londonKickMs(fx) {
+  const stamp = `${fx.date}T${fx.time || '15:00'}:00`;
+  let utc = Date.parse(stamp + 'Z');
+  for (let i = 0; i < 3; i++) {
+    const shown = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(utc)).replace(' ', 'T');
+    utc += Date.parse(stamp + 'Z') - Date.parse(shown + 'Z');
+  }
+  return utc;
+}
+
+export async function lockFantasySquads(env, matchId, fx) {
+  if (!fx || FINISHED.includes(fx.status)) return;
   try {
-    const squads = (await env.FANS.prepare('SELECT player_id, players_json, captain FROM fantasy_squads').all()).results || [];
+    const squads = (await env.FANS.prepare('SELECT player_id, players_json, captain, updated_at FROM fantasy_squads').all()).results || [];
     const now = new Date().toISOString();
+    const kick = londonKickMs(fx);
     for (const row of squads) {
+      if (Date.parse(row.updated_at) > kick) continue;
       await env.FANS.prepare('INSERT OR IGNORE INTO fantasy_locks (player_id, match_id, players_json, captain, points, created_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5)').bind(row.player_id, matchId, row.players_json, row.captain, now).run();
+    }
+  } catch (e) {
+    if (!missingTable(e)) throw e;
+  }
+}
+
+export async function dropBackfilledFantasyLocks(env, data, matchIdFn) {
+  try {
+    const locks = (await env.FANS.prepare('SELECT player_id, match_id, created_at FROM fantasy_locks').all()).results || [];
+    for (const row of locks) {
+      const fx = (data.fixtures || []).find(f => matchIdFn(f, data.team) === row.match_id);
+      if (!fx || !FINISHED.includes(fx.status)) continue;
+      const kick = londonKickMs(fx);
+      if (Date.parse(row.created_at) > kick + 3 * 3600000) {
+        await env.FANS.prepare('DELETE FROM fantasy_locks WHERE player_id = ?1 AND match_id = ?2').bind(row.player_id, row.match_id).run();
+      }
     }
   } catch (e) {
     if (!missingTable(e)) throw e;

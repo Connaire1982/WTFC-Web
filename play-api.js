@@ -4,7 +4,7 @@
 
 import { buildTables, invalidateTableCache, pointsConfig, predictorPoints, tablesResponse } from './play-tables.js';
 import { recordShareEvent } from './play-stats.js';
-import { extraConfig, lockFantasySquads, playerPrice, scoreExtraGames } from './play-extra.js';
+import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, scoreExtraGames } from './play-extra.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const FINISHED = ['FT', 'AET', 'PEN'];
@@ -463,7 +463,6 @@ export async function playApi(request, env, url, helpers) {
         if (me && me.rank <= 10) badges.push('Shield top 10');
       }
     } catch (e) {}
-    const kick = next ? `${next.date}T${next.time || '15:00'}:00` : '';
     return json(200, {
       ok: true,
       fansWeek,
@@ -474,8 +473,9 @@ export async function playApi(request, env, url, helpers) {
       podium,
       me,
       next: publicMatch(next, football.team, play, fixturesCms),
-      kickoff: kick,
-      puzzleEnds: londonDate() + 'T23:59:59',
+      kickoff: next ? `${next.date}T${(next.time || '15:00')}:00` : '',
+      puzzleEnds: (() => { const d = new Date(londonDate() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10) + 'T00:00:00'; })(),
+      timeZone: 'Europe/London',
       weekStart: week,
     });
   }
@@ -512,6 +512,13 @@ export async function playApi(request, env, url, helpers) {
         bingo: { name: play.bingoSponsorName || '', logo: play.bingoSponsorLogo || '' },
       },
       motmWindowHours: Number(play.motmWindowHours) || 48,
+      manager: {
+        name: play.managerName || 'Gary Boyle',
+        photo: play.managerPhoto || '/img/play/gary-boyle-420.webp',
+        fallback: play.managerPhotoFallback || '/img/play/gary-boyle-900.webp',
+        credit: play.managerCredit || 'Photo: Warrenpoint Town FC',
+        hook: play.managerHook || 'Think like the gaffer',
+      },
     });
   }
 
@@ -720,7 +727,7 @@ export async function playApi(request, env, url, helpers) {
       const cfg = extraConfig(play);
       const id = line(url.searchParams.get('match') || '', 80);
       let fx = id ? findFixture(football, id) : nextCompetitive(football, play, fixturesCms);
-      if (fx && locked(fx)) await lockFantasySquads(env, matchId(fx, football.team));
+      if (fx && locked(fx) && !FINISHED.includes(fx.status)) await lockFantasySquads(env, matchId(fx, football.team), fx);
       await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
       const match = publicMatch(fx, football.team, play, fixturesCms);
       const playerId = cookieId(request) || headerId(request);
@@ -752,7 +759,9 @@ export async function playApi(request, env, url, helpers) {
       if (path === '/api/play/bingo') {
         if (request.method === 'GET') {
           const mine = playerId && match ? await env.FANS.prepare('SELECT events_json, points FROM bingo_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first() : null;
-          return json(200, { ok: true, match, mine: mine ? { events: JSON.parse(mine.events_json || '[]'), points: mine.points } : null, events: cfg.bingoEvents, points: pointsConfig(play), sponsors: { name: play.bingoSponsorName || '', logo: play.bingoSponsorLogo || '' } });
+          const facts = match && fx ? await loadFacts(env, url, football, fx, helpers, match.id) : null;
+          const events = cfg.bingoEvents.filter(ev => bingoCanVerify(ev.check, facts, env));
+          return json(200, { ok: true, match, mine: mine ? { events: JSON.parse(mine.events_json || '[]'), points: mine.points } : null, events, hiddenEvents: cfg.bingoEvents.filter(ev => !events.includes(ev)).map(ev => ev.label), points: pointsConfig(play), sponsors: { name: play.bingoSponsorName || '', logo: play.bingoSponsorLogo || '' } });
         }
         if (request.method !== 'POST') return json(405, { ok: false });
         if (!(await rateLimit(env, request, 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
@@ -763,7 +772,8 @@ export async function playApi(request, env, url, helpers) {
         if (isFriendlyFixture(target, football.team, play, fixturesCms)) return json(409, { ok: false, error: 'Friendly: no points.' });
         if (locked(target)) return json(409, { ok: false, error: 'Picks locked at kick-off.' });
         const events = Array.isArray(body.events) ? body.events.map(x => line(x, 40)).filter(Boolean) : [];
-        const allowed = new Set(cfg.bingoEvents.map(e => e.id));
+        const allowedFacts = target ? await loadFacts(env, url, football, target, helpers, matchId(target, football.team)) : null;
+        const allowed = new Set(cfg.bingoEvents.filter(e => bingoCanVerify(e.check, allowedFacts, env)).map(e => e.id));
         if (events.length !== 3 || new Set(events).size !== 3 || events.some(id => !allowed.has(id))) return json(400, { ok: false, error: 'Pick 3 different events from the list.' });
         const player = await ensurePlayer(env, request, squad.players);
         const mid = matchId(target, football.team);
@@ -825,9 +835,7 @@ export async function playApi(request, env, url, helpers) {
       await scorePredictions(env, football, play, fixturesCms);
       await scoreManagers(env, url, football, helpers);
       const nextFx = nextCompetitive(football, play, fixturesCms);
-      if (nextFx && locked(nextFx)) await lockFantasySquads(env, matchId(nextFx, football.team));
-      const lastFx = lastFinished(football);
-      if (lastFx && locked(lastFx) && !isFriendlyFixture(lastFx, football.team, play, fixturesCms)) await lockFantasySquads(env, matchId(lastFx, football.team));
+      if (nextFx && locked(nextFx) && !FINISHED.includes(nextFx.status)) await lockFantasySquads(env, matchId(nextFx, football.team), nextFx);
       await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
       const scope = url.searchParams.get('scope') === 'season' ? 'season' : 'month';
       const month = url.searchParams.get('month') || londonDate().slice(0, 7);

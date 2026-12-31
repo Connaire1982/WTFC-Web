@@ -176,6 +176,11 @@ content:
       - { name: puzzleSponsorLogo, label: Daily puzzle sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
       - { name: predictorSponsorName, label: Predictor league sponsor name (leave blank until a sponsor is confirmed), type: string }
       - { name: predictorSponsorLogo, label: Predictor league sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: managerName, label: Manager name shown on the Manager challenge, type: string }
+      - { name: managerPhoto, label: Manager cut-out photo (transparent WebP or PNG), type: image, options: { media: photos } }
+      - { name: managerPhotoFallback, label: Manager photo fallback if the cut-out is missing, type: image, options: { media: photos } }
+      - { name: managerCredit, label: Manager photo credit, type: string }
+      - { name: managerHook, label: Short Manager challenge hook, type: string }
       - { name: managerSponsorName, label: Manager challenge sponsor name (leave blank until a sponsor is confirmed), type: string }
       - { name: managerSponsorLogo, label: Manager challenge sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
       - { name: shieldSponsorName, label: Supporters' Shield sponsor name (leave blank until a sponsor is confirmed), type: string }
@@ -321,8 +326,12 @@ content:
           - { name: home, label: Home, type: boolean }
           - { name: score, label: Score, type: string }
           - { name: scorers, label: Scorers, type: string, list: true }
+          - { name: assists, label: Assists in the same order as the scorers (leave the list empty until checked), type: string, list: true }
+          - { name: cards, label: Cards, such as Farley yellow 40, type: string, list: true }
+          - { name: penalties, label: Penalty awarded in this match, type: boolean }
           - { name: lineup, label: Starting XI, type: string, list: true }
           - { name: bench, label: Bench, type: string, list: true }
+          - { name: subsOn, label: Substitutes who came on (used for appearances and Fantasy points), type: string, list: true }
           - { name: attendance, label: Attendance, type: string }
           - { name: matchSponsor, label: Match sponsor, type: string }
           - { name: veoUrl, label: Veo highlights link (when available), type: string }

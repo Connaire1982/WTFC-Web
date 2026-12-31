@@ -340,7 +340,7 @@ async function injectPreview(response, url) {
   if (!type.includes('text/html')) return new Response(response.body, { status: response.status, headers });
   let html = await response.text();
   if (!/name=["']robots["']/i.test(html)) html = html.replace(/<head([^>]*)>/i, '<head$1>\n<meta name="robots" content="noindex, nofollow">');
-  const banner = '<div class="wtfc-preview" style="background:#FFDB7D;color:#000D52;text-align:center;font:600 14px Figtree,system-ui,sans-serif;padding:8px 12px">Preview site: entries here are test only</div>';
+  const banner = '<div class="wtfc-preview" style="background:#FFDB7D;color:#000D52;text-align:center;font:600 16px Figtree,system-ui,sans-serif;padding:8px 12px">Preview site: entries here are test only</div>';
   html = html.includes('<body') ? html.replace(/<body([^>]*)>/i, `<body$1>\n${banner}`) : banner + html;
   headers.delete('Content-Length');
   return new Response(html, { status: response.status, headers });

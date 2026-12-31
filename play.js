@@ -144,6 +144,14 @@ const pic = p => window.WTFC ? WTFC.local(p.photo) : '';
 async function boot() {
   pid();
   try { status = await api('/api/play/status'); } catch (e) { status = { ok: false }; }
+  const gaffer = status && status.manager;
+  if (gaffer) {
+    const photo = gaffer.photo || '/img/play/gary-boyle-720.webp';
+    ['managercardpic', 'gafferpic'].forEach(id => { const img = $(id); if (img) { img.src = photo; img.alt = `${gaffer.name || 'Manager'}, Warrenpoint Town manager`; img.onerror = () => { img.onerror = null; img.src = gaffer.fallback || '/img/play/gary-boyle-900.webp'; }; } });
+    if ($('managerhook')) $('managerhook').textContent = `${gaffer.hook || 'Think like the gaffer'}. Pick ${gaffer.name || 'the manager'}'s XI.`;
+    if ($('gafferhook')) $('gafferhook').textContent = `${gaffer.hook || 'Think like the gaffer'}. Pick ${gaffer.name || 'the manager'}'s XI. Bragging rights only.`;
+    if ($('gaffercredit')) $('gaffercredit').textContent = gaffer.credit || 'Photo: Warrenpoint Town FC';
+  }
   try {
     const d = await fetch('/content/squad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject());
     matches = d.matches || 0; squad = (d.players || []).filter(p => p && p.name).sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
@@ -158,13 +166,31 @@ async function boot() {
   if (view === 'tables') tables();
 }
 
-function countdown(iso) {
-  if (!iso) return '—';
-  const end = Date.parse(iso.length === 16 ? iso + ':00' : iso);
-  const ms = end - Date.now();
-  if (!Number.isFinite(end) || ms <= 0) return 'Now';
-  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
-  return h ? `${h}h ${m}m` : `${m}m`;
+function lockLabel(clock, state) {
+  if (state === 'last') return `Last chance! · ${clock}`;
+  if (state === 'soon') return `Closing soon · ${clock}`;
+  return `Open: locks in ${clock}`;
+}
+function watchLock(el, target, opts) {
+  if (!el || !window.WTFCCount || !target) return;
+  WTFCCount.watch(el, target, opts);
+}
+function gameLockLine(match, zeroText, onZero) {
+  const host = document.querySelector('section:not([hidden])');
+  if (!host || !match) return;
+  let el = document.getElementById('livelock');
+  if (!el) {
+    el = document.createElement('p');
+    el.id = 'livelock';
+    el.className = 'pointsline clock';
+    host.prepend(el);
+  }
+  if (match.locked) { el.textContent = zeroText || 'Locked'; if (onZero) onZero(); return; }
+  watchLock(el, `${match.date}T${match.time || '15:00'}:00`, {
+    zero: zeroText || 'Locked',
+    label: (clock, state) => state === 'last' ? `Last chance! · ${clock}` : state === 'soon' ? `Closing soon · ${clock}` : `Locks in ${clock}`,
+    onZero: () => { el.textContent = zeroText || 'Locked'; if (onZero) onZero(); },
+  });
 }
 function confetti() {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -205,17 +231,56 @@ async function hub() {
   };
   const hubd = await api('/api/play/hub');
   if ($('fansweek')) $('fansweek').textContent = hubd.ok ? String(hubd.fansWeek || 0) : '—';
-  if ($('puzzleft')) $('puzzleft').textContent = countdown((hubd.puzzleEnds || '') + '+00:00');
-  if ($('kickleft')) $('kickleft').textContent = hubd.next ? countdown(`${hubd.next.date}T${hubd.next.time || '15:00'}`) : '—';
   if ($('streakflame')) $('streakflame').textContent = hubd.streak ? `${hubd.streak}` : '0';
   const badges = hubd.badges || [];
   if ($('hubbadges')) $('hubbadges').innerHTML = badges.length ? badges.map(b => `<span class="badge">${esc(b)}</span>`).join('') : '<span class="note">Play this week to earn badges. Bragging rights only.</span>';
   const games = hubd.games || {};
-  document.querySelectorAll('[data-chip]').forEach(el => {
-    const g = games[el.dataset.chip];
-    const lock = hubd.next && !hubd.next.locked ? `Open: locks in ${countdown(`${hubd.next.date}T${hubd.next.time || '15:00'}`)}` : 'Open';
-    el.textContent = g && g.done ? (g.label || 'Done') : (el.dataset.chip === 'puzzle' ? 'New' : lock);
-  });
+  const kick = hubd.kickoff || (hubd.next ? `${hubd.next.date}T${hubd.next.time || '15:00'}:00` : '');
+  const puzzleEnd = hubd.puzzleEnds || '';
+  if ($('puzzleft')) watchLock($('puzzleft'), puzzleEnd, { zero: 'New puzzle live' });
+  if ($('kickleft')) {
+    if (hubd.next && hubd.next.locked) $('kickleft').textContent = 'Locked';
+    else watchLock($('kickleft'), kick, { zero: 'Locked' });
+  }
+  const names = { puzzle: 'Daily Point puzzle', predict: 'Predictor league', manager: 'Manager challenge', scorer: 'Pick the scorer', fantasy: 'Fantasy Point', bingo: 'Matchday bingo' };
+  const lockAt = key => key === 'puzzle' ? puzzleEnd : kick;
+  const paintHub = () => {
+    document.querySelectorAll('[data-chip]').forEach(el => {
+      const key = el.dataset.chip;
+      const g = games[key];
+      const card = el.closest('.gcard');
+      if (g && g.done) {
+        el.textContent = g.label || 'Done';
+        el.classList.remove('is-soon', 'is-last');
+        if (card) { card.classList.add('done'); if (!card.querySelector('.tick')) card.insertAdjacentHTML('afterbegin', '<span class="tick" aria-hidden="true">✓</span>'); }
+        return;
+      }
+      if (card) card.classList.remove('done');
+      const target = lockAt(key);
+      if (!target || (key !== 'puzzle' && hubd.next && hubd.next.locked)) { el.textContent = key === 'puzzle' ? 'New' : 'Locked'; return; }
+      watchLock(el, target, {
+        zero: key === 'puzzle' ? 'New puzzle live' : 'Locked',
+        label: (clock, state) => key === 'puzzle'
+          ? (state === 'last' ? `Last chance! · ${clock}` : state === 'soon' ? `Closing soon · ${clock}` : `New · ${clock}`)
+          : lockLabel(clock, state),
+      });
+    });
+    const open = ['puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo'].filter(key => !(games[key] && games[key].done) && lockAt(key));
+    open.sort((a, b) => WTFCCount.parseTarget(lockAt(a)) - WTFCCount.parseTarget(lockAt(b)));
+    const cards = document.querySelector('.cards');
+    if (cards) {
+      const done = ['puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo'].filter(key => games[key] && games[key].done);
+      [...open, ...done].forEach(key => { const card = cards.querySelector(`[data-game="${key}"]`); if (card) cards.append(card); });
+    }
+    const nextLock = open.length ? Math.min(...open.map(key => WTFCCount.parseTarget(lockAt(key)))) : 0;
+    const left = open.filter(key => WTFCCount.parseTarget(lockAt(key)) === nextLock);
+    if ($('needplay')) {
+      $('needplay').hidden = !left.length;
+      if (left.length) $('needplay').innerHTML = `<b>You still need to play</b><p>${left.map(key => esc(names[key])).join(', ')}</p><p class="clock" id="needclock"></p>`;
+      if (left.length) watchLock($('needclock'), lockAt(left[0]), { zero: left[0] === 'puzzle' ? 'New puzzle live' : 'Locked', label: (clock, state) => state === 'last' ? `Last chance! · ${clock}` : state === 'soon' ? `Closing soon · ${clock}` : `Locks in ${clock}` });
+    }
+  };
+  paintHub();
   const doneN = ['puzzle', 'predict', 'manager', 'scorer', 'fantasy', 'bingo'].filter(k => games[k] && games[k].done).length;
   if ($('fullhouse')) {
     $('fullhouse').innerHTML = `<div class="ring" style="--p:${doneN / 6}"><b>${doneN}/6</b></div><div><b>${hubd.fullHouse ? 'Full House' : 'Play all 6 this week'}</b><span class="note">${hubd.fullHouse ? 'Full House badge earned. Bragging rights only.' : 'Tick off every game this week for the Full House badge.'}</span></div>`;
@@ -228,6 +293,12 @@ async function hub() {
 
 async function puzzle() {
   const d = await api('/api/play/puzzle');
+  if (window.WTFCCount) {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const n = new Date(day + 'T12:00:00Z'); n.setUTCDate(n.getUTCDate() + 1);
+    const end = n.toISOString().slice(0, 10);
+    gameLockLine({ date: end, time: '00:00', locked: false }, 'New puzzle live', () => { if (!d.saved) $('puzzdate').textContent = 'New puzzle live'; });
+  }
   $('puzzdate').textContent = d.todayLabel ? `Puzzle for ${d.todayLabel}` : "Today's puzzle";
   $('puzzpts').textContent = puzzleLine(d.points || (status && status.points));
   showSponsor('puzzspon', d.sponsors);
@@ -276,6 +347,7 @@ function showPredEntry(match, mine) {
 async function predict() {
   const d = await api('/api/play/predict');
   $('predpts').textContent = predictLine(d.points || (status && status.points));
+  gameLockLine(d.match, 'Locked', () => { $('predform').hidden = true; fail($('predmsg'), 'Locked'); });
   showSponsor('predspon', d.sponsors);
   matchCard($('predgame'), d.match, 'No upcoming league or cup match to predict');
   if (d.nextHome) $('predhome').innerHTML = `Next home match: <a href="/match/${esc(d.nextHome.id)}">${esc(d.nextHome.opponent)} on ${esc(d.nextHome.dateLabel)}</a>.`;
@@ -351,6 +423,7 @@ function manager() {
   };
   $('mopts').onclick = e => { const o = e.target.dataset.o, cur = st.p[at]; if (!o) return; if (o === 'c') st.c = st.c === cur ? null : cur; else { st.p[at] = null; if (st.c === cur) st.c = null; } $('mpick').close(); draw(); };
   api('/api/play/manager').then(d => {
+    gameLockLine(d.match, 'Locked', () => { locked = true; $('mansave').disabled = true; fail($('manmsg'), 'Locked'); });
     match = d.match; sponsor = d.sponsors; showSponsor('manspon', sponsor); matchCard($('mangame'), match, 'No upcoming league or cup match');
     $('manpts').textContent = managerLine(d.points || (status && status.points));
     if (!d.ok) fail($('manmsg'), d.error || 'The manager challenge needs Play It storage.');
@@ -377,7 +450,7 @@ function manager() {
   };
   $('mancard').onclick = async () => {
     if (st.p.filter(Boolean).length < 11) return;
-    made = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: store.get('wtfc-nick', ''), teamName: 'Manager challenge', fixture: match ? { opp: match.opponent, home: match.home, logo: match.logo, when: `${match.dateLabel} ${match.time}` } : null, matches, sponsor });
+    made = await WTFC.team({ formation: st.f, picks: st.p.map(by), captain: st.c, manager: store.get('wtfc-nick', ''), teamName: 'Manager challenge', fixture: match ? { opp: match.opponent, home: match.home, logo: match.logo, when: `${match.dateLabel} ${match.time}` } : null, matches, sponsor, gaffer: status && status.manager });
     $('mpic').src = URL.createObjectURL(made); $('mout').showModal(); track('share_card', 'manager');
   };
   $('mshare').onclick = () => { track('share_click', 'manager'); made && WTFC.share(made, 'manager-challenge-xi.jpg', 'My Warrenpoint Town manager challenge XI. Free to play at warrenpointtownfc.co.uk/play/manager #BackThePoint'); };
@@ -390,6 +463,7 @@ async function scorer() {
   $('scorerpts').textContent = scorerLine(d.points || (status && status.points));
   showSponsor('scorerspon', d.sponsors);
   matchCard($('scorergame'), d.match, 'No upcoming league or cup match');
+  gameLockLine(d.match, 'Locked', () => { $('scoreropts').querySelectorAll('button').forEach(b => { b.disabled = true; }); fail($('scorermsg'), d.mine ? 'Locked' : 'Picks locked at kick-off.'); });
   if (!d.ok) { fail($('scorermsg'), d.error || 'Pick the scorer needs Play It storage.'); return; }
   if (d.match && d.match.friendly) { fail($('scorermsg'), 'Friendly: no points.'); $('scoreropts').innerHTML = ''; return; }
   const show = mine => {
@@ -415,6 +489,7 @@ async function fantasy() {
   $('fantasypts').textContent = fantasyLine(d.points || (status && status.points));
   showSponsor('fantasyspon', d.sponsors);
   matchCard($('fantasygame'), d.match, 'No upcoming league or cup match');
+  gameLockLine(d.match, 'Locked', () => { $('fantasysave').disabled = true; fail($('fantasymsg'), 'Fantasy changes locked at kick-off.'); });
   if (!d.ok) { fail($('fantasymsg'), d.error || 'Fantasy Point needs Play It storage.'); return; }
   let picked = (d.mine && d.mine.players) || [];
   const locked = d.match && d.match.locked;
@@ -456,6 +531,7 @@ async function bingo() {
   $('bingopts').textContent = bingoLine(d.points || (status && status.points));
   showSponsor('bingospon', d.sponsors);
   matchCard($('bingogame'), d.match, 'No upcoming league or cup match');
+  gameLockLine(d.match, 'Locked', () => { $('bingosave').disabled = true; fail($('bingomsg'), d.mine ? 'Locked' : 'Picks locked at kick-off.'); });
   if (!d.ok) { fail($('bingomsg'), d.error || 'Matchday bingo needs Play It storage.'); return; }
   if (d.match && d.match.friendly) { fail($('bingomsg'), 'Friendly: no points.'); return; }
   let picked = (d.mine && d.mine.events) || [];

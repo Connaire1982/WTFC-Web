@@ -193,11 +193,17 @@ async function renderPolls(match, finished, players, home) {
       return;
     }
     const lockLine = remote.match ? (remote.match.locked ? 'Locked' : `Locks at ${remote.match.time || '15:00'} on ${remote.match.dateLabel}`) : '';
+    const lockTarget = remote.match ? `${remote.match.date}T${remote.match.time || '15:00'}:00` : '';
     if (remote.match && remote.match.locked) {
       body.innerHTML = `<h2>Score predictor</h2><p class="note">${remote.mine ? 'Your prediction: ' + esc(remote.mine.home_goals + '–' + remote.mine.away_goals) + '. Locked' : 'Predictions locked at kick-off.'}</p>`;
       return;
     }
-    body.innerHTML = `<h2>Score predictor</h2><form class="poll" id="pred"><label>Warrenpoint Town<input name="home" type="number" min="0" max="19" required value="${remote.mine ? remote.mine.home_goals : ''}"></label><label>Opponents<input name="away" type="number" min="0" max="19" required value="${remote.mine ? remote.mine.away_goals : ''}"></label><button class="btn p" type="submit">Save prediction</button><p class="note" id="predout">${remote.mine ? 'Your prediction: ' + esc(remote.mine.home_goals + '–' + remote.mine.away_goals) + '. ' + esc(lockLine) : 'Predict the score before kick-off. One entry per player id.'}</p></form>`;
+    body.innerHTML = `<h2>Score predictor</h2><p class="clock" id="matchlock"></p><form class="poll" id="pred"><label>Warrenpoint Town<input name="home" type="number" min="0" max="19" required value="${remote.mine ? remote.mine.home_goals : ''}"></label><label>Opponents<input name="away" type="number" min="0" max="19" required value="${remote.mine ? remote.mine.away_goals : ''}"></label><button class="btn p" type="submit">Save prediction</button><p class="note" id="predout">${remote.mine ? 'Your prediction: ' + esc(remote.mine.home_goals + '–' + remote.mine.away_goals) + '. ' + esc(lockLine) : 'Predict the score before kick-off. One entry per player id.'}</p></form>`;
+    if (window.WTFCCount && lockTarget) WTFCCount.watch(document.getElementById('matchlock'), lockTarget, {
+      zero: 'Locked',
+      label: (clock, state) => state === 'last' ? `Last chance! · ${clock}` : state === 'soon' ? `Closing soon · ${clock}` : `Locks in ${clock}`,
+      onZero: () => { const form = document.getElementById('pred'); if (form) form.hidden = true; const note = document.getElementById('predout'); if (note) note.textContent = 'Locked'; },
+    });
     document.getElementById('pred').addEventListener('submit', async e => {
       e.preventDefault();
       const homeG = +e.target.home.value, awayG = +e.target.away.value;
