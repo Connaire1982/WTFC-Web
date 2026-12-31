@@ -75,7 +75,7 @@ test('hub and tables reads stay under 300ms on local seed data', async () => {
   const hubUrl = new URL('https://preview.example/api/play/hub');
   const tablesUrl = new URL('https://preview.example/api/play/tables');
   const hubStart = Date.now();
-  const hub = await playApi(new Request(hubUrl), env, hubUrl, h);
+  const hub = await playApi(new Request(hubUrl, { headers: { 'X-Play-Id': '11111111-1111-4111-8111-111111111111' } }), env, hubUrl, h);
   const hubMs = Date.now() - hubStart;
   const tablesStart = Date.now();
   const tables = await playApi(new Request(tablesUrl), env, tablesUrl, h);
@@ -86,7 +86,9 @@ test('hub and tables reads stay under 300ms on local seed data', async () => {
   const tablesBody = await tables.json();
   assert.equal(hubBody.ok, true);
   assert.equal(tablesBody.ok, true);
+  assert.ok(Array.isArray(hubBody.podium));
   assert.ok(hubMs < 300, `hub took ${hubMs}ms`);
+  assert.ok(hubBody.serverMs < 300, `hub serverMs ${hubBody.serverMs}`);
   assert.ok(tablesMs < 300, `tables took ${tablesMs}ms`);
   console.log(JSON.stringify({ playTimingTest: true, hubMs, tablesMs, hubServerMs: hubBody.serverMs, tablesServerMs: tablesBody.serverMs }));
 });

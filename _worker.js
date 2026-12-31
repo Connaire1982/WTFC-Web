@@ -559,6 +559,7 @@ export default {
       const helpers = { football, readJson, askFootballApi };
       await refreshPlayMatchData(env, helpers);
       const url = new URL('https://warrenpointtownfc.co.uk/');
+      helpers.url = url;
       const data = await football(env, url) || { fixtures: [], team: 5355, season: 2026 };
       helpers.play = await readJson(env, url, '/content/play.json') || {};
       helpers.fixturesCms = await readJson(env, url, '/content/fixtures.json') || { matches: [] };

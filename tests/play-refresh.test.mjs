@@ -76,7 +76,11 @@ test('rate limit is reported by refresh and stats, including backoff and skipped
   const a = await t.refresh();
   assert.equal(a.status, 429);
   assert.equal(a.body.ok, false);
+  assert.equal(a.body.snapshotsRebuilt, true);
   assert.equal(a.body.rateLimited, true);
+  assert.ok(a.body.retryAdvice);
+  assert.ok(Date.parse(a.body.retryAfter) >= Date.parse(a.body.backoffUntil));
+  assert.ok(Number(a.retry) > 0);
   assert.equal(a.body.requestsUsed, 1);
   assert.ok(a.body.retryAfter);
   assert.ok(Number(a.retry) > 0);
@@ -132,6 +136,7 @@ for (const [mode, known, expectedCode, expected] of [
     const r = await t.refresh();
     assert.equal(r.status, expectedCode);
     assert.equal(r.body.ok, expectedCode === 200);
+    assert.equal(r.body.snapshotsRebuilt, true);
     assert.equal(r.body.fixtures[0].status, expected);
     assert.equal((await playRefreshStatus(t.env)).fixtures[0].status, expected);
     await t.stats();

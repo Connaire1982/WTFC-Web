@@ -290,7 +290,7 @@ async function hub() {
     $('fullhouse').innerHTML = `<div class="ring" style="--p:${doneN / 6}"><b>${doneN}/6</b></div><div><b>${hubd.fullHouse ? 'Full House' : 'Play all 6 this week'}</b><span class="note">${hubd.fullHouse ? 'Full House badge earned. Bragging rights only.' : 'Tick off every game this week for the Full House badge.'}</span></div>`;
   }
   const top = hubd.podium || [];
-  const me = hubd.me ? `<p class="note">Your position: ${hubd.me.rank} · ${esc(hubd.me.nickname)} · ${hubd.me.points} points</p>` : '<p class="note">Play a scored game to appear in the Shield.</p>';
+  const me = hubd.me ? `<p class="note">Your position: ${hubd.me.rank} · ${esc(hubd.me.nickname)} · ${hubd.me.points} point${hubd.me.points === 1 ? '' : 's'}</p>` : '<p class="note">Play a scored game to appear in the Shield.</p>';
   const order = [top[1], top[0], top[2]].filter(Boolean);
   if ($('hubshield')) $('hubshield').innerHTML = `${order.length ? `<ol class="podium">${order.map(r => `<li class="p${r.rank}"><span>${r.rank}. ${esc(r.nickname)}${r.you ? ' · You' : ''}</span><b>${r.points}</b></li>`).join('')}</ol>` : '<p class="note">No Shield points yet this month.</p>'}${me}`;
 }
@@ -474,7 +474,7 @@ async function scorer() {
   const show = mine => {
     if (!mine) return;
     $('scorerentry').hidden = false;
-    $('scorerentry').innerHTML = `<b>Your scorer: ${esc(mine.player_name || mine.player)}</b><span>${esc(lockText(d.match))}${mine.points != null ? ` · ${mine.points} points` : ''}</span>`;
+    $('scorerentry').innerHTML = `<b>Your scorer: ${esc(mine.player_name || mine.player)}</b><span>${esc(lockText(d.match))}${mine.points != null ? ` · ${mine.points} point${mine.points === 1 ? '' : 's'}` : ''}</span>`;
     $('scorercard').hidden = false;
   };
   if (d.mine) show(d.mine);
@@ -548,7 +548,7 @@ async function bingo() {
   if (d.mine) {
     $('bingoentry').hidden = false;
     const labels = (d.events || []).filter(ev => d.mine.events.includes(ev.id)).map(ev => ev.label);
-    $('bingoentry').innerHTML = `<b>Your bingo card is saved</b><span>${labels.map(esc).join(' · ')}. ${esc(lockText(d.match))}${d.mine.points != null ? ` · ${d.mine.points} points` : ''}</span>`;
+    $('bingoentry').innerHTML = `<b>Your bingo card is saved</b><span>${labels.map(esc).join(' · ')}. ${esc(lockText(d.match))}${d.mine.points != null ? ` · ${d.mine.points} point${d.mine.points === 1 ? '' : 's'}` : ''}</span>`;
     $('bingocard').hidden = false;
   }
   if (locked) fail($('bingomsg'), d.mine ? 'Locked' : 'Picks locked at kick-off.');
@@ -602,7 +602,7 @@ async function tables() {
     $('tablerule').textContent = d.tieBreak || '';
     if (d.me) {
       $('tableme').hidden = false;
-      $('tableme').innerHTML = `<b>Your position: ${d.me.rank}</b><span>${esc(d.me.nickname)} · ${d.me.points} points · played ${d.me.played}</span>${game === 'shield' ? `<span class="note">${d.me.puzzle || 0}/${d.me.predictor || 0}/${d.me.manager || 0}/${d.me.scorer || 0}/${d.me.fantasy || 0}/${d.me.bingo || 0} puzzle/predictor/manager/scorer/fantasy/bingo</span>` : ''}`;
+      $('tableme').innerHTML = `<b>Your position: ${d.me.rank}</b><span>${esc(d.me.nickname)} · ${d.me.points} point${d.me.points === 1 ? '' : 's'} · played ${d.me.played}</span>${game === 'shield' ? `<span class="note">${d.me.puzzle || 0}/${d.me.predictor || 0}/${d.me.manager || 0}/${d.me.scorer || 0}/${d.me.fantasy || 0}/${d.me.bingo || 0} puzzle/predictor/manager/scorer/fantasy/bingo</span>` : ''}`;
     } else {
       $('tableme').hidden = false;
       $('tableme').innerHTML = '<b>Your position</b><span>Play a scored game on this device to appear in the table.</span>';
@@ -613,7 +613,7 @@ async function tables() {
       nickname: d.me.nickname, rank: d.me.rank, points: d.me.points, played: d.me.played,
       puzzle: d.me.puzzle, predictor: d.me.predictor, manager: d.me.manager,
       scopeLabel: d.window && d.window.label, dateLabel: d.todayLabel, sponsor: d.sponsor,
-      text: `I'm ${d.me.rank} in the Warrenpoint Town Supporters' Shield (${d.window && d.window.label}): ${d.me.points} points. Free to play at warrenpointtownfc.co.uk/play/tables #BackThePoint`,
+      text: `I'm ${d.me.rank} in the Warrenpoint Town Supporters' Shield (${d.window && d.window.label}): ${d.me.points} point${d.me.points === 1 ? '' : 's'}. Free to play at warrenpointtownfc.co.uk/play/tables #BackThePoint`,
     } : null;
     const next = `/play/tables?game=${encodeURIComponent(game)}&scope=${encodeURIComponent(scope)}`;
     if (location.pathname + location.search !== next) history.replaceState(null, '', next);

@@ -109,7 +109,7 @@
       $('checkentry').hidden = false;
       $('checkentry').innerHTML = res.already
         ? '<b>Already stamped</b><span>This match is already on your passport. Marketing emails stay optional.</span>'
-        : `<b>Stamp collected</b><span>${res.points || 0} loyalty points. Marketing emails stay optional.</span>`;
+        : `<b>Stamp collected</b><span>${res.points || 0} loyalty point${(res.points || 0) === 1 ? '' : 's'}. Marketing emails stay optional.</span>`;
     };
   }
 

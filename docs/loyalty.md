@@ -68,3 +68,5 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 7. Open `/play/poster?match=<id>` with `STATS_KEY`. Refresh the short-lived code on matchday. The QR token does not work outside the kick-off window.
 8. Confirm `/play/stats` still needs `STATS_KEY`, and that sponsor CSV totals contain no personal data.
 9. Update the privacy notice date if the wording changes again.
+10. After a development deploy, run `POST /api/play/refresh` with `STATS_KEY`. The response includes `snapshotsRebuilt`. A failed rebuild returns HTTP 503. `Retry-After` is the later of `backoffUntil` and each fixture `retryAfter`. `backoffUntil` is the API-Football pause. A fixture `retryAfter` can be later when that fixture is still inside its own pause.
+11. `/api/play/hub` reads the stored monthly snapshot, one week-count query, one player-state query and one wallet query. It does not award badges or rebuild tables on read.

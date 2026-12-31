@@ -636,9 +636,14 @@ async function clearRefreshLock(env) {
 
 export async function refreshPlayMatchData(env, helpers) {
   if (!(await takeRefreshLock(env))) return { ok: false, reason: 'A Play It refresh is already running.' };
-  const url = new URL('https://warrenpointtownfc.co.uk/');
+  const url = helpers.url || new URL('https://preview.invalid/');
   try {
-    const data = await helpers.football(env, url) || { fixtures: [], team: 5355, season: 2026 };
+    let data = null;
+    if (helpers.readJson) {
+      const file = await helpers.readJson(env, url, '/data/football.json');
+      if (file && Array.isArray(file.fixtures)) data = file;
+    }
+    if (!data) data = (helpers.football && await helpers.football(env, url)) || { fixtures: [], team: 5355, season: 2026 };
     const play = helpers.play || await helpers.readJson(env, url, '/content/play.json') || {};
     helpers = { ...helpers, play, apiErrors: [] };
     const cfg = extraConfig(play);

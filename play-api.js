@@ -2,11 +2,11 @@
 // Uses the existing FANS D1 binding. If the new tables are missing, returns a friendly error
 // and never throws into /play or match pages.
 
-import { buildTables, invalidateTableCache, loadTables, pointsConfig, predictorPoints, tablesResponse, writeTableSnapshot } from './play-tables.js';
+import { buildTables, invalidateTableCache, loadTables, pointsConfig, predictorPoints, readTableSnapshot, tablesResponse } from './play-tables.js';
 import { recordShareEvent } from './play-stats.js';
 import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
 import { afterGamePlay, fansApi, sponsorPublic } from './play-fans-api.js';
-import { recordShare, walletView, creditScoredPlayers } from './play-loyalty.js';
+import { recordShare, walletSummary, creditScoredPlayers } from './play-loyalty.js';
 import { prizesEnabled, prizeEligible } from './play-prizes.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -400,18 +400,57 @@ function motmOpen(fx, hours) {
   return { open: true, reason: '' };
 }
 
+async function savedFootball(env, url, helpers) {
+  if (helpers.readJson) {
+    const file = await helpers.readJson(env, url, '/data/football.json');
+    if (file && Array.isArray(file.fixtures)) return file;
+  }
+  return helpers.football ? helpers.football(env, url) : null;
+}
+
+async function hubPlayerState(env, playerId, matchId, today, week) {
+  try {
+    return await env.FANS.prepare(
+      `SELECT
+         (SELECT streak FROM puzzle_results WHERE player_id = ?1 ORDER BY puzzle_date DESC LIMIT 1) AS streak,
+         (SELECT 1 FROM puzzle_results WHERE player_id = ?1 AND puzzle_date = ?2 LIMIT 1) AS today_puzzle,
+         (SELECT 1 FROM predictions WHERE player_id = ?1 AND match_id = ?3 LIMIT 1) AS pred,
+         (SELECT 1 FROM manager_picks WHERE player_id = ?1 AND match_id = ?3 LIMIT 1) AS man,
+         (SELECT 1 FROM scorer_picks WHERE player_id = ?1 AND match_id = ?3 LIMIT 1) AS scorer,
+         (SELECT points FROM scorer_picks WHERE player_id = ?1 AND match_id = ?3 LIMIT 1) AS scorer_points,
+         (SELECT 1 FROM bingo_picks WHERE player_id = ?1 AND match_id = ?3 LIMIT 1) AS bingo,
+         (SELECT 1 FROM fantasy_squads WHERE player_id = ?1 LIMIT 1) AS fantasy,
+         (SELECT 1 FROM puzzle_results WHERE player_id = ?1 AND puzzle_date >= ?4 LIMIT 1) AS week_puzzle,
+         (SELECT 1 FROM predictions WHERE player_id = ?1 AND created_at >= ?4 LIMIT 1) AS week_pred,
+         (SELECT 1 FROM manager_picks WHERE player_id = ?1 AND created_at >= ?4 LIMIT 1) AS week_man,
+         (SELECT 1 FROM bingo_picks WHERE player_id = ?1 AND events_json LIKE '%clean-sheet%' AND points > 0 LIMIT 1) AS clean`
+    ).bind(playerId, today, matchId || '', week).first();
+  } catch (e) {
+    if (!missingTable(e)) throw e;
+    return null;
+  }
+}
+
 export async function playApi(request, env, url, helpers) {
   const path = url.pathname.replace(/\/$/, '') || '/';
   if (!path.startsWith('/api/play')) return null;
 
-  const football = await helpers.football(env, url) || { fixtures: [], team: 5355, season: 2026 };
-  const squad = await helpers.readJson(env, url, '/content/squad.json') || { players: [] };
-  const play = await helpers.readJson(env, url, '/content/play.json') || {};
-  const fixturesCms = await helpers.readJson(env, url, '/content/fixtures.json') || { matches: [] };
-  helpers = { ...helpers, play, fixturesCms };
+  const hubStarted = Date.now();
+  const needsSquad = !['/api/play/hub', '/api/play/tables', '/api/play/status'].includes(path);
+  const [footballData, squadData, playData, fixturesData] = await Promise.all([
+    savedFootball(env, url, helpers),
+    needsSquad ? helpers.readJson(env, url, '/content/squad.json') : Promise.resolve({ players: [] }),
+    helpers.readJson(env, url, '/content/play.json'),
+    helpers.readJson(env, url, '/content/fixtures.json'),
+  ]);
+  const football = footballData || { fixtures: [], team: 5355, season: 2026 };
+  const squad = squadData || { players: [] };
+  const play = playData || {};
+  const fixturesCms = fixturesData || { matches: [] };
+  helpers = { ...helpers, play, fixturesCms, url };
 
   if (path === '/api/play/hub' && request.method === 'GET') {
-    const started = Date.now();
+    const started = hubStarted;
     const next = nextCompetitive(football, play, fixturesCms) || nextOpen(football);
     const playerId = cookieId(request) || headerId(request);
     const week = (() => {
@@ -421,68 +460,70 @@ export async function playApi(request, env, url, helpers) {
       return d.toISOString().slice(0, 10);
     })();
     let fansWeek = 0, streak = 0, badges = [], fullHouse = false, games = {};
+    let podium = [], me = null, wallet = null;
     if (env.FANS) {
       try {
-        const weekQueries = [
-          env.FANS.prepare('SELECT DISTINCT player_id FROM puzzle_results WHERE puzzle_date >= ?1').bind(week).all(),
-          env.FANS.prepare('SELECT DISTINCT player_id FROM predictions WHERE created_at >= ?1').bind(week).all(),
-          env.FANS.prepare('SELECT DISTINCT player_id FROM manager_picks WHERE created_at >= ?1').bind(week).all(),
-          env.FANS.prepare('SELECT DISTINCT player_id FROM scorer_picks WHERE created_at >= ?1').bind(week).all().catch(e => { if (!missingTable(e)) throw e; return { results: [] }; }),
-          env.FANS.prepare('SELECT DISTINCT player_id FROM bingo_picks WHERE created_at >= ?1').bind(week).all().catch(e => { if (!missingTable(e)) throw e; return { results: [] }; }),
-          env.FANS.prepare('SELECT DISTINCT player_id FROM fantasy_squads WHERE updated_at >= ?1').bind(week).all().catch(e => { if (!missingTable(e)) throw e; return { results: [] }; }),
-        ];
-        const weekRows = await Promise.all(weekQueries);
-        const ids = new Set();
-        for (const block of weekRows) for (const r of block.results || []) if (r.player_id) ids.add(r.player_id);
-        fansWeek = ids.size;
-        if (playerId) {
-          const mid = next ? matchId(next, football.team) : '';
-          const [last, todayPuzzle, pred, man, scorer, bingo, fantasy, weekPuzzle, weekPred, weekMan, clean] = await Promise.all([
-            env.FANS.prepare('SELECT streak FROM puzzle_results WHERE player_id = ?1 ORDER BY puzzle_date DESC LIMIT 1').bind(playerId).first(),
-            env.FANS.prepare('SELECT solved FROM puzzle_results WHERE player_id = ?1 AND puzzle_date = ?2').bind(playerId, londonDate()).first(),
-            mid ? env.FANS.prepare('SELECT home_goals FROM predictions WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first() : null,
-            mid ? env.FANS.prepare('SELECT formation FROM manager_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first() : null,
-            mid ? env.FANS.prepare('SELECT player_name, points FROM scorer_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first().catch(() => null) : null,
-            mid ? env.FANS.prepare('SELECT events_json FROM bingo_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, mid).first().catch(() => null) : null,
-            env.FANS.prepare('SELECT captain FROM fantasy_squads WHERE player_id = ?1').bind(playerId).first().catch(() => null),
-            env.FANS.prepare('SELECT 1 AS n FROM puzzle_results WHERE player_id = ?1 AND puzzle_date >= ?2').bind(playerId, week).first(),
-            env.FANS.prepare('SELECT 1 AS n FROM predictions WHERE player_id = ?1 AND created_at >= ?2').bind(playerId, week).first(),
-            env.FANS.prepare('SELECT 1 AS n FROM manager_picks WHERE player_id = ?1 AND created_at >= ?2').bind(playerId, week).first(),
-            env.FANS.prepare("SELECT 1 AS n FROM bingo_picks WHERE player_id = ?1 AND events_json LIKE '%clean-sheet%' AND points > 0 LIMIT 1").bind(playerId).first().catch(() => null),
-          ]);
-          streak = last ? last.streak : 0;
+        const mid = next ? matchId(next, football.team) : '';
+        const month = londonDate().slice(0, 7);
+        const [weekCount, playerBits, snap, walletBits] = await Promise.all([
+          env.FANS.prepare(
+            `SELECT COUNT(*) AS n FROM (
+               SELECT player_id FROM puzzle_results WHERE puzzle_date >= ?1
+               UNION SELECT player_id FROM predictions WHERE created_at >= ?1
+               UNION SELECT player_id FROM manager_picks WHERE created_at >= ?1
+               UNION SELECT player_id FROM scorer_picks WHERE created_at >= ?1
+               UNION SELECT player_id FROM bingo_picks WHERE created_at >= ?1
+               UNION SELECT player_id FROM fantasy_squads WHERE updated_at >= ?1
+             )`
+          ).bind(week).first().catch(async e => {
+            if (!missingTable(e)) throw e;
+            const rows = await Promise.all([
+              env.FANS.prepare('SELECT DISTINCT player_id FROM puzzle_results WHERE puzzle_date >= ?1').bind(week).all(),
+              env.FANS.prepare('SELECT DISTINCT player_id FROM predictions WHERE created_at >= ?1').bind(week).all(),
+              env.FANS.prepare('SELECT DISTINCT player_id FROM manager_picks WHERE created_at >= ?1').bind(week).all(),
+            ]);
+            const ids = new Set();
+            for (const block of rows) for (const r of block.results || []) if (r.player_id) ids.add(r.player_id);
+            return { n: ids.size };
+          }),
+          playerId ? hubPlayerState(env, playerId, mid, londonDate(), week) : Promise.resolve(null),
+          readTableSnapshot(env, 'month', month),
+          playerId ? walletSummary(env, playerId, play) : Promise.resolve(null),
+        ]);
+        fansWeek = Number(weekCount && weekCount.n) || 0;
+        if (playerId && playerBits) {
+          const todayPuzzle = !!playerBits.today_puzzle;
+          const pred = !!playerBits.pred;
+          const man = !!playerBits.man;
+          const scorer = !!playerBits.scorer;
+          const bingo = !!playerBits.bingo;
+          const fantasy = !!playerBits.fantasy;
+          streak = Number(playerBits.streak) || 0;
           games = {
-            puzzle: { done: !!todayPuzzle, label: todayPuzzle ? 'Done today' : 'New' },
-            predict: { done: !!pred, label: pred ? 'Saved' : 'Open' },
-            manager: { done: !!man, label: man ? 'Saved' : 'Open' },
-            scorer: { done: !!scorer, label: scorer ? 'Saved' : 'Open' },
-            fantasy: { done: !!fantasy, label: fantasy ? 'Squad saved' : 'New' },
-            bingo: { done: !!bingo, label: bingo ? 'Saved' : 'Open' },
+            puzzle: { done: todayPuzzle, label: todayPuzzle ? 'Done today' : 'New' },
+            predict: { done: pred, label: pred ? 'Saved' : 'Open' },
+            manager: { done: man, label: man ? 'Saved' : 'Open' },
+            scorer: { done: scorer, label: scorer ? 'Saved' : 'Open' },
+            fantasy: { done: fantasy, label: fantasy ? 'Squad saved' : 'New' },
+            bingo: { done: bingo, label: bingo ? 'Saved' : 'Open' },
           };
-          const played = [todayPuzzle || weekPuzzle, pred || weekPred, man || weekMan, scorer, fantasy, bingo];
+          const played = [todayPuzzle || playerBits.week_puzzle, pred || playerBits.week_pred, man || playerBits.week_man, scorer, fantasy, bingo];
           fullHouse = played.every(Boolean);
-          if (scorer && scorer.points > 0) badges.push('First Blood');
+          if (Number(playerBits.scorer_points) > 0) badges.push('First Blood');
           if (fullHouse) badges.push('Full House');
-          if (clean) badges.push('Clean Sheet');
+          if (playerBits.clean) badges.push('Clean Sheet');
         }
+        if (snap && snap.games) {
+          const shown = tablesResponse(snap, 'shield', playerId, play);
+          podium = (shown.board || []).slice(0, 3);
+          me = shown.me;
+          if (me && me.rank <= 10) badges.push('Shield top 10');
+        }
+        wallet = walletBits;
       } catch (e) {
         if (!missingTable(e)) console.error('play hub failed', String(e));
       }
     }
-    let podium = [], me = null, wallet = null;
-    try {
-      if (env.FANS) {
-        const [built, walletViewResult] = await Promise.all([
-          loadTables(env, football, play, 'month', londonDate().slice(0, 7), friendlyMatchIds(football, play, fixturesCms)),
-          playerId ? walletView(env, playerId, play).catch(() => null) : Promise.resolve(null),
-        ]);
-        const shown = tablesResponse(built, 'shield', playerId, play);
-        podium = (shown.board || []).slice(0, 3);
-        me = shown.me;
-        if (me && me.rank <= 10) badges.push('Shield top 10');
-        wallet = walletViewResult;
-      }
-    } catch (e) {}
     const hubMs = Date.now() - started;
     console.log(JSON.stringify({ playTiming: 'hub', ms: hubMs }));
     const hubResponse = json(200, {
@@ -871,8 +912,25 @@ export async function playApi(request, env, url, helpers) {
       const key = request.headers.get('X-Stats-Key') || '';
       if (!env.STATS_KEY || key !== env.STATS_KEY) return json(401, { ok: false, error: 'Authentication required' });
       const result = await refreshPlayMatchData(env, helpers);
-      try { await rescorePlay(env, url, football, helpers); } catch (e) { console.error('play rescore after refresh failed', String(e)); }
-      const status = result.ok ? 200 : result.rateLimited ? 429 : Array.isArray(result.fixtures) ? 503 : 409;
+      let snapshotsRebuilt = false;
+      let snapshotsError = null;
+      try {
+        await rescorePlay(env, url, football, helpers);
+        snapshotsRebuilt = true;
+      } catch (e) {
+        snapshotsError = String(e && e.message || e);
+        console.error('play rescore after refresh failed', snapshotsError);
+      }
+      const fixtureRetry = (result.fixtures || []).map(f => f.retryAfter).filter(t => t && Date.parse(t) > Date.now()).sort().pop() || null;
+      const retryAt = [result.retryAfter, result.backoffUntil, fixtureRetry].filter(t => t && Date.parse(t) > Date.now()).sort().pop() || null;
+      if (retryAt) result.retryAfter = retryAt;
+      result.retryAdvice = retryAt
+        ? 'Retry-After is the later of backoffUntil and each fixture retryAfter. backoffUntil is the API-Football pause. A fixture retryAfter can be later because that fixture is not checked again until its own pause ends.'
+        : 'No API-Football retry is needed.';
+      result.snapshotsRebuilt = snapshotsRebuilt;
+      if (snapshotsError) result.snapshotsError = snapshotsError;
+      const status = !snapshotsRebuilt ? 503 : result.ok ? 200 : result.rateLimited ? 429 : Array.isArray(result.fixtures) ? 503 : 409;
+      if (!snapshotsRebuilt) result.ok = false;
       const response = json(status, result);
       if (result.retryAfter) {
         const seconds = Math.ceil((Date.parse(result.retryAfter) - Date.now()) / 1000);

@@ -237,6 +237,27 @@ export async function awardBadges(env, playerId, play, cached) {
   return rows.map(r => ({ id: r.badge_id, name: (byId.get(r.badge_id) || {}).name || r.badge_id, awardedAt: r.awarded_at }));
 }
 
+export async function walletSummary(env, playerId, play) {
+  if (!env.FANS || !playerId) return { points: 0, badges: [] };
+  try {
+    const row = await env.FANS.prepare(
+      `SELECT
+         (SELECT points FROM play_wallet WHERE player_id = ?1) AS points,
+         (SELECT group_concat(badge_id) FROM play_player_badges WHERE player_id = ?1) AS badges`
+    ).bind(playerId).first();
+    const defs = badgeConfig(play);
+    const byId = new Map(defs.map(b => [b.id, b]));
+    const ids = String((row && row.badges) || '').split(',').filter(Boolean);
+    return {
+      points: Number(row && row.points) || 0,
+      badges: ids.map(id => ({ id, name: (byId.get(id) || {}).name || id })),
+    };
+  } catch (e) {
+    if (missingTable(e)) return { points: 0, badges: [], unavailable: true };
+    throw e;
+  }
+}
+
 export async function walletView(env, playerId, play) {
   if (!env.FANS || !playerId) return { points: 0, badges: [], ledger: [] };
   try {
