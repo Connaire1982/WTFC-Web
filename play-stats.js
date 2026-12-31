@@ -31,7 +31,7 @@ function unauthorized() {
   return new Response('Authentication required', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Play It stats"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }
 
-function statsKeyOk(request, env) {
+export function statsKeyOk(request, env) {
   const want = String(env.STATS_KEY || '');
   if (!want) return false;
   const header = request.headers.get('X-Stats-Key') || '';
@@ -216,6 +216,9 @@ h1{font-size:clamp(40px,7vw,64px)}h2{font-size:30px;margin:22px 0 8px}
 .bar{flex:1;display:flex;align-items:flex-end;gap:1px;height:80px}.bar i,.bar b{display:block;width:50%;background:var(--sky);border-radius:2px 2px 0 0}.bar b{background:var(--gold)}
 table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid #ffffff1f;text-align:left}th{color:var(--gold)}
 .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:999px;background:var(--sky);color:var(--deep);text-decoration:none;font-weight:700}
+.outbox{display:grid;gap:12px}
+.outbox article{background:var(--navy);border-radius:14px;padding:12px;overflow-wrap:anywhere}
+.outbox a{display:inline-block;margin:4px 8px 0 0}
 </style>
 </head>
 <body>
@@ -265,7 +268,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
  <p><a class="btn" href="/play/stats?format=sponsor">Download sponsor CSV</a></p>
  <h2>Dev email outbox</h2>
  <p class="note">Preview and local hosts store transactional emails here instead of sending them. Production sending stays off unless EMAIL_SENDING_ENABLED is set.</p>
- ${(stats.outbox || []).length ? `<table><thead><tr><th>When</th><th>To</th><th>Subject</th><th>Kind</th></tr></thead><tbody>${stats.outbox.map(m => `<tr><td>${esc(m.created_at)}</td><td>${esc(m.recipient)}</td><td>${esc(m.subject)}</td><td>${esc(m.kind)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">The outbox is empty.</p>'}
+ ${(stats.outbox || []).length ? `<div class="outbox">${stats.outbox.map(m => {
+    const links = [...String(m.text_body || '').matchAll(/https?:\/\/[^\s]+/g)].map(x => x[0]);
+    return `<article><p><strong>${esc(m.subject)}</strong></p><p class="note">${esc(m.created_at)} · ${esc(m.recipient)} · ${esc(m.kind)}</p>${links.map(href => `<a href="${esc(href)}">${esc(href.includes('/play/unsubscribe') ? 'Unsubscribe link' : href.includes('/play/confirm') ? 'Confirm link' : 'Email link')}</a>`).join('')}</article>`;
+  }).join('')}</div>` : '<p class="note">The outbox is empty.</p>'}
  <h2>How the numbers are counted</h2>
  <p class="note">Active players are counted by anonymous player id from puzzle results, predictions, Man of the Match votes and manager XIs. New players are ids first stored in the last 30 days. Returning players are active ids that were already on record. Page views are daily totals for /play pages, with no IP address, cookie or player id stored. Share cards and share clicks are daily totals only. Sponsor challenge figures are totals only.</p>
 </main>

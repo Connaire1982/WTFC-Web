@@ -189,10 +189,10 @@ async function predictorRows(env, window, skipIds) {
      FROM predictions p
      JOIN play_players pl ON pl.player_id = p.player_id
      WHERE p.points IS NOT NULL
-       AND substr(p.match_id, 1, 10) >= ?1 AND substr(p.match_id, 1, 10) <= ?2
+       AND p.match_id >= ?1 AND p.match_id <= ?2
        ${skip.sql.replaceAll('match_id', 'p.match_id')}
      GROUP BY p.player_id, pl.nickname`
-  ).bind(window.start, window.end, ...skip.binds).all()).results || [];
+  ).bind(window.start, window.end + '\uffff', ...skip.binds).all()).results || [];
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
@@ -203,10 +203,10 @@ async function managerRows(env, cfg, window, skipIds) {
      FROM manager_picks m
      JOIN play_players pl ON pl.player_id = m.player_id
      WHERE m.hits IS NOT NULL
-       AND substr(m.match_id, 1, 10) >= ?2 AND substr(m.match_id, 1, 10) <= ?3
+       AND m.match_id >= ?2 AND m.match_id <= ?3
        ${skip.sql.replaceAll('match_id', 'm.match_id')}
      GROUP BY m.player_id, pl.nickname`
-  ).bind(cfg.managerPointsPerHit, window.start, window.end, ...skip.binds).all()).results || [];
+  ).bind(cfg.managerPointsPerHit, window.start, window.end + '\uffff', ...skip.binds).all()).results || [];
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
@@ -218,10 +218,10 @@ async function scoredRows(env, table, window, skipIds) {
        FROM ${table} t
        JOIN play_players pl ON pl.player_id = t.player_id
        WHERE t.points IS NOT NULL
-         AND substr(t.match_id, 1, 10) >= ?1 AND substr(t.match_id, 1, 10) <= ?2
+         AND t.match_id >= ?1 AND t.match_id <= ?2
          ${skip.sql.replaceAll('match_id', 't.match_id')}
        GROUP BY t.player_id, pl.nickname`
-    ).bind(window.start, window.end, ...skip.binds).all()).results || [];
+    ).bind(window.start, window.end + '\uffff', ...skip.binds).all()).results || [];
     return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
   } catch (e) {
     if (/no such table|D1_ERROR/i.test(String(e && e.message || e))) return [];

@@ -54,6 +54,7 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 3. `migrations/0008_checkin.sql`
 4. `migrations/0009_rewards_sponsors_history.sql`
 5. `migrations/0010_prizes.sql`
+6. `migrations/0011_checkin_perf.sql`
 
 ## Go-live checklist
 
@@ -63,6 +64,6 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 4. Add real shop discount codes to the CMS pool before a streak reward is advertised.
 5. Leave Cloudflare Email Sending off on preview. On production, set `EMAIL_SENDING_ENABLED`, `EMAIL_FROM` and the `EMAIL` binding only after the domain is onboarded.
 6. Leave `CRM_PROVIDER` as `held` until Brevo or HubSpot is chosen.
-7. Print `/play/poster?match=<id>` for each home league or cup game. Change `rotateNonce` in the CMS to rotate a leaked code.
+7. Open `/play/poster?match=<id>` with `STATS_KEY`. Refresh the short-lived code on matchday. The QR token does not work outside the kick-off window.
 8. Confirm `/play/stats` still needs `STATS_KEY`, and that sponsor CSV totals contain no personal data.
 9. Update the privacy notice date if the wording changes again.

@@ -58,7 +58,9 @@
     const d = await api('/api/play/history');
     if (!d.ok) { $('histmsg').hidden = false; $('histmsg').textContent = d.error || 'History quiz storage is not ready yet.'; return; }
     const round = d.round || { questions: [] };
-    $('histlead').textContent = `${round.cadence === 'weekly' ? 'This week\'s' : 'Today\'s'} round ${round.roundId}. ${round.placeholderOnly ? 'These are placeholder questions until the club adds verified CMS questions.' : 'Answer the CMS questions.'} ${d.points || 1} point per correct answer.`;
+    const roundLabel = /^\d{4}-\d{2}-\d{2}$/.test(round.roundId) ? ddmmyyyy(round.roundId) : String(round.roundId || '').replace(/^week-/, '');
+    const pointWord = (d.points || 1) === 1 ? 'point' : 'points';
+    $('histlead').textContent = `${round.cadence === 'weekly' ? 'This week\'s' : 'Today\'s'} round, ${round.cadence === 'weekly' ? 'week starting ' : ''}${roundLabel}. ${round.placeholderOnly ? 'These are placeholder questions until the club adds verified CMS questions.' : 'Answer the CMS questions.'} ${d.points || 1} ${pointWord} per correct answer.`;
     if (d.saved) {
       $('histentry').hidden = false;
       $('histentry').innerHTML = `<b>Round saved</b><span>${d.saved.score} / ${d.saved.total}</span>`;
@@ -78,7 +80,7 @@
       const res = await api('/api/play/history', { method: 'POST', body: JSON.stringify({ answers }) });
       if (!res.ok) { $('histmsg').hidden = false; $('histmsg').textContent = res.error || 'Could not save the quiz.'; return; }
       $('histentry').hidden = false;
-      $('histentry').innerHTML = `<b>${res.score} / ${res.total}</b>${(res.detail || []).map(x => `<span>${x.correct ? 'Correct.' : 'Answer: ' + esc(x.answer) + '.'} ${esc(x.explanation || '')}</span>`).join('')}`;
+      $('histentry').innerHTML = `<b>${res.score} / ${res.total}</b><ol class="histresults">${(res.detail || []).map(x => `<li>${x.correct ? 'Correct.' : 'Answer: ' + esc(x.answer) + '.'} ${esc(x.explanation || '')}</li>`).join('')}</ol>`;
       $('histform').hidden = true;
     };
   }
@@ -105,7 +107,9 @@
       const res = await api('/api/play/checkin', { method: 'POST', body: JSON.stringify({ match, code, age13: true }) });
       if (!res.ok) { $('checkmsg').hidden = false; $('checkmsg').textContent = res.error || 'Could not check in.'; return; }
       $('checkentry').hidden = false;
-      $('checkentry').innerHTML = `<b>${res.already ? 'Already stamped' : 'Stamp collected'}</b><span>${res.points || 0} loyalty points. Marketing emails stay optional.</span>`;
+      $('checkentry').innerHTML = res.already
+        ? '<b>Already stamped</b><span>This match is already on your passport. Marketing emails stay optional.</span>'
+        : `<b>Stamp collected</b><span>${res.points || 0} loyalty points. Marketing emails stay optional.</span>`;
     };
   }
 

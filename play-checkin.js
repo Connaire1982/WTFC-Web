@@ -32,7 +32,20 @@ export function checkinConfig(play) {
     after: Number.isFinite(after) ? Math.max(15, Math.min(300, Math.round(after))) : 120,
     points: Number.isFinite(points) ? Math.max(0, Math.min(10, Math.round(points))) : 2,
     matches: Array.isArray(p.checkinMatches) ? p.checkinMatches : [],
+    tokenMinutes: (() => {
+      const n = Number(p.checkinTokenMinutes);
+      return Number.isFinite(n) ? Math.max(5, Math.min(60, Math.round(n))) : 20;
+    })(),
   };
+}
+
+function addMinutes(minutes, now) {
+  return new Date((now || new Date()).getTime() + minutes * 60000).toISOString();
+}
+
+export function tokenExpired(row, now) {
+  if (!row || !row.expires_at) return true;
+  return Date.parse(row.expires_at) <= (now || new Date()).getTime();
 }
 
 export function minutesFromKick(fx, now) {
@@ -49,33 +62,37 @@ export function cmsMatch(cfg, matchId, fx) {
   return (cfg.matches || []).find(m => m && (m.matchId === matchId || (fx && m.date === fx.date && (!m.opponent || String(fx.home.name + ' ' + fx.away.name).toLowerCase().includes(String(m.opponent).toLowerCase())))));
 }
 
-export async function ensureCheckinCode(env, matchId, nonce) {
+export async function ensureCheckinCode(env, matchId, nonce, opts) {
   const want = String(nonce || '1');
+  const ttl = (opts && opts.tokenMinutes) || 20;
+  const nowDate = (opts && opts.now) || new Date();
+  const force = !!(opts && opts.refresh);
   let row = null;
   try {
-    row = await env.FANS.prepare('SELECT match_id, token, token_hash, token_hint, rotate_nonce, rotated_at FROM checkin_codes WHERE match_id = ?1').bind(matchId).first();
+    row = await env.FANS.prepare('SELECT match_id, token, token_hash, token_hint, rotate_nonce, rotated_at, expires_at FROM checkin_codes WHERE match_id = ?1').bind(matchId).first();
   } catch (e) {
     if (missingTable(e)) return null;
     throw e;
   }
-  if (row && row.rotate_nonce === want) return { ...row, created: false };
+  if (!force && row && row.rotate_nonce === want && !tokenExpired(row, nowDate)) return { ...row, created: false };
   const token = randomToken();
-  const now = new Date().toISOString();
+  const now = nowDate.toISOString();
+  const expires = addMinutes(ttl, nowDate);
   await env.FANS.prepare(
-    `INSERT INTO checkin_codes (match_id, token, token_hash, token_hint, rotate_nonce, rotated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-     ON CONFLICT(match_id) DO UPDATE SET token = ?2, token_hash = ?3, token_hint = ?4, rotate_nonce = ?5, rotated_at = ?6`
-  ).bind(matchId, token, await sha256(token), token.slice(0, 4), want, now).run();
-  return { match_id: matchId, token, token_hint: token.slice(0, 4), rotate_nonce: want, rotated_at: now, created: true };
+    `INSERT INTO checkin_codes (match_id, token, token_hash, token_hint, rotate_nonce, rotated_at, expires_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+     ON CONFLICT(match_id) DO UPDATE SET token = ?2, token_hash = ?3, token_hint = ?4, rotate_nonce = ?5, rotated_at = ?6, expires_at = ?7`
+  ).bind(matchId, token, await sha256(token), token.slice(0, 4), want, now, expires).run();
+  return { match_id: matchId, token, token_hint: token.slice(0, 4), rotate_nonce: want, rotated_at: now, expires_at: expires, created: true };
 }
 
-export async function rotateCheckinCode(env, matchId, nonce) {
-  return ensureCheckinCode(env, matchId, nonce || String(Date.now()));
+export async function rotateCheckinCode(env, matchId, nonce, opts) {
+  return ensureCheckinCode(env, matchId, nonce || String(Date.now()), { ...(opts || {}), refresh: true });
 }
 
-export async function codeMatches(env, matchId, token) {
-  const row = await env.FANS.prepare('SELECT token_hash FROM checkin_codes WHERE match_id = ?1').bind(matchId).first();
-  if (!row) return false;
+export async function codeMatches(env, matchId, token, now) {
+  const row = await env.FANS.prepare('SELECT token_hash, expires_at FROM checkin_codes WHERE match_id = ?1').bind(matchId).first();
+  if (!row || tokenExpired(row, now)) return false;
   return row.token_hash === await sha256(String(token || ''));
 }
 
@@ -88,9 +105,9 @@ export async function stampCheckin(env, opts) {
   const cms = cmsMatch(cfg, matchId, fixture);
   if (cms && cms.enabled === false) return { ok: false, status: 409, stored: false, error: 'Check-in is not open for this match.' };
   if (!inCheckinWindow(fixture, cfg, now)) return { ok: false, status: 409, stored: false, error: 'This check-in code is only valid around kick-off.' };
-  if (!(await codeMatches(env, matchId, token))) return { ok: false, status: 403, stored: false, error: 'That check-in code is not valid. Ask at the turnstile if the poster was rotated.' };
+  if (!(await codeMatches(env, matchId, token, now))) return { ok: false, status: 403, stored: false, error: 'That check-in code is not valid. Ask staff to refresh the matchday poster.' };
   const existing = await env.FANS.prepare('SELECT stamped_at FROM checkin_stamps WHERE player_id = ?1 AND match_id = ?2').bind(playerId, matchId).first();
-  if (existing) return { ok: true, already: true, stored: true, stampedAt: existing.stamped_at, points: cfg.points };
+  if (existing) return { ok: true, already: true, stored: true, stampedAt: existing.stamped_at, points: 0 };
   await env.FANS.prepare('INSERT INTO checkin_stamps (player_id, match_id, stamped_at) VALUES (?1, ?2, ?3)').bind(playerId, matchId, new Date().toISOString()).run();
   return { ok: true, already: false, stored: true, points: cfg.points };
 }

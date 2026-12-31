@@ -236,7 +236,7 @@ async function hub() {
   if ($('walletbox')) {
     const wallet = hubd.wallet || {};
     const earned = wallet.badges || [];
-    $('walletbox').innerHTML = `<b>My points and badges</b><p>${wallet.points || 0} loyalty points from every Play It game. This wallet is separate from the Supporters' Shield.</p>${earned.length ? earned.map(b => `<span class="badge">${esc(b.name || b)}</span>`).join('') : '<p class="note">Play a game to start collecting badges.</p>'}`;
+    $('walletbox').innerHTML = `<b>My points and badges</b><p class="walletpts">${wallet.points || 0} loyalty point${(wallet.points || 0) === 1 ? '' : 's'} from every Play It game.</p><p class="note">This wallet is separate from the Supporters' Shield.</p><div class="walletbadges">${earned.length ? earned.map(b => `<span class="badge">${esc(b.name || b)}</span>`).join('') : '<p class="note">Play a game to start collecting badges.</p>'}</div>`;
   }
   const games = hubd.games || {};
   const kick = hubd.kickoff || (hubd.next ? `${hubd.next.date}T${hubd.next.time || '15:00'}:00` : '');

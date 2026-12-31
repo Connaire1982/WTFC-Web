@@ -6,7 +6,7 @@ import { buildTables, invalidateTableCache, pointsConfig, predictorPoints, table
 import { recordShareEvent } from './play-stats.js';
 import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
 import { afterGamePlay, fansApi, sponsorPublic } from './play-fans-api.js';
-import { recordShare, walletView } from './play-loyalty.js';
+import { recordShare, walletView, creditScoredPlayers } from './play-loyalty.js';
 import { prizesEnabled, prizeEligible } from './play-prizes.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -122,6 +122,16 @@ function cleanNick(nick, squad) {
   if (crudeNick(s)) return { ok: false, error: 'Please choose a different nickname.' };
   if (looksLikeRealName(s, squad)) return { ok: false, error: 'Please use a nickname, not a real name.' };
   return { ok: true, nickname: s };
+}
+
+const memoryHits = globalThis.__wtfcCheckinMemory || (globalThis.__wtfcCheckinMemory = new Map());
+
+function memoryLimit(request, limit) {
+  const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'local';
+  const key = `${ip.split(',')[0].trim()}|${londonNow().slice(0, 13)}|under13`;
+  const hits = (memoryHits.get(key) || 0) + 1;
+  memoryHits.set(key, hits);
+  return hits <= limit;
 }
 
 async function rateLimit(env, request, limit) {
@@ -254,17 +264,22 @@ function townScore(fx, teamId) {
 async function scorePredictions(env, data, play, fixturesCms) {
   const cfg = pointsConfig(play);
   const rows = (await env.FANS.prepare('SELECT player_id, match_id, home_goals, away_goals, points FROM predictions WHERE points IS NULL').all()).results || [];
-  let scored = false;
+  const stmts = [];
+  const scoredMatches = new Set();
   for (const row of rows) {
     const fx = findFixture(data, row.match_id);
     if (!fx || !FINISHED.includes(fx.status) || fx.gh == null || fx.ga == null) continue;
     if (isFriendlyFixture(fx, data.team, play, fixturesCms)) continue;
     const score = townScore(fx, data.team);
     const pts = resultPoints(row.home_goals, row.away_goals, score.home, score.away, true, cfg);
-    await env.FANS.prepare('UPDATE predictions SET points = ?1 WHERE player_id = ?2 AND match_id = ?3').bind(pts, row.player_id, row.match_id).run();
-    scored = true;
+    stmts.push(env.FANS.prepare('UPDATE predictions SET points = ?1 WHERE player_id = ?2 AND match_id = ?3').bind(pts, row.player_id, row.match_id));
+    scoredMatches.add(row.match_id);
   }
-  if (scored) await invalidateTableCache(env);
+  if (stmts.length) await env.FANS.batch(stmts);
+  if (stmts.length) {
+    await invalidateTableCache(env);
+    for (const mid of scoredMatches) await creditScoredPlayers(env, play, 'predict', mid);
+  }
 }
 
 function monthKey(date) {
@@ -314,20 +329,27 @@ async function fetchLineup(env, url, data, fx, helpers) {
 async function scoreManagers(env, url, data, helpers) {
   helpers = helpers || {};
   const rows = (await env.FANS.prepare('SELECT player_id, match_id, picks_json, hits FROM manager_picks WHERE hits IS NULL').all()).results || [];
-  let scored = false;
+  const stmts = [];
+  const scoredMatches = new Set();
+  const lineups = new Map();
   for (const row of rows) {
     const fx = findFixture(data, row.match_id);
     if (!fx || !FINISHED.includes(fx.status)) continue;
     if (isFriendlyFixture(fx, data.team, helpers.play, helpers.fixturesCms)) continue;
-    const lineup = await fetchLineup(env, url, data, fx, helpers);
+    if (!lineups.has(row.match_id)) lineups.set(row.match_id, await fetchLineup(env, url, data, fx, helpers));
+    const lineup = lineups.get(row.match_id) || [];
     if (!lineup.length) continue;
     let picks = [];
     try { picks = JSON.parse(row.picks_json); } catch (e) { picks = []; }
     const hits = picks.filter(p => lineup.some(n => samePlayer(p, n))).length;
-    await env.FANS.prepare('UPDATE manager_picks SET hits = ?1 WHERE player_id = ?2 AND match_id = ?3').bind(hits, row.player_id, row.match_id).run();
-    scored = true;
+    stmts.push(env.FANS.prepare('UPDATE manager_picks SET hits = ?1 WHERE player_id = ?2 AND match_id = ?3').bind(hits, row.player_id, row.match_id));
+    scoredMatches.add(row.match_id);
   }
-  if (scored) await invalidateTableCache(env);
+  if (stmts.length) await env.FANS.batch(stmts);
+  if (stmts.length) {
+    await invalidateTableCache(env);
+    for (const mid of scoredMatches) await creditScoredPlayers(env, helpers.play, 'manager', mid);
+  }
 }
 
 function nextOpen(data) {
@@ -401,16 +423,18 @@ export async function playApi(request, env, url, helpers) {
     let fansWeek = 0, streak = 0, badges = [], fullHouse = false, games = {};
     if (env.FANS) {
       try {
+        await scorePredictions(env, football, play, fixturesCms);
+        await scoreManagers(env, url, football, helpers);
         await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
         const ids = new Set();
         const add = rows => { for (const r of rows || []) if (r.player_id) ids.add(r.player_id); };
         add((await env.FANS.prepare('SELECT DISTINCT player_id FROM puzzle_results WHERE puzzle_date >= ?1').bind(week).all()).results);
-        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM predictions WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
-        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM manager_picks WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
+        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM predictions WHERE created_at >= ?1').bind(week).all()).results);
+        add((await env.FANS.prepare('SELECT DISTINCT player_id FROM manager_picks WHERE created_at >= ?1').bind(week).all()).results);
         try {
-          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM scorer_picks WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
-          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM bingo_picks WHERE substr(created_at, 1, 10) >= ?1').bind(week).all()).results);
-          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM fantasy_squads WHERE substr(updated_at, 1, 10) >= ?1').bind(week).all()).results);
+          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM scorer_picks WHERE created_at >= ?1').bind(week).all()).results);
+          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM bingo_picks WHERE created_at >= ?1').bind(week).all()).results);
+          add((await env.FANS.prepare('SELECT DISTINCT player_id FROM fantasy_squads WHERE updated_at >= ?1').bind(week).all()).results);
         } catch (e) { if (!missingTable(e)) throw e; }
         fansWeek = ids.size;
         if (playerId) {
@@ -434,7 +458,7 @@ export async function playApi(request, env, url, helpers) {
             fantasy: { done: !!fantasy, label: fantasy ? 'Squad saved' : 'New' },
             bingo: { done: !!bingo, label: bingo ? 'Saved' : 'Open' },
           };
-          const played = [todayPuzzle || (await env.FANS.prepare('SELECT 1 AS n FROM puzzle_results WHERE player_id = ?1 AND puzzle_date >= ?2').bind(playerId, week).first()), pred || (await env.FANS.prepare('SELECT 1 AS n FROM predictions WHERE player_id = ?1 AND substr(created_at,1,10) >= ?2').bind(playerId, week).first()), man || (await env.FANS.prepare('SELECT 1 AS n FROM manager_picks WHERE player_id = ?1 AND substr(created_at,1,10) >= ?2').bind(playerId, week).first()), scorer, fantasy, bingo];
+          const played = [todayPuzzle || (await env.FANS.prepare('SELECT 1 AS n FROM puzzle_results WHERE player_id = ?1 AND puzzle_date >= ?2').bind(playerId, week).first()), pred || (await env.FANS.prepare('SELECT 1 AS n FROM predictions WHERE player_id = ?1 AND created_at >= ?2').bind(playerId, week).first()), man || (await env.FANS.prepare('SELECT 1 AS n FROM manager_picks WHERE player_id = ?1 AND created_at >= ?2').bind(playerId, week).first()), scorer, fantasy, bingo];
           fullHouse = played.every(Boolean);
           if (scorer && scorer.points > 0) badges.push('First Blood');
           if (fullHouse) badges.push('Full House');
@@ -602,7 +626,7 @@ export async function playApi(request, env, url, helpers) {
       const streak = (prev ? prev.streak : 0) + 1;
       await env.FANS.prepare('INSERT INTO puzzle_results (player_id, puzzle_date, solved, attempts, streak, created_at) VALUES (?1, ?2, ?3, 1, ?4, ?5)').bind(player.id, date, correct ? 1 : 0, streak, new Date().toISOString()).run();
       await invalidateTableCache(env);
-      const extra = { correct, roundId: date };
+      const extra = { correct, roundId: date, source: 'puzzle' };
       try { await afterGamePlay(env, play, player.id, 'puzzle', extra); } catch (e) { console.error('loyalty after puzzle failed', String(e)); }
       return withCookie(json(200, { ok: true, correct, answer: puzzle.answer, streak, nickname: player.nickname, challenge: extra.challenge || null }), player.id, url);
     }
@@ -638,7 +662,7 @@ export async function playApi(request, env, url, helpers) {
       const now = new Date().toISOString();
       await env.FANS.prepare('INSERT INTO predictions (player_id, match_id, home_goals, away_goals, points, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5) ON CONFLICT(player_id, match_id) DO UPDATE SET home_goals = ?3, away_goals = ?4, points = NULL, updated_at = ?5').bind(player.id, mid, home, away, now).run();
       await invalidateTableCache(env);
-      const extra = { home, away, finished: false };
+      const extra = { home, away, finished: false, matchId: mid, source: 'predict' };
       try { await afterGamePlay(env, play, player.id, 'predict', extra); } catch (e) { console.error('loyalty after predict failed', String(e)); }
       return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), home, away, nickname: player.nickname, challenge: extra.challenge || null }), player.id, url);
     }
@@ -714,7 +738,7 @@ export async function playApi(request, env, url, helpers) {
       const now = new Date().toISOString();
       await env.FANS.prepare('INSERT INTO manager_picks (player_id, match_id, formation, picks_json, hits, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5) ON CONFLICT(player_id, match_id) DO UPDATE SET formation = ?3, picks_json = ?4, hits = NULL, updated_at = ?5').bind(player.id, mid, formation, JSON.stringify(picks), now).run();
       await invalidateTableCache(env);
-      try { await afterGamePlay(env, play, player.id, 'manager', {}); } catch (e) { console.error('loyalty after manager failed', String(e)); }
+      try { await afterGamePlay(env, play, player.id, 'manager', { matchId: mid }); } catch (e) { console.error('loyalty after manager failed', String(e)); }
       return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), formation, picks, nickname: player.nickname }), player.id, url);
     }
 
@@ -761,7 +785,7 @@ export async function playApi(request, env, url, helpers) {
         const now = new Date().toISOString();
         await env.FANS.prepare('INSERT INTO scorer_picks (player_id, match_id, player_name, points, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) ON CONFLICT(player_id, match_id) DO UPDATE SET player_name = ?3, points = NULL, updated_at = ?4').bind(player.id, mid, name, now).run();
         await invalidateTableCache(env);
-        try { await afterGamePlay(env, play, player.id, 'scorer', {}); } catch (e) { console.error('loyalty after scorer failed', String(e)); }
+        try { await afterGamePlay(env, play, player.id, 'scorer', { matchId: mid }); } catch (e) { console.error('loyalty after scorer failed', String(e)); }
         return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), player: name, nickname: player.nickname }), player.id, url);
       }
 
@@ -789,7 +813,7 @@ export async function playApi(request, env, url, helpers) {
         const now = new Date().toISOString();
         await env.FANS.prepare('INSERT INTO bingo_picks (player_id, match_id, events_json, points, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) ON CONFLICT(player_id, match_id) DO UPDATE SET events_json = ?3, points = NULL, updated_at = ?4').bind(player.id, mid, JSON.stringify(events), now).run();
         await invalidateTableCache(env);
-        try { await afterGamePlay(env, play, player.id, 'bingo', {}); } catch (e) { console.error('loyalty after bingo failed', String(e)); }
+        try { await afterGamePlay(env, play, player.id, 'bingo', { matchId: mid }); } catch (e) { console.error('loyalty after bingo failed', String(e)); }
         return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), events, nickname: player.nickname }), player.id, url);
       }
 
@@ -837,7 +861,7 @@ export async function playApi(request, env, url, helpers) {
       }
       await env.FANS.prepare('INSERT INTO fantasy_squads (player_id, players_json, captain, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(player_id) DO UPDATE SET players_json = ?2, captain = ?3, updated_at = ?4').bind(player.id, JSON.stringify(names), captain, new Date().toISOString()).run();
       await invalidateTableCache(env);
-      try { await afterGamePlay(env, play, player.id, 'fantasy', {}); } catch (e) { console.error('loyalty after fantasy failed', String(e)); }
+      try { await afterGamePlay(env, play, player.id, 'fantasy', { matchId: mid }); } catch (e) { console.error('loyalty after fantasy failed', String(e)); }
       return withCookie(json(200, { ok: true, match: publicMatch(fx, football.team, play, fixturesCms), players: names, captain, nickname: player.nickname }), player.id, url);
     }
 
@@ -873,9 +897,13 @@ export async function playApi(request, env, url, helpers) {
     if (['/api/play/wallet', '/api/play/history', '/api/play/checkin', '/api/play/passport', '/api/play/rewards', '/api/play/poster', '/api/play/prizes'].includes(path)) {
       let body = {};
       if (request.method === 'POST') {
-        if (!(await rateLimit(env, request, path === '/api/play/checkin' ? 12 : 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
         body = await readBody(request) || {};
         if (body.website) return json(200, { ok: true });
+        if (path === '/api/play/checkin' && body.age13 !== true) {
+          if (!memoryLimit(request, 20)) return json(429, { ok: false, stored: false, error: 'Please wait a moment and try again.' });
+          return json(403, { ok: false, stored: false, error: 'Matchday check-in is for fans aged 13 or over. Nothing was saved.' });
+        }
+        if (!(await rateLimit(env, request, path === '/api/play/checkin' ? 12 : 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
       }
       let player = null;
       const existingId = cookieId(request) || headerId(request);

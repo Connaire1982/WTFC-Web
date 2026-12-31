@@ -587,13 +587,28 @@ async function matchNeedsScore(env, matchId) {
 export async function scoreExtraGames(env, url, data, helpers, matchIdFn, findFixture, isFriendly) {
   const cfg = extraConfig(helpers.play);
   const squad = await helpers.readJson(env, url, '/content/squad.json') || { players: [] };
+  if (!helpers._cmsMatches) helpers._cmsMatches = await helpers.readJson(env, url, '/content/matches.json') || { matches: [] };
+  const cachedHelpers = {
+    ...helpers,
+    readJson: async (e, u, path) => path === '/content/matches.json' ? helpers._cmsMatches : helpers.readJson(e, u, path),
+  };
   await dropBackfilledFantasyLocks(env, data, matchIdFn);
   try {
     for (const fx of data.fixtures || []) {
       if (!FINISHED.includes(fx.status) || isFriendly(fx)) continue;
       const id = matchIdFn(fx, data.team);
-      const facts = await loadFacts(env, url, data, fx, helpers, id);
-      if (facts.changed || await matchNeedsScore(env, id)) await recomputeMatch(env, id, facts, cfg, squad);
+      const facts = await loadFacts(env, url, data, fx, cachedHelpers, id);
+      if (facts.changed || await matchNeedsScore(env, id)) {
+        await recomputeMatch(env, id, facts, cfg, squad);
+        try {
+          const { creditScoredPlayers } = await import('./play-loyalty.js');
+          await creditScoredPlayers(env, helpers.play, 'scorer', id);
+          await creditScoredPlayers(env, helpers.play, 'fantasy', id);
+          await creditScoredPlayers(env, helpers.play, 'bingo', id);
+        } catch (e) {
+          if (!missingTable(e)) console.error('wallet credit after extra games failed', String(e));
+        }
+      }
     }
   } catch (e) {
     if (!missingTable(e)) console.error('match facts refresh failed', String(e));

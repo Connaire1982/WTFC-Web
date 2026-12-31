@@ -35,6 +35,12 @@ export function isLiveMailHost(url) {
   return url && (url.hostname === 'warrenpointtownfc.co.uk' || url.hostname === 'www.warrenpointtownfc.co.uk');
 }
 
+export function mailOrigin(env, url) {
+  const configured = String((env && env.APP_ORIGIN) || '').replace(/\/$/, '');
+  if (/^https?:\/\//i.test(configured)) return configured;
+  return url && url.origin ? url.origin : '';
+}
+
 export function emailSendingEnabled(env, url) {
   const flag = String(env.EMAIL_SENDING_ENABLED || '').toLowerCase();
   return isLiveMailHost(url) && (flag === '1' || flag === 'true' || flag === 'yes') && !!env.EMAIL;
@@ -136,7 +142,7 @@ export async function requestSignup(env, url, body, sender, crm) {
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
      ON CONFLICT(email) DO UPDATE SET name = ?2, consent_text = ?3, source = ?4, player_id = ?5, confirm_token_hash = ?6, confirm_expires_at = ?7, unsubscribe_token_hash = ?8, created_at = ?9`
   ).bind(email, name, CONSENT, source, playerId, await sha256(confirmToken), addHours(TOKEN_HOURS), await sha256(unsubToken), now).run();
-  const origin = url.origin;
+  const origin = mailOrigin(env, url);
   const links = {
     confirm: `${origin}/play/confirm?token=${confirmToken}`,
     unsubscribe: `${origin}/play/unsubscribe?token=${unsubToken}`,
@@ -172,25 +178,38 @@ export async function confirmSignup(env, token, crm) {
   return { ok: true, email: pending.email };
 }
 
-export async function unsubscribeSignup(env, token, sender, crm) {
+export async function unsubscribeSignup(env, token, sender, crm, url) {
   const hash = await sha256(line(token, 80));
   let email = '';
-  const meta = await env.FANS.prepare('SELECT email FROM signup_meta WHERE unsubscribe_token_hash = ?1').bind(hash).first();
+  const meta = await env.FANS.prepare('SELECT email, status, unsubscribe_mailed_at FROM signup_meta WHERE unsubscribe_token_hash = ?1').bind(hash).first();
   const pending = meta ? null : await env.FANS.prepare('SELECT email FROM signup_pending WHERE unsubscribe_token_hash = ?1').bind(hash).first();
   email = (meta && meta.email) || (pending && pending.email) || '';
-  if (!email) return { ok: false, status: 400, error: 'That unsubscribe link is not valid.' };
+  if (!email) {
+    const suppressed = await env.FANS.prepare('SELECT email FROM signup_meta WHERE unsubscribe_token_hash = ?1').bind(hash).first();
+    if (suppressed) return { ok: true, already: true };
+    return { ok: false, status: 400, error: 'That unsubscribe link is not valid.' };
+  }
+  const already = !!(await env.FANS.prepare('SELECT email FROM signup_suppression WHERE email = ?1').bind(email).first());
   const now = new Date().toISOString();
   await env.FANS.prepare('INSERT INTO signup_suppression (email, reason, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(email) DO UPDATE SET reason = ?2, created_at = ?3').bind(email, 'unsubscribe', now).run();
-  await env.FANS.prepare("UPDATE signup_meta SET status = 'unsubscribed', unsubscribed_at = ?1 WHERE email = ?2").bind(now, email).run();
+  await env.FANS.prepare(
+    `INSERT INTO signup_meta (email, player_id, status, unsubscribe_token_hash, confirmed_at, unsubscribed_at, unsubscribe_mailed_at)
+     VALUES (?1, NULL, 'unsubscribed', ?2, NULL, ?3, NULL)
+     ON CONFLICT(email) DO UPDATE SET status = 'unsubscribed', unsubscribed_at = COALESCE(signup_meta.unsubscribed_at, ?3)`
+  ).bind(email, hash, now).run();
   await env.FANS.prepare('DELETE FROM signup_pending WHERE email = ?1').bind(email).run();
   await env.FANS.prepare('DELETE FROM signups WHERE email = ?1').bind(email).run();
-  if (sender) {
-    const origin = '';
+  const mailed = meta && meta.unsubscribe_mailed_at;
+  if (sender && !already && !mailed) {
+    const origin = mailOrigin(env, url);
     const mail = mailBodies('unsubscribed', { unsubscribe: `${origin}/play/unsubscribe?token=${token}`, confirm: '' });
-    try { await sender.send({ to: email, ...mail, kind: 'unsubscribe' }); } catch (e) { console.error('unsubscribe mail failed', String(e)); }
+    try {
+      await sender.send({ to: email, ...mail, kind: 'unsubscribe' });
+      await env.FANS.prepare('UPDATE signup_meta SET unsubscribe_mailed_at = ?1 WHERE email = ?2').bind(now, email).run();
+    } catch (e) { console.error('unsubscribe mail failed', String(e)); }
   }
-  if (crm) await crm.sync('unsubscribe', { email, status: 'unsubscribed' });
-  return { ok: true };
+  if (crm && !already) await crm.sync('unsubscribe', { email, status: 'unsubscribed' });
+  return { ok: true, already };
 }
 
 export async function signupBlocked(env, email) {
@@ -200,7 +219,7 @@ export async function signupBlocked(env, email) {
 
 export async function listOutbox(env, limit) {
   try {
-    return (await env.FANS.prepare('SELECT id, recipient, subject, kind, created_at FROM email_outbox ORDER BY id DESC LIMIT ?1').bind(limit || 30).all()).results || [];
+    return (await env.FANS.prepare('SELECT id, recipient, subject, kind, created_at, text_body FROM email_outbox ORDER BY id DESC LIMIT ?1').bind(limit || 30).all()).results || [];
   } catch (e) {
     if (missingTable(e)) return [];
     throw e;

@@ -36,8 +36,13 @@ test('unsubscribe suppresses the address until a new confirmed opt-in', async ()
   await confirmSignup(env, tokenFromOutbox(db), createCrmSync(env));
   const unsub = db.prepare('SELECT text_body FROM email_outbox WHERE kind = ?').get('confirm');
   const unsubToken = String(unsub.text_body).match(/unsubscribe\?token=([a-f0-9]+)/)[1];
-  const gone = await unsubscribeSignup(env, unsubToken, sender, createCrmSync(env));
+  const gone = await unsubscribeSignup(env, unsubToken, sender, createCrmSync(env), url);
   assert.equal(gone.ok, true);
+  const againUnsub = await unsubscribeSignup(env, unsubToken, sender, createCrmSync(env), url);
+  assert.equal(againUnsub.ok, true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM email_outbox WHERE kind = 'unsubscribe'").get().n, 1);
+  const unsubMail = db.prepare("SELECT text_body FROM email_outbox WHERE kind = 'unsubscribe'").get();
+  assert.match(unsubMail.text_body, /https:\/\/preview\.example\/play\/unsubscribe\?token=/);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM signups').get().n, 0);
   assert.equal(db.prepare('SELECT email FROM signup_suppression WHERE email = ?').get('fan@example.com').email, 'fan@example.com');
   await requestSignup(env, url, { email: 'fan@example.com', consent: true, source: 'homepage' }, sender, createCrmSync(env));

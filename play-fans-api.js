@@ -1,8 +1,9 @@
 // Extra Play It fan APIs: wallet, history quiz, check-in, rewards, prizes flag.
 
-import { walletView, recordShare, syncWallet } from './play-loyalty.js';
+import { walletView, recordShare, creditWallet } from './play-loyalty.js';
 import { currentRound, publicRound, gradeHistory } from './play-history.js';
 import { checkinConfig, cmsMatch, ensureCheckinCode, inCheckinWindow, passport, stampCheckin } from './play-checkin.js';
+import { statsKeyOk } from './play-stats.js';
 import { issueEligibleRewards, playerRewards, rewardConfig } from './play-rewards.js';
 import { prizesEnabled, prizeEligible, recordPrizeEntry } from './play-prizes.js';
 import { beatPredictor, beatPuzzle, challengeFor, publicChallenge, recordChallengePlay } from './play-sponsor.js';
@@ -57,7 +58,7 @@ export async function fansApi(request, env, url, ctx) {
     await env.FANS.prepare(
       'INSERT INTO history_quiz_results (player_id, round_id, score, total, answers_json, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)'
     ).bind(player.id, round.roundId, graded.score, graded.total, JSON.stringify(body.answers || {}), new Date().toISOString()).run();
-    await syncWallet(env, player.id, play);
+    await creditWallet(env, player.id, play, { source: 'history', roundId: round.roundId, score: graded.score });
     if (prizesEnabled(env)) await recordPrizeEntry(env, player.id, 'history', round.roundId);
     return json(200, { ok: true, ...graded });
   }
@@ -93,7 +94,7 @@ export async function fansApi(request, env, url, ctx) {
       play,
       friendly: fx ? ctx.isFriendly(fx) : true,
     });
-    if (result.ok) await syncWallet(env, player.id, play);
+    if (result.ok && !result.already) await creditWallet(env, player.id, play, { source: 'checkin', matchId: matchId || (fx && ctx.matchId(fx)) });
     return json(result.status || 200, result);
   }
 
@@ -116,13 +117,16 @@ export async function fansApi(request, env, url, ctx) {
   }
 
   if (path === '/api/play/poster' && request.method === 'GET') {
+    if (!env.STATS_KEY) return json(404, { ok: false, error: 'Not found' });
+    if (!statsKeyOk(request, env)) return json(401, { ok: false, error: 'Authentication required' });
     const matchId = line(url.searchParams.get('match') || '', 80);
     const fx = ctx.findFixture(football, matchId);
     if (!fx || fx.home.id !== football.team) return json(404, { ok: false, error: 'Home fixture not found.' });
     if (ctx.isFriendly(fx)) return json(400, { ok: false, error: 'Friendlies do not get a check-in poster.' });
     const cfg = checkinConfig(play);
     const cms = cmsMatch(cfg, matchId, fx) || {};
-    const code = await ensureCheckinCode(env, ctx.matchId(fx), cms.rotateNonce || '1');
+    const refresh = url.searchParams.get('refresh') === '1';
+    const code = await ensureCheckinCode(env, ctx.matchId(fx), refresh ? String(Date.now()) : (cms.rotateNonce || '1'), { tokenMinutes: cfg.tokenMinutes, refresh });
     if (!code) return json(503, { ok: false, error: 'Check-in storage is not ready yet.' });
     const checkUrl = `${url.origin}/play/checkin?match=${encodeURIComponent(ctx.matchId(fx))}&code=${encodeURIComponent(code.token)}`;
     return json(200, {
@@ -131,6 +135,7 @@ export async function fansApi(request, env, url, ctx) {
       url: checkUrl,
       svg: qrSvg(checkUrl, 320),
       rotatedAt: code.rotated_at,
+      expiresAt: code.expires_at,
       windowBefore: cfg.before,
       windowAfter: cfg.after,
     });
@@ -151,7 +156,7 @@ export async function fansApi(request, env, url, ctx) {
 
 export async function afterGamePlay(env, play, playerId, game, extra) {
   if (!playerId) return;
-  await syncWallet(env, playerId, play);
+  await creditWallet(env, playerId, play, { source: game, ...(extra || {}) });
   if (game === 'puzzle' && prizesEnabled(env) && prizeEligible('puzzle')) {
     await recordPrizeEntry(env, playerId, 'puzzle', extra && extra.roundId);
   }

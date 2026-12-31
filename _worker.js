@@ -18,6 +18,7 @@ import { refreshPlayMatchData } from './play-extra.js';
 import { confirmSignup, createCrmSync, createEmailSender, requestSignup, unsubscribeSignup } from './play-mail.js';
 import { prizesEnabled } from './play-prizes.js';
 import { qrSvg } from './play-qr.js';
+import { statsKeyOk } from './play-stats.js';
 
 const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Shop', 'Membership / season ticket', 'Youth football', 'Ladies football', 'Walking football', 'Milltown redevelopment', 'Something else'];
 
@@ -236,7 +237,7 @@ async function confirmPage(env, url) {
 async function unsubscribePage(env, url) {
   if (!env.FANS) return noticePage('Unsubscribe', '<p>Sign-up storage is not ready yet.</p>');
   try {
-    const result = await unsubscribeSignup(env, url.searchParams.get('token') || '', createEmailSender(env, url), createCrmSync(env));
+    const result = await unsubscribeSignup(env, url.searchParams.get('token') || '', createEmailSender(env, url), createCrmSync(env), url);
     return noticePage(result.ok ? 'Unsubscribed' : 'Could not unsubscribe', result.ok ? '<p>You have been taken off the club email list. We will not add you again unless you sign up and confirm a new opt-in.</p>' : `<p>${result.error}</p>`);
   } catch (e) {
     return noticePage('Unsubscribe', '<p>Sign-up storage is not ready yet.</p>');
@@ -244,8 +245,10 @@ async function unsubscribePage(env, url) {
 }
 
 async function posterPage(request, env, url, helpers) {
-  const play = await helpers.readJson(env, url, '/content/play.json') || {};
-  const football = await helpers.football(env, url) || { fixtures: [], team: 5355 };
+  if (!env.STATS_KEY) return notFound(env, url);
+  if (!statsKeyOk(request, env)) {
+    return new Response('Authentication required', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Play It staff"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+  }
   const fake = new Request(url.origin + '/api/play/poster' + url.search, { headers: request.headers });
   const apiUrl = new URL(fake.url);
   const api = await playApi(fake, env, apiUrl, helpers);
@@ -273,7 +276,9 @@ async function posterPage(request, env, url, helpers) {
   <p>Scan with your phone. One stamp per fan, aged 13 or over.</p>
   <p class="sky">Free to play. Optional club emails stay separate.</p>
   <p>Code valid from ${data.windowBefore} minutes before kick-off until ${data.windowAfter} minutes after.</p>
-  </main></body></html>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  <p>This poster code expires at ${String(data.expiresAt || '').replace('T', ' ').slice(0, 16)} UTC. Refresh it on matchday if it has expired.</p>
+  <p><a href="/play/poster?match=${encodeURIComponent(match.id || '')}&refresh=1" style="color:#3DC2FF">Refresh matchday code</a></p>
+  </main></body></html>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }
 
 function icsEscape(s) {

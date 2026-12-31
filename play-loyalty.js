@@ -75,6 +75,60 @@ export async function recordShare(env, playerId) {
   }
 }
 
+export async function creditWallet(env, playerId, play, hint) {
+  if (!env.FANS || !playerId) return { points: 0, badges: [] };
+  const source = hint && hint.source;
+  if (!source || source === 'share') {
+    await awardBadges(env, playerId, play);
+    return walletView(env, playerId, play);
+  }
+  const now = new Date().toISOString();
+  const cfg = pointsConfig(play);
+  try {
+    if (source === 'puzzle' && hint.roundId) {
+      const row = await env.FANS.prepare('SELECT puzzle_date, solved, attempts, streak FROM puzzle_results WHERE player_id = ?1 AND puzzle_date = ?2').bind(playerId, hint.roundId).first();
+      if (row) await upsertLedger(env, playerId, `puzzle:${playerId}:${row.puzzle_date}`, 'puzzle', puzzleAward(row, cfg), now);
+    } else if (source === 'history' && hint.roundId) {
+      const pts = (Number(hint.score) || 0) * (Number(play && play.historyQuizPoints) || 1);
+      await upsertLedger(env, playerId, `history:${playerId}:${hint.roundId}`, 'history', pts, now);
+    } else if (source === 'checkin' && hint.matchId) {
+      const stampPts = Number(play && play.checkinPoints);
+      const checkinPoints = Number.isFinite(stampPts) ? Math.max(0, Math.min(10, Math.round(stampPts))) : 2;
+      await upsertLedger(env, playerId, `checkin:${playerId}:${hint.matchId}`, 'checkin', checkinPoints, now);
+    } else if (source === 'predict' && hint.matchId) {
+      const row = await env.FANS.prepare('SELECT points FROM predictions WHERE player_id = ?1 AND match_id = ?2').bind(playerId, hint.matchId).first();
+      if (row && row.points != null) await upsertLedger(env, playerId, `predict:${playerId}:${hint.matchId}`, 'predict', Number(row.points) || 0, now);
+    } else if (source === 'manager' && hint.matchId) {
+      const row = await env.FANS.prepare('SELECT hits FROM manager_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, hint.matchId).first();
+      if (row && row.hits != null) await upsertLedger(env, playerId, `manager:${playerId}:${hint.matchId}`, 'manager', (Number(row.hits) || 0) * cfg.managerPointsPerHit, now);
+    } else if (['scorer', 'fantasy', 'bingo'].includes(source) && hint.matchId) {
+      const table = source === 'scorer' ? 'scorer_picks' : source === 'fantasy' ? 'fantasy_locks' : 'bingo_picks';
+      const row = await env.FANS.prepare(`SELECT points FROM ${table} WHERE player_id = ?1 AND match_id = ?2`).bind(playerId, hint.matchId).first();
+      if (row && row.points != null) await upsertLedger(env, playerId, `${source}:${playerId}:${hint.matchId}`, source, Number(row.points) || 0, now);
+    } else {
+      return syncWallet(env, playerId, play);
+    }
+    const points = await refreshWallet(env, playerId, now);
+    const badges = await awardBadges(env, playerId, play);
+    return { points, badges };
+  } catch (e) {
+    if (missingTable(e)) return { points: 0, badges: [], unavailable: true };
+    throw e;
+  }
+}
+
+export async function creditScoredPlayers(env, play, source, matchId) {
+  if (!env.FANS || !matchId) return;
+  const table = { predict: 'predictions', manager: 'manager_picks', scorer: 'scorer_picks', fantasy: 'fantasy_locks', bingo: 'bingo_picks' }[source];
+  if (!table) return;
+  try {
+    const rows = (await env.FANS.prepare(`SELECT player_id FROM ${table} WHERE match_id = ?1`).bind(matchId).all()).results || [];
+    for (const row of rows) await creditWallet(env, row.player_id, play, { source, matchId });
+  } catch (e) {
+    if (!missingTable(e)) console.error('wallet credit after scoring failed', String(e));
+  }
+}
+
 export async function syncWallet(env, playerId, play) {
   if (!env.FANS || !playerId) return { points: 0, badges: [] };
   const now = new Date().toISOString();
@@ -184,17 +238,28 @@ export async function awardBadges(env, playerId, play, cached) {
 }
 
 export async function walletView(env, playerId, play) {
-  const synced = await syncWallet(env, playerId, play);
-  let ledger = [];
+  if (!env.FANS || !playerId) return { points: 0, badges: [], ledger: [] };
   try {
-    ledger = await all(env, 'SELECT source, points, idempotency_key, updated_at FROM play_ledger WHERE player_id = ?1 ORDER BY updated_at DESC LIMIT 40', playerId);
+    const wallet = await env.FANS.prepare('SELECT points FROM play_wallet WHERE player_id = ?1').bind(playerId).first();
+    if (!wallet) {
+      const synced = await syncWallet(env, playerId, play);
+      const ledger = await all(env, 'SELECT source, points, idempotency_key, updated_at FROM play_ledger WHERE player_id = ?1 ORDER BY updated_at DESC LIMIT 40', playerId);
+      return {
+        points: synced.points || 0,
+        badges: synced.badges || [],
+        ledger: ledger.map(r => ({ source: r.source, points: r.points, key: r.idempotency_key, updatedAt: r.updated_at })),
+        unavailable: !!synced.unavailable,
+      };
+    }
+    const badges = await awardBadges(env, playerId, play);
+    const ledger = await all(env, 'SELECT source, points, idempotency_key, updated_at FROM play_ledger WHERE player_id = ?1 ORDER BY updated_at DESC LIMIT 40', playerId);
+    return {
+      points: Number(wallet.points) || 0,
+      badges,
+      ledger: ledger.map(r => ({ source: r.source, points: r.points, key: r.idempotency_key, updatedAt: r.updated_at })),
+    };
   } catch (e) {
-    if (!missingTable(e)) throw e;
+    if (missingTable(e)) return { points: 0, badges: [], ledger: [], unavailable: true };
+    throw e;
   }
-  return {
-    points: synced.points || 0,
-    badges: synced.badges || [],
-    ledger: ledger.map(r => ({ source: r.source, points: r.points, key: r.idempotency_key, updatedAt: r.updated_at })),
-    unavailable: !!synced.unavailable,
-  };
 }

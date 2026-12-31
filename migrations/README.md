@@ -56,6 +56,8 @@ If `0005` is not applied yet, scoring still uses CMS records and does not call A
 
 `0010_prizes.sql` adds prize-entry rows. Public prize pages stay off unless `PRIZES_ENABLED` is set.
 
+`0011_checkin_perf.sql` adds short-lived check-in token expiry, an unsubscribe-mail flag, and indexes for hub and table queries.
+
 If these files are not applied yet, the existing Play It games keep working.
 
 ## Apply locally
