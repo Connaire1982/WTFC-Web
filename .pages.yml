@@ -194,6 +194,16 @@ content:
       - { name: shieldManagerScale, label: Supporters' Shield multiplier for manager points, type: number }
       - { name: seasonStart, label: First day of the Play It season (YYYY-MM-DD), type: date }
       - { name: seasonEnd, label: Last day of the Play It season (YYYY-MM-DD), type: date }
+      - name: noPointsMatches
+        label: Extra fixtures that score no Play It points, such as a friendly the feed does not label
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.opponent}"
+        fields:
+          - { name: date, label: Date, type: date, required: true }
+          - { name: opponent, label: Opponent, type: string }
       - name: historyQuestions
         label: Club-history puzzle questions. Only verified questions enter the live daily rotation.
         type: object
@@ -275,6 +285,7 @@ content:
           - { name: stripeLink, label: Stripe payment link (leave blank to keep Pay at the turnstile), type: string }
           - { name: ticketNote, label: Ticket note, type: string }
           - { name: venueAddress, label: Venue address for directions, type: string }
+          - { name: noPoints, label: No Play It points (use for a friendly the feed does not label), type: boolean }
   - name: matches
     label: Match centre details
     type: file

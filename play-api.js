@@ -3,6 +3,7 @@
 // and never throws into /play or match pages.
 
 import { buildTables, invalidateTableCache, pointsConfig, predictorPoints, tablesResponse } from './play-tables.js';
+import { recordShareEvent } from './play-stats.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const FINISHED = ['FT', 'AET', 'PEN'];
@@ -34,6 +35,21 @@ function matchId(fx, teamId) {
 }
 function findFixture(data, id) {
   return (data.fixtures || []).find(f => matchId(f, data.team) === id || id.startsWith(f.date + '-'));
+}
+function friendlyText(s) {
+  return /friendly|friendlies/i.test(String(s || ''));
+}
+export function isFriendlyFixture(fx, teamId, play, fixturesCms) {
+  if (!fx) return false;
+  if (friendlyText(fx.league) || friendlyText(fx.leagueType) || friendlyText(fx.type)) return true;
+  const id = matchId(fx, teamId);
+  const flagged = (play && play.noPointsMatches) || [];
+  if (flagged.some(m => m === id || (m && m.date === fx.date && (!m.opponent || String(fx.home.name + ' ' + fx.away.name).toLowerCase().includes(String(m.opponent).toLowerCase()))))) return true;
+  const cms = ((fixturesCms && fixturesCms.matches) || []).find(m => m && m.date === fx.date && m.noPoints);
+  return !!cms;
+}
+export function friendlyMatchIds(data, play, fixturesCms) {
+  return (data.fixtures || []).filter(f => isFriendlyFixture(f, data.team, play, fixturesCms)).map(f => matchId(f, data.team));
 }
 function ddmmyyyy(iso) {
   const [y, m, d] = String(iso || '').slice(0, 10).split('-');
@@ -231,13 +247,14 @@ function townScore(fx, teamId) {
   return { home: home ? fx.gh : fx.ga, away: home ? fx.ga : fx.gh, townHome: home };
 }
 
-async function scorePredictions(env, data, play) {
+async function scorePredictions(env, data, play, fixturesCms) {
   const cfg = pointsConfig(play);
   const rows = (await env.FANS.prepare('SELECT player_id, match_id, home_goals, away_goals, points FROM predictions WHERE points IS NULL').all()).results || [];
   let scored = false;
   for (const row of rows) {
     const fx = findFixture(data, row.match_id);
     if (!fx || !FINISHED.includes(fx.status) || fx.gh == null || fx.ga == null) continue;
+    if (isFriendlyFixture(fx, data.team, play, fixturesCms)) continue;
     const score = townScore(fx, data.team);
     const pts = resultPoints(row.home_goals, row.away_goals, score.home, score.away, true, cfg);
     await env.FANS.prepare('UPDATE predictions SET points = ?1 WHERE player_id = ?2 AND match_id = ?3').bind(pts, row.player_id, row.match_id).run();
@@ -250,9 +267,9 @@ function monthKey(date) {
   return String(date || '').slice(0, 7);
 }
 
-async function leaderboard(env, data, scope, month, play) {
-  await scorePredictions(env, data, play);
-  const finished = (data.fixtures || []).filter(f => FINISHED.includes(f.status)).map(f => matchId(f, data.team));
+async function leaderboard(env, data, scope, month, play, fixturesCms) {
+  await scorePredictions(env, data, play, fixturesCms);
+  const finished = (data.fixtures || []).filter(f => FINISHED.includes(f.status) && !isFriendlyFixture(f, data.team, play, fixturesCms)).map(f => matchId(f, data.team));
   const wanted = scope === 'month' ? finished.filter(id => id.startsWith(month || londonDate().slice(0, 7))) : finished;
   if (!wanted.length) return [];
   const placeholders = wanted.map((_, i) => `?${i + 1}`).join(',');
@@ -300,11 +317,13 @@ async function fetchLineup(env, url, data, fx, helpers) {
 }
 
 async function scoreManagers(env, url, data, helpers) {
+  helpers = helpers || {};
   const rows = (await env.FANS.prepare('SELECT player_id, match_id, picks_json, hits FROM manager_picks WHERE hits IS NULL').all()).results || [];
   let scored = false;
   for (const row of rows) {
     const fx = findFixture(data, row.match_id);
     if (!fx || !FINISHED.includes(fx.status)) continue;
+    if (isFriendlyFixture(fx, data.team, helpers.play, helpers.fixturesCms)) continue;
     const lineup = await fetchLineup(env, url, data, fx, helpers);
     if (!lineup.length) continue;
     let picks = [];
@@ -320,6 +339,10 @@ function nextOpen(data) {
   return (data.fixtures || []).filter(f => !FINISHED.includes(f.status) && !LIVE.includes(f.status) && minutesSinceKick(f) < 0)
     .sort((a, b) => kickoffStamp(a).localeCompare(kickoffStamp(b)))[0] || null;
 }
+function nextCompetitive(data, play, fixturesCms) {
+  return (data.fixtures || []).filter(f => !FINISHED.includes(f.status) && !LIVE.includes(f.status) && minutesSinceKick(f) < 0 && !isFriendlyFixture(f, data.team, play, fixturesCms))
+    .sort((a, b) => kickoffStamp(a).localeCompare(kickoffStamp(b)))[0] || null;
+}
 function nextHome(data) {
   return (data.fixtures || []).filter(f => f.home.id === data.team && !FINISHED.includes(f.status) && minutesSinceKick(f) < 0)
     .sort((a, b) => kickoffStamp(a).localeCompare(kickoffStamp(b)))[0] || null;
@@ -328,7 +351,7 @@ function lastFinished(data) {
   return (data.fixtures || []).filter(f => FINISHED.includes(f.status)).sort((a, b) => kickoffStamp(b).localeCompare(kickoffStamp(a)))[0] || null;
 }
 
-function publicMatch(fx, teamId) {
+function publicMatch(fx, teamId, play, fixturesCms) {
   if (!fx) return null;
   const home = fx.home.id === teamId;
   const opp = home ? fx.away : fx.home;
@@ -342,7 +365,9 @@ function publicMatch(fx, teamId) {
     opponent: opp.name,
     logo: opp.logo,
     league: fx.league,
+    leagueType: fx.leagueType || '',
     venue: fx.venue,
+    friendly: isFriendlyFixture(fx, teamId, play, fixturesCms),
     locked: locked(fx),
     finished: FINISHED.includes(fx.status),
     gh: fx.gh,
@@ -366,6 +391,8 @@ export async function playApi(request, env, url, helpers) {
   const football = await helpers.football(env, url) || { fixtures: [], team: 5355, season: 2026 };
   const squad = await helpers.readJson(env, url, '/content/squad.json') || { players: [] };
   const play = await helpers.readJson(env, url, '/content/play.json') || {};
+  const fixturesCms = await helpers.readJson(env, url, '/content/fixtures.json') || { matches: [] };
+  helpers = { ...helpers, play, fixturesCms };
 
   if (path === '/api/play/status' && request.method === 'GET') {
     const next = nextOpen(football);
@@ -385,9 +412,10 @@ export async function playApi(request, env, url, helpers) {
       store,
       today: londonDate(),
       todayLabel: ddmmyyyy(londonDate()),
-      next: publicMatch(next, football.team),
-      nextHome: publicMatch(home, football.team),
-      last: publicMatch(last, football.team),
+      next: publicMatch(next, football.team, play, fixturesCms),
+      nextHome: publicMatch(home, football.team, play, fixturesCms),
+      last: publicMatch(last, football.team, play, fixturesCms),
+      points: pointsConfig(play),
       sponsors: {
         puzzle: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' },
         predictor: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' },
@@ -461,7 +489,7 @@ export async function playApi(request, env, url, helpers) {
           const last = await env.FANS.prepare('SELECT puzzle_date, streak FROM puzzle_results WHERE player_id = ?1 ORDER BY puzzle_date DESC LIMIT 1').bind(id).first();
           streak = last ? last.streak : 0;
         }
-        return json(200, { ok: true, store: 'd1', puzzle: publicPuzzle(puzzle), todayLabel: ddmmyyyy(date), saved, streak, sponsors: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' } });
+        return json(200, { ok: true, store: 'd1', puzzle: publicPuzzle(puzzle), todayLabel: ddmmyyyy(date), saved, streak, points: pointsConfig(play), sponsors: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' } });
       }
       if (request.method !== 'POST') return json(405, { ok: false });
       if (!(await rateLimit(env, request, 30))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
@@ -484,19 +512,19 @@ export async function playApi(request, env, url, helpers) {
 
     if (path === '/api/play/predict') {
       const id = line(url.searchParams.get('match') || '', 80);
-      const fx = id ? findFixture(football, id) : nextOpen(football);
+      const fx = id ? findFixture(football, id) : nextCompetitive(football, play, fixturesCms);
       if (request.method === 'GET') {
-        await scorePredictions(env, football, play);
+        await scorePredictions(env, football, play, fixturesCms);
         const scope = url.searchParams.get('board') || '';
         if (scope === 'month' || scope === 'season') {
           const month = url.searchParams.get('month') || londonDate().slice(0, 7);
-          return json(200, { ok: true, board: await leaderboard(env, football, scope, month, play), month });
+          return json(200, { ok: true, board: await leaderboard(env, football, scope, month, play, fixturesCms), month });
         }
         const playerId = cookieId(request) || headerId(request);
-        const match = publicMatch(fx, football.team);
+        const match = publicMatch(fx, football.team, play, fixturesCms);
         let mine = null;
         if (playerId && match) mine = await env.FANS.prepare('SELECT home_goals, away_goals, points FROM predictions WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first();
-        return json(200, { ok: true, match, mine, nextHome: publicMatch(nextHome(football), football.team), sponsors: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' } });
+        return json(200, { ok: true, match, mine, nextHome: publicMatch(nextHome(football), football.team, play, fixturesCms), points: pointsConfig(play), sponsors: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' } });
       }
       if (request.method !== 'POST') return json(405, { ok: false });
       if (!(await rateLimit(env, request, 20))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
@@ -504,6 +532,7 @@ export async function playApi(request, env, url, helpers) {
       if (!body || body.website) return json(body && body.website ? 200 : 400, { ok: !!(body && body.website) });
       const target = findFixture(football, line(body.match, 80)) || fx;
       if (!target) return json(400, { ok: false, error: 'No match to predict.' });
+      if (isFriendlyFixture(target, football.team, play, fixturesCms)) return json(409, { ok: false, error: 'Friendly: no points.' });
       if (locked(target)) return json(409, { ok: false, error: 'Predictions locked at kick-off.' });
       const home = Number(body.home), away = Number(body.away);
       if (![home, away].every(n => Number.isInteger(n) && n >= 0 && n < 20)) return json(400, { ok: false, error: 'Enter a score from 0 to 19.' });
@@ -512,7 +541,7 @@ export async function playApi(request, env, url, helpers) {
       const now = new Date().toISOString();
       await env.FANS.prepare('INSERT INTO predictions (player_id, match_id, home_goals, away_goals, points, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5) ON CONFLICT(player_id, match_id) DO UPDATE SET home_goals = ?3, away_goals = ?4, points = NULL, updated_at = ?5').bind(player.id, mid, home, away, now).run();
       await invalidateTableCache(env);
-      return withCookie(json(200, { ok: true, match: mid, home, away, nickname: player.nickname }), player.id, url);
+      return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), home, away, nickname: player.nickname }), player.id, url);
     }
 
     if (path === '/api/play/motm') {
@@ -547,11 +576,11 @@ export async function playApi(request, env, url, helpers) {
 
     if (path === '/api/play/manager') {
       const id = line(url.searchParams.get('match') || '', 80);
-      const fx = id ? findFixture(football, id) : nextOpen(football);
+      const fx = id ? findFixture(football, id) : nextCompetitive(football, play, fixturesCms);
       if (request.method === 'GET') {
         await scoreManagers(env, url, football, helpers);
         const playerId = cookieId(request) || headerId(request);
-        const match = publicMatch(fx, football.team);
+        const match = publicMatch(fx, football.team, play, fixturesCms);
         let mine = null, last = null, lineup = [];
         if (playerId && match) {
           mine = await env.FANS.prepare('SELECT formation, picks_json, hits FROM manager_picks WHERE player_id = ?1 AND match_id = ?2').bind(playerId, match.id).first();
@@ -564,6 +593,7 @@ export async function playApi(request, env, url, helpers) {
           mine: mine ? { formation: mine.formation, picks: JSON.parse(mine.picks_json || '[]'), hits: mine.hits } : null,
           last: last ? { formation: last.formation, picks: JSON.parse(last.picks_json || '[]') } : null,
           lineup,
+          points: pointsConfig(play),
           sponsors: { name: play.managerSponsorName || '', logo: play.managerSponsorLogo || '' },
         });
       }
@@ -573,6 +603,7 @@ export async function playApi(request, env, url, helpers) {
       if (!body || body.website) return json(body && body.website ? 200 : 400, { ok: !!(body && body.website) });
       const target = findFixture(football, line(body.match, 80)) || fx;
       if (!target) return json(400, { ok: false, error: 'No fixture to pick for.' });
+      if (isFriendlyFixture(target, football.team, play, fixturesCms)) return json(409, { ok: false, error: 'Friendly: no points.' });
       if (locked(target)) return json(409, { ok: false, error: 'Team picks locked at kick-off.' });
       const formation = line(body.formation, 12) || '4-4-2';
       const picks = Array.isArray(body.picks) ? body.picks.map(n => line(n, 40)).filter(Boolean) : [];
@@ -584,18 +615,27 @@ export async function playApi(request, env, url, helpers) {
       const now = new Date().toISOString();
       await env.FANS.prepare('INSERT INTO manager_picks (player_id, match_id, formation, picks_json, hits, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5) ON CONFLICT(player_id, match_id) DO UPDATE SET formation = ?3, picks_json = ?4, hits = NULL, updated_at = ?5').bind(player.id, mid, formation, JSON.stringify(picks), now).run();
       await invalidateTableCache(env);
-      return withCookie(json(200, { ok: true, match: mid, nickname: player.nickname }), player.id, url);
+      return withCookie(json(200, { ok: true, match: publicMatch(target, football.team, play, fixturesCms), formation, picks, nickname: player.nickname }), player.id, url);
+    }
+
+    if (path === '/api/play/event') {
+      if (request.method !== 'POST') return json(405, { ok: false });
+      if (!(await rateLimit(env, request, 40))) return json(429, { ok: false, error: 'Please wait a moment and try again.' });
+      const body = await readBody(request) || {};
+      if (body.website) return json(200, { ok: true });
+      const saved = await recordShareEvent(env, body.kind, body.game);
+      return json(saved ? 200 : 503, { ok: saved });
     }
 
     if (path === '/api/play/tables') {
       if (request.method !== 'GET') return json(405, { ok: false });
-      await scorePredictions(env, football, play);
+      await scorePredictions(env, football, play, fixturesCms);
       await scoreManagers(env, url, football, helpers);
       const scope = url.searchParams.get('scope') === 'season' ? 'season' : 'month';
       const month = url.searchParams.get('month') || londonDate().slice(0, 7);
       const game = url.searchParams.get('game') || 'shield';
       const youId = cookieId(request) || headerId(request);
-      const built = await buildTables(env, football, play, scope, month);
+      const built = await buildTables(env, football, play, scope, month, friendlyMatchIds(football, play, fixturesCms));
       return json(200, tablesResponse(built, game, youId, play));
     }
 

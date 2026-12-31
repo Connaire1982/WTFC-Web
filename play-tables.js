@@ -1,6 +1,6 @@
 // Play It league tables: per-game boards and the combined Supporters' Shield.
 // Points are calculated on the server from puzzle_results, predictions and manager_picks.
-// The team picker at /play/xi is not scored.
+// Manager challenge is the scored XI game. /play/xi redirects there.
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -167,27 +167,36 @@ async function puzzleRows(env, cfg, window) {
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
-async function predictorRows(env, window) {
+function excludeSql(ids, startIndex) {
+  if (!ids.length) return { sql: '', binds: [] };
+  return { sql: ` AND match_id NOT IN (${ids.map((_, i) => `?${startIndex + i}`).join(',')})`, binds: ids };
+}
+
+async function predictorRows(env, window, skipIds) {
+  const skip = excludeSql(skipIds || [], 3);
   const rows = (await env.FANS.prepare(
     `SELECT p.player_id, pl.nickname, SUM(COALESCE(p.points, 0)) AS pts, COUNT(*) AS played
      FROM predictions p
      JOIN play_players pl ON pl.player_id = p.player_id
      WHERE p.points IS NOT NULL
        AND substr(p.match_id, 1, 10) >= ?1 AND substr(p.match_id, 1, 10) <= ?2
+       ${skip.sql.replaceAll('match_id', 'p.match_id')}
      GROUP BY p.player_id, pl.nickname`
-  ).bind(window.start, window.end).all()).results || [];
+  ).bind(window.start, window.end, ...skip.binds).all()).results || [];
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
-async function managerRows(env, cfg, window) {
+async function managerRows(env, cfg, window, skipIds) {
+  const skip = excludeSql(skipIds || [], 4);
   const rows = (await env.FANS.prepare(
     `SELECT m.player_id, pl.nickname, SUM(COALESCE(m.hits, 0) * ?1) AS pts, COUNT(*) AS played
      FROM manager_picks m
      JOIN play_players pl ON pl.player_id = m.player_id
      WHERE m.hits IS NOT NULL
        AND substr(m.match_id, 1, 10) >= ?2 AND substr(m.match_id, 1, 10) <= ?3
+       ${skip.sql.replaceAll('match_id', 'm.match_id')}
      GROUP BY m.player_id, pl.nickname`
-  ).bind(cfg.managerPointsPerHit, window.start, window.end).all()).results || [];
+  ).bind(cfg.managerPointsPerHit, window.start, window.end, ...skip.binds).all()).results || [];
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
@@ -209,17 +218,18 @@ function combineShield(puzzle, predictor, manager, cfg) {
   return [...map.values()];
 }
 
-export async function buildTables(env, football, play, scope, month) {
+export async function buildTables(env, football, play, scope, month, skipIds) {
   const cfg = pointsConfig(play);
   const window = scope === 'season' ? seasonWindow(football, cfg) : monthWindow(month);
-  const key = `${scope}:${window.key}:${fingerprint(cfg, window)}`;
+  const skip = skipIds || [];
+  const key = `${scope}:${window.key}:${fingerprint(cfg, window)}:${skip.join(',')}`;
   const cached = await cacheGet(env, key);
   if (cached) return { ...cached, cached: true };
 
   const [puzzle, predictor, manager] = await Promise.all([
     puzzleRows(env, cfg, window),
-    predictorRows(env, window),
-    managerRows(env, cfg, window),
+    predictorRows(env, window, skip),
+    managerRows(env, cfg, window, skip),
   ]);
   const payload = {
     scope: scope === 'season' ? 'season' : 'month',
@@ -233,7 +243,7 @@ export async function buildTables(env, football, play, scope, month) {
       shield: combineShield(puzzle, predictor, manager, cfg),
     },
     tieBreak: 'Most points, then most played, then nickname A to Z. A remaining tie uses the anonymous player id, which is never shown.',
-    xiNote: 'Pick your team is for fun and is not scored, because there is no official result to mark against.',
+    xiNote: 'Manager challenge is the scored XI game. Pick your team now opens there.',
   };
   await cachePut(env, key, payload);
   return { ...payload, cached: false };

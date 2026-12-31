@@ -21,6 +21,7 @@
   "shieldManagerScale": 1,
   "seasonStart": "2026-07-01",
   "seasonEnd": "2027-06-30",
+  "noPointsMatches": [],
   "historyQuestions": [
     {
       "id": "founded-1987",

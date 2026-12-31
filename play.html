@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play It | Warrenpoint Town FC</title>
-<meta name="description" content="Free Warrenpoint Town games: daily puzzle, predictor league, pick your team and the weekly manager challenge.">
+<meta name="description" content="Free Warrenpoint Town games: daily puzzle, predictor league and the manager challenge.">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -45,12 +45,26 @@ input,select{font:17px Figtree,sans-serif;min-height:50px;padding:0 14px;border-
 .opts button[aria-pressed=true],.opts button.ok{background:var(--sky);border-color:var(--sky);color:var(--deep)}
 .board{width:100%;border-collapse:collapse} .board th,.board td{padding:8px 6px;border-bottom:1px solid #ffffff1f;text-align:left} .board th{color:var(--gold);font-weight:600}
 .board tr.you td{background:#3dc2ff22;color:#fff}
-.board .who{display:block;font-weight:600}.board .sub{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.board .who{display:block;font-weight:600}.board .sub{display:block;color:var(--soft);font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden}
+.how{background:var(--navy);border-radius:16px;padding:16px;display:grid;gap:10px}
+.how h2{font-size:32px}
+.how ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.how summary{cursor:pointer;font:400 32px/1 "Bebas Neue",sans-serif;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.pointsline{color:var(--gold);font-weight:600;margin:0}
 .tabs,.scopes{display:flex;flex-wrap:wrap;gap:8px}
 .tabs button,.scopes button{min-height:46px;padding:0 15px;border-radius:999px;border:2px solid #33479f;background:none;color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer}
 .tabs button[aria-pressed=true],.scopes button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--deep)}
 .mebox{background:var(--navy);border-radius:16px;padding:16px;display:grid;gap:8px}
 .mebox b{font:400 28px/1.05 "Bebas Neue",sans-serif}
+.shieldhub{display:grid;gap:10px;background:var(--navy);border-radius:16px;padding:18px;text-decoration:none;color:#fff}
+.shieldhub h2{font-size:36px}
+.shieldhub ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.shieldhub li{display:flex;justify-content:space-between;gap:10px}
+.saved{background:#3dc2ff22;border-radius:14px;padding:14px;color:#fff}
+.saved b{display:block;font:400 26px/1.05 "Bebas Neue",sans-serif;color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;min-width:min(320px,calc(100vw - 24px));background:var(--sky);color:var(--deep);border-radius:14px;padding:12px 16px;font-weight:700;text-align:center;box-shadow:0 8px 24px #0008}
+.toast.bad{background:var(--gold)}
 .need{background:#ffffff10;border-radius:14px;padding:14px;color:var(--gold)}
 .xi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:20px 40px;align-items:start}
 .side{display:grid;gap:22px}
@@ -78,7 +92,7 @@ dialog::backdrop{background:#00051ecc}
 #out img,#pout img,#mout img,#sout img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);border-radius:12px}
 #out .do,#pout .do,#mout .do,#sout .do{justify-content:center;margin-top:14px}
 .stack{display:grid;gap:16px}
-@media(max-width:480px){.slot u{left:-13px;top:-12px;min-width:24px;height:24px;padding:0 2px;font-size:15px}.slot em{right:-12px;top:-11px;width:22px;height:22px;font-size:16px}}
+@media(max-width:480px){.slot u{left:-13px;top:-12px;min-width:24px;height:24px;padding:0 2px;font-size:15px}.slot em{right:-12px;top:-11px;width:22px;height:22px;font-size:16px}.board th,.board td{padding:8px 4px}.board .sub{font-size:11px}}
 @media(max-width:560px){header{flex-wrap:wrap}header nav{width:100%}}
 @media(max-width:820px){.xi{grid-template-columns:minmax(0,1fr);gap:20px}.xi>.finish{order:3}}
 @media(min-width:821px){.finish{grid-column:1}.field{grid-column:2;grid-row:1/span 2}}
@@ -91,15 +105,19 @@ dialog::backdrop{background:#00051ecc}
 </header>
 <main>
  <section id="hub" class="hub">
-  <div><h1>Play It</h1><p class="lead">Free games for Warrenpoint Town fans. Come back between matches for a daily puzzle, score predictions and your own starting XI. No account needed.</p></div>
+  <div><h1>Play It</h1><p class="lead">Free games for Warrenpoint Town fans. Come back between matches for a daily puzzle, score predictions and the manager challenge. No account needed.</p></div>
+  <a class="shieldhub" href="/play/tables">
+   <h2>Supporters' Shield</h2>
+   <p class="lead">This month's combined table. Puzzle, predictor and manager points all count.</p>
+   <div id="hubshield">Loading table…</div>
+   <span class="btn p">Open the tables</span>
+  </a>
   <div class="game" id="hubgame"><div><b>Next match</b><small>Loading…</small></div></div>
   <p id="hubhome" class="note"></p>
   <div class="cards">
-   <a class="card" href="/play/tables"><h2>Supporters' Shield</h2><small>Combined table from the puzzle, predictor and manager challenge.</small></a>
    <a class="card" href="/play/puzzle"><h2>Daily Point puzzle</h2><small>A new puzzle each day, with a streak you can share.</small></a>
    <a class="card" href="/play/predict"><h2>Predictor league</h2><small>Predict the score before kick-off. Monthly and season tables.</small></a>
-   <a class="card" href="/play/manager"><h2>Manager challenge</h2><small>Pick an XI for the next fixture and see how many starters you got.</small></a>
-   <a class="card" href="/play/xi"><h2>Pick your team</h2><small>Choose a formation, pick a player for each place and share your team.</small></a>
+   <a class="card" href="/play/manager"><h2>Manager challenge</h2><small>Pick an XI for the next fixture, share the picture, and see how many starters you got.</small></a>
   </div>
   <div class="stack">
    <label>Leaderboard nickname<input id="nick" maxlength="24" autocomplete="off" placeholder="Nickname, not your real name"><span class="bad" id="nickb" role="alert" hidden></span></label>
@@ -111,21 +129,23 @@ dialog::backdrop{background:#00051ecc}
 
  <section id="puzzle" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Daily Point puzzle</h1><p class="lead" id="puzzdate">Loading today's puzzle…</p></div>
+  <div><h1>Daily Point puzzle</h1><p class="lead" id="puzzdate">Loading today's puzzle…</p><p class="pointsline" id="puzzpts"></p></div>
   <div class="sponsor" id="puzzspon" hidden></div>
   <p id="streak" class="lead"></p>
+  <div class="saved" id="puzzentry" hidden></div>
   <div id="puzzbox" class="stack"></div>
   <p class="need" id="puzzmsg" hidden></p>
   <div class="do" id="puzzshare" hidden><button class="btn p" type="button" id="puzzcard">Make a result card</button><button class="btn g" type="button" id="puzztext">Share result</button></div>
-  <p><a href="/play/tables?game=puzzle">Puzzle table</a></p>
+  <p><a class="btn g" href="/play/tables?game=puzzle">Puzzle table</a></p>
  </section>
 
  <section id="predict" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Predictor league</h1><p class="lead">Predict Warrenpoint Town's score before kick-off. Predictions lock on the server at kick-off. Exact score 5 points, correct result 3 points.</p></div>
+  <div><h1>Predictor league</h1><p class="lead">Predict Warrenpoint Town's score before kick-off. Predictions lock on the server at kick-off. League and cup games count. Friendlies do not.</p><p class="pointsline" id="predpts"></p></div>
   <div class="sponsor" id="predspon" hidden></div>
   <div class="game" id="predgame"><div><b>Next match</b><small>Loading…</small></div></div>
   <p id="predhome"></p>
+  <div class="saved" id="predentry" hidden></div>
   <form id="predform" class="stack">
    <label>Warrenpoint Town<input name="home" type="number" min="0" max="19" required></label>
    <label>Opponents<input name="away" type="number" min="0" max="19" required></label>
@@ -133,7 +153,7 @@ dialog::backdrop{background:#00051ecc}
   </form>
   <p class="need" id="predmsg" hidden></p>
   <p><a class="btn g" id="predmatch" href="/#fixtures">Open match centre</a></p>
-  <p><a href="/play/tables?game=predictor">Predictor table</a></p>
+  <p><a class="btn g" href="/play/tables?game=predictor">Predictor table</a></p>
   <h2>This month</h2>
   <div id="monthboard"></div>
   <h2>Season</h2>
@@ -142,9 +162,10 @@ dialog::backdrop{background:#00051ecc}
 
  <section id="manager" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Manager challenge</h1><p class="lead">Pick an XI for the next fixture. After the match we compare your picks with the official starting line-up.</p></div>
+  <div><h1>Manager challenge</h1><p class="lead">Pick an XI for the next fixture from the squad. After the match we compare your picks with the official starting line-up. You can share the team picture. League and cup games count. Friendlies do not.</p><p class="pointsline" id="manpts"></p></div>
   <div class="sponsor" id="manspon" hidden></div>
   <div class="game" id="mangame"><div><b>Next match</b><small>Loading…</small></div></div>
+  <div class="saved" id="manentry" hidden></div>
   <div class="do"><button class="btn g" type="button" id="mancopy">Copy last XI</button></div>
   <div class="xi">
    <div class="side">
@@ -155,14 +176,18 @@ dialog::backdrop{background:#00051ecc}
     <p id="mcount" aria-live="polite"></p>
     <p class="need" id="manmsg" hidden></p>
     <div class="do"><button class="btn p" type="button" id="mansave">Save my XI</button><button class="btn g" type="button" id="mancard">Share picture</button></div>
-    <p><a href="/play/tables?game=manager">Manager table</a></p>
+    <p><a class="btn g" href="/play/tables?game=manager">Manager table</a></p>
    </div>
   </div>
  </section>
 
  <section id="tables" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Supporters' Shield</h1><p class="lead">Each game has its own table. Puzzle, predictor and manager points combine into one Supporters' Shield. Games are free. Tables show nicknames only.</p></div>
+  <div><h1>Supporters' Shield</h1><p class="lead">Each game has its own table. Puzzle, predictor and manager points combine into one Supporters' Shield. Games are free. Tables show nicknames only. Top the Shield for bragging rights at Milltown.</p></div>
+  <details class="how" id="howpoints" open>
+   <summary>How points work</summary>
+   <div id="howbody">Loading the current points…</div>
+  </details>
   <div class="sponsor" id="shieldspon" hidden></div>
   <div class="scopes" id="tablescope" role="group" aria-label="Table period">
    <button type="button" data-scope="month" aria-pressed="true">This month</button>
@@ -178,46 +203,17 @@ dialog::backdrop{background:#00051ecc}
   <div class="mebox" id="tableme" hidden></div>
   <div id="tableboard"></div>
   <p class="note" id="tablerule"></p>
-  <p class="note" id="tablexi"></p>
   <p class="need" id="tablemsg" hidden></p>
   <div class="do"><button class="btn p" type="button" id="shieldcard" hidden>Share my Shield position</button></div>
  </section>
-
- <section id="xi" hidden>
-  <p><a href="/play">Back to Play It</a></p>
-  <div class="xi">
-   <div class="side">
-    <div><h1>Play it: pick your team</h1><p class="lead">You're the manager. Choose a formation, pick a player for each position and share your team.</p></div>
-    <div class="game" id="game"><div><b>Next match</b><small>Loading…</small></div></div>
-    <label>Nickname (shown on the picture)<input id="who" maxlength="24" autocomplete="off" placeholder="Nickname"><span class="bad" id="whob" role="alert" hidden></span></label>
-    <label>Team name (optional)<input id="tn" maxlength="28" autocomplete="off" placeholder="For example, Milltown Marvels"><span class="bad" id="tnb" role="alert" hidden></span></label>
-    <div><h2 id="fh">Formation</h2><div class="forms" id="forms" role="group" aria-labelledby="fh"></div></div>
-   </div>
-   <div class="field"><div class="pitch" id="pitch"></div></div>
-   <div class="side finish">
-    <div class="score"><output id="score">–</output><div><b>Team score</b><span id="count" aria-live="polite"></span><a href="/ratings" style="display:block;color:var(--sky);font-size:15px">How ratings work</a></div></div>
-    <p id="msg" role="status" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
-    <div class="do"><button class="btn p" id="go">Make my picture</button><button class="btn g" id="clear">Start again</button></div>
-    <p class="note">Your team and picture stay on this device. The team score is the average of your players' ratings, with a set score for New players. Pick your team is not part of the Supporters' Shield, because there is no official result to mark against. The club only gets your name and email if you sign up. <a href="/privacy">Privacy notice</a></p>
-   </div>
-  </div>
- </section>
 </main>
-<dialog id="pick" aria-labelledby="ph"><div class="top"><h2 id="ph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="opts" style="margin-bottom:12px"></div><div class="list" id="list"></div></dialog>
-<dialog id="join" aria-labelledby="jh"><div class="top"><h2 id="jh">Get news from the 'Point</h2><button class="x" aria-label="Close">×</button></div>
- <form id="jf" novalidate style="display:grid;gap:16px"><label>Your email address<input name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></label>
- <label class="tick"><input name="consent" type="checkbox" required><span>Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.</span></label>
- <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
- <p id="jerr" role="alert" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
- <button class="btn p" id="jgo">Sign up and make my picture</button><button class="btn g" type="button" id="jno">No thanks, just make my picture</button>
- <p class="note">You can stop the emails at any time. Marketing consent is optional and separate from the games. <a href="/privacy" target="_blank">Privacy notice</a></p></form></dialog>
-<dialog id="out" aria-labelledby="oh"><div class="top"><h2 id="oh">Your starting XI</h2><button class="x" aria-label="Close">×</button></div><img id="pic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="share">Share</button><button class="btn g" id="save">Save picture</button></div></dialog>
+<dialog id="mpick" aria-labelledby="mph"><div class="top"><h2 id="mph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="mopts" style="margin-bottom:12px"></div><div class="list" id="mlist"></div></dialog>
 <dialog id="pout" aria-labelledby="poh"><div class="top"><h2 id="poh">Puzzle result</h2><button class="x" aria-label="Close">×</button></div><img id="ppic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="pshare">Share</button><button class="btn g" id="psave">Save picture</button></div></dialog>
 <dialog id="mout" aria-labelledby="moh"><div class="top"><h2 id="moh">Your manager XI</h2><button class="x" aria-label="Close">×</button></div><img id="mpic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="mshare">Share</button><button class="btn g" id="msave">Save picture</button></div></dialog>
 <dialog id="sout" aria-labelledby="soh"><div class="top"><h2 id="soh">My Shield position</h2><button class="x" aria-label="Close">×</button></div><img id="spic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="sshare">Share</button><button class="btn g" id="ssave">Save picture</button></div></dialog>
-<dialog id="mpick" aria-labelledby="mph"><div class="top"><h2 id="mph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="list" id="mlist"></div></dialog>
+<div id="toast" class="toast" hidden role="status"></div>
 <script src="/cards.js?v=3970bf3c18"></script>
 <script src="/words.js?v=4a9dd03c81"></script>
-<script src="/play.js?v=f6731e7134"></script>
+<script src="/play.js?v=53b910dd13"></script>
 </body>
 </html>
