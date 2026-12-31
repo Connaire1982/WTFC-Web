@@ -10,6 +10,12 @@ function ddmmyyyy(iso) {
   const [y, m, d] = String(iso || '').slice(0, 10).split('-');
   return d && m && y ? `${d}-${m}-${y}` : '';
 }
+function ukStamp(value) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(value));
+  const get = type => (parts.find(p => p.type === type) || {}).value || '';
+  return `${get('day')}-${get('month')}-${get('year')} ${get('hour')}:${get('minute')}`;
+}
 function addDays(iso, n) {
   const d = new Date(iso + 'T12:00:00Z');
   d.setUTCDate(d.getUTCDate() + n);
@@ -270,7 +276,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
  <p class="note">Preview and local hosts store transactional emails here instead of sending them. Production sending stays off unless EMAIL_SENDING_ENABLED is set.</p>
  ${(stats.outbox || []).length ? `<div class="outbox">${stats.outbox.map(m => {
     const links = [...String(m.text_body || '').matchAll(/https?:\/\/[^\s]+/g)].map(x => x[0]);
-    return `<article><p><strong>${esc(m.subject)}</strong></p><p class="note">${esc(m.created_at)} · ${esc(m.recipient)} · ${esc(m.kind)}</p>${links.map(href => `<a href="${esc(href)}">${esc(href.includes('/play/unsubscribe') ? 'Unsubscribe link' : href.includes('/play/confirm') ? 'Confirm link' : 'Email link')}</a>`).join('')}</article>`;
+    return `<article><p><strong>${esc(m.subject)}</strong></p><p class="note">${esc(ukStamp(m.created_at))} · ${esc(m.recipient)} · ${esc(m.kind)}</p>${links.map(href => `<a href="${esc(href)}">${esc(href.includes('/play/unsubscribe') ? 'Unsubscribe link' : href.includes('/play/confirm') ? 'Confirm link' : 'Email link')}</a>`).join('')}</article>`;
   }).join('')}</div>` : '<p class="note">The outbox is empty.</p>'}
  <h2>How the numbers are counted</h2>
  <p class="note">Active players are counted by anonymous player id from puzzle results, predictions, Man of the Match votes and manager XIs. New players are ids first stored in the last 30 days. Returning players are active ids that were already on record. Page views are daily totals for /play pages, with no IP address, cookie or player id stored. Share cards and share clicks are daily totals only. Sponsor challenge figures are totals only.</p>

@@ -58,6 +58,8 @@ If `0005` is not applied yet, scoring still uses CMS records and does not call A
 
 `0011_checkin_perf.sql` adds short-lived check-in token expiry, an unsubscribe-mail flag, and indexes for hub and table queries.
 
+`0012_table_snapshots.sql` adds precomputed monthly and season table snapshots, per-player game points, and a score-run log. Hub and tables read these rows instead of scoring on every request.
+
 If these files are not applied yet, the existing Play It games keep working.
 
 ## Apply locally

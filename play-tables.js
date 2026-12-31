@@ -250,6 +250,44 @@ function combineShield(puzzle, predictor, manager, scorer, fantasy, bingo, cfg) 
   return [...map.values()];
 }
 
+export async function readTableSnapshot(env, scope, period) {
+  try {
+    const row = await env.FANS.prepare('SELECT payload, updated_at FROM play_table_snapshots WHERE scope = ?1 AND period = ?2').bind(scope, period).first();
+    if (!row) return null;
+    return { ...JSON.parse(row.payload), snapshot: true, updated_at: row.updated_at };
+  } catch (e) {
+    if (missingTable(e)) return null;
+    throw e;
+  }
+}
+
+export async function writeTableSnapshot(env, built) {
+  const scope = built.scope === 'season' ? 'season' : 'month';
+  const period = built.window && built.window.key;
+  if (!period) return;
+  const now = new Date().toISOString();
+  try {
+    await env.FANS.prepare(
+      'INSERT INTO play_table_snapshots (scope, period, payload, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(scope, period) DO UPDATE SET payload = ?3, updated_at = ?4'
+    ).bind(scope, period, JSON.stringify(built), now).run();
+    const games = built.games || {};
+    const stmts = [];
+    for (const game of ['puzzle', 'predictor', 'manager', 'scorer', 'fantasy', 'bingo', 'shield']) {
+      for (const row of games[game] || []) {
+        stmts.push(env.FANS.prepare(
+          `INSERT INTO play_player_game_points (player_id, scope, period, game, nickname, points, played, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+           ON CONFLICT(player_id, scope, period, game) DO UPDATE SET nickname = ?5, points = ?6, played = ?7, updated_at = ?8`
+        ).bind(row.player_id, scope, period, game, row.nickname || '', Number(row.points) || 0, Number(row.played) || 0, now));
+      }
+    }
+    if (stmts.length && env.FANS.batch) await env.FANS.batch(stmts);
+    else for (const stmt of stmts) await stmt.run();
+  } catch (e) {
+    if (!missingTable(e)) console.error('play table snapshot write failed', String(e));
+  }
+}
+
 export async function buildTables(env, football, play, scope, month, skipIds) {
   const cfg = pointsConfig(play);
   const window = scope === 'season' ? seasonWindow(football, cfg) : monthWindow(month);
@@ -284,7 +322,16 @@ export async function buildTables(env, football, play, scope, month, skipIds) {
     xiNote: 'Manager challenge is the scored XI game. Pick your team now opens there.',
   };
   await cachePut(env, key, payload);
+  await writeTableSnapshot(env, payload);
   return { ...payload, cached: false };
+}
+
+export async function loadTables(env, football, play, scope, month, skipIds) {
+  const cfg = pointsConfig(play);
+  const window = scope === 'season' ? seasonWindow(football, cfg) : monthWindow(month);
+  const snap = await readTableSnapshot(env, scope === 'season' ? 'season' : 'month', window.key);
+  if (snap && snap.games) return snap;
+  return buildTables(env, football, play, scope, month, skipIds);
 }
 
 export function tablesResponse(built, game, youId, play) {

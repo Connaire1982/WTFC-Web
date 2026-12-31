@@ -55,6 +55,7 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 4. `migrations/0009_rewards_sponsors_history.sql`
 5. `migrations/0010_prizes.sql`
 6. `migrations/0011_checkin_perf.sql`
+7. `migrations/0012_table_snapshots.sql`
 
 ## Go-live checklist
 

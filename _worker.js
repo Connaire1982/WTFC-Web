@@ -12,7 +12,7 @@
 // POST /api/contact, POST /api/signup, GET /api/calendar.ics, GET/POST /api/polls,
 // and /api/play/* for the Play It games hub.
 
-import { playApi } from './play-api.js';
+import { playApi, rescorePlay } from './play-api.js';
 import { playStats, recordPageView } from './play-stats.js';
 import { refreshPlayMatchData } from './play-extra.js';
 import { confirmSignup, createCrmSync, createEmailSender, requestSignup, unsubscribeSignup } from './play-mail.js';
@@ -555,6 +555,14 @@ export default {
     return injectPreview(await injectBeacon(await handle(request, env), env), url);
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(refreshPlayMatchData(env, { football, readJson, askFootballApi }));
+    ctx.waitUntil((async () => {
+      const helpers = { football, readJson, askFootballApi };
+      await refreshPlayMatchData(env, helpers);
+      const url = new URL('https://warrenpointtownfc.co.uk/');
+      const data = await football(env, url) || { fixtures: [], team: 5355, season: 2026 };
+      helpers.play = await readJson(env, url, '/content/play.json') || {};
+      helpers.fixturesCms = await readJson(env, url, '/content/fixtures.json') || { matches: [] };
+      await rescorePlay(env, url, data, helpers);
+    })());
   },
 };
