@@ -179,7 +179,6 @@ content:
       - { name: managerName, label: Manager name shown on the Manager challenge, type: string }
       - { name: managerPhoto, label: Manager cut-out photo (transparent WebP or PNG), type: image, options: { media: photos } }
       - { name: managerPhotoFallback, label: Manager photo fallback if the cut-out is missing, type: image, options: { media: photos } }
-      - { name: managerCredit, label: Manager photo credit, type: string }
       - { name: managerHook, label: Short Manager challenge hook, type: string }
       - { name: managerSponsorName, label: Manager challenge sponsor name (leave blank until a sponsor is confirmed), type: string }
       - { name: managerSponsorLogo, label: Manager challenge sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }

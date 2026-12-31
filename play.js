@@ -147,10 +147,9 @@ async function boot() {
   const gaffer = status && status.manager;
   if (gaffer) {
     const photo = gaffer.photo || '/img/play/gary-boyle-720.webp';
-    ['managercardpic', 'gafferpic'].forEach(id => { const img = $(id); if (img) { img.src = photo; img.alt = `${gaffer.name || 'Manager'}, Warrenpoint Town manager`; img.onerror = () => { img.onerror = null; img.src = gaffer.fallback || '/img/play/gary-boyle-900.webp'; }; } });
+    ['managercardpic', 'gafferpic'].forEach(id => { const img = $(id); if (img) { img.src = photo; img.alt = `Warrenpoint Town manager ${gaffer.name || 'Gary Boyle'}`; img.onerror = () => { img.onerror = null; img.src = gaffer.fallback || '/img/play/gary-boyle-900.webp'; }; } });
     if ($('managerhook')) $('managerhook').textContent = `${gaffer.hook || 'Think like the gaffer'}. Pick ${gaffer.name || 'the manager'}'s XI.`;
     if ($('gafferhook')) $('gafferhook').textContent = `${gaffer.hook || 'Think like the gaffer'}. Pick ${gaffer.name || 'the manager'}'s XI. Bragging rights only.`;
-    if ($('gaffercredit')) $('gaffercredit').textContent = gaffer.credit || 'Photo: Warrenpoint Town FC';
   }
   try {
     const d = await fetch('/content/squad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject());

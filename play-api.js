@@ -516,7 +516,6 @@ export async function playApi(request, env, url, helpers) {
         name: play.managerName || 'Gary Boyle',
         photo: play.managerPhoto || '/img/play/gary-boyle-420.webp',
         fallback: play.managerPhotoFallback || '/img/play/gary-boyle-900.webp',
-        credit: play.managerCredit || 'Photo: Warrenpoint Town FC',
         hook: play.managerHook || 'Think like the gaffer',
       },
     });

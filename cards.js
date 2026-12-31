@@ -121,7 +121,6 @@ async function team({ formation, picks, captain, manager, teamName, fixture, mat
   if (crest) g.drawImage(crest, 40, 34, 150, 150);
   const wide = 820 - (opp ? 160 : 0) - (score ? 160 : 0);
   text(g, teamName ? teamName : manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, Math.min(wide, 560));
-  if (gaffer && gaffer.credit) text(g, gaffer.credit, 40, 1336, 18, 500, { font: BODY, weight: 600, color: '#cfe3f3' });
   text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, wide, { font: BODY, weight: 600, color: SKY });
   text(g, `Formation ${formation}${teamName && manager ? `  ·  Picked by ${manager}` : ''}`, 216, 182, 26, wide, { font: BODY, weight: 600, color: GOLD });
   if (opp) { g.fillStyle = '#fff'; g.beginPath(); g.arc(964, 109, 70, 0, 7); g.fill(); const k = 96 / Math.max(opp.width, opp.height); g.drawImage(opp, 964 - opp.width * k / 2, 109 - opp.height * k / 2, opp.width * k, opp.height * k); }
