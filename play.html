@@ -75,7 +75,14 @@ main{max-width:1100px;margin:auto;padding:24px 16px 60px}
 .gaffer h1{font-size:36px;color:#fff}
 .gaffer .lead,.gaffer .note{color:#fff;font-size:15px;line-height:1.35}
 .gaffer .pointsline{color:var(--gold);font-size:14px}
-@media(max-width:560px){.gaffer{height:280px}.gaffer .lead:last-of-type{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+@media(max-width:560px){
+.gaffer{height:auto;grid-template-columns:minmax(0,1fr) 88px;gap:4px;padding:8px}
+.gaffer>div{overflow:visible;padding:10px 12px}
+.gaffer picture,.gaffer img{width:88px}
+.gaffer h1{font-size:32px;line-height:.95}
+.gaffer .lead{display:block;overflow:visible;font-size:14px;line-height:1.3;margin:6px 0 0;-webkit-line-clamp:unset}
+.gaffer .pointsline{line-height:1.3;margin:6px 0 0}
+}
 .gcard.scorer{background:linear-gradient(-45deg,#000D52,#00FF87,#3DC2FF)}
 .gcard.fantasy{background:linear-gradient(-45deg,#000D52,#FFDB7D,#3DC2FF)}
 .gcard.bingo{background:linear-gradient(-45deg,#000a3f,#3DC2FF,#FFDB7D)}
@@ -350,8 +357,8 @@ dialog::backdrop{background:#00051ecc}
 <dialog id="gout" aria-labelledby="goh"><div class="top"><h2 id="goh">Share card</h2><button class="x" aria-label="Close">×</button></div><img id="gpic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="gshare">Share</button><button class="btn g" id="gsave">Save picture</button><button class="btn g" id="gstory">Story size</button></div></dialog>
 <div id="toast" class="toast" hidden role="status"></div>
 <script src="/countdown.js"></script>
-<script src="/cards.js?v=3970bf3c18"></script>
+<script src="/cards.js?v=28fe77a031"></script>
 <script src="/words.js?v=4a9dd03c81"></script>
-<script src="/play.js?v=c0untdown1"></script>
+<script src="/play.js?v=554c829496"></script>
 </body>
 </html>

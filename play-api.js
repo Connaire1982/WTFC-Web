@@ -825,7 +825,13 @@ export async function playApi(request, env, url, helpers) {
       const key = request.headers.get('X-Stats-Key') || '';
       if (!env.STATS_KEY || key !== env.STATS_KEY) return json(401, { ok: false, error: 'Authentication required' });
       const result = await refreshPlayMatchData(env, helpers);
-      return json(result.ok ? 200 : 409, result);
+      const status = result.ok ? 200 : result.rateLimited ? 429 : Array.isArray(result.fixtures) ? 503 : 409;
+      const response = json(status, result);
+      if (result.retryAfter) {
+        const seconds = Math.ceil((Date.parse(result.retryAfter) - Date.now()) / 1000);
+        if (seconds > 0) response.headers.set('Retry-After', String(seconds));
+      }
+      return response;
     }
 
     if (path === '/api/play/tables') {

@@ -228,12 +228,17 @@ async function noteApiFailure(env, err) {
 }
 
 async function askPlayApi(env, helpers, path) {
-  const gate = await takeBudget(env);
-  if (!gate.ok) throw new Error(gate.reason);
   try {
-    return await helpers.askFootballApi(env, path);
+    const gate = await takeBudget(env);
+    if (!gate.ok) throw new Error(gate.reason);
+    try {
+      return await helpers.askFootballApi(env, path);
+    } catch (e) {
+      await noteApiFailure(env, e);
+      throw e;
+    }
   } catch (e) {
-    await noteApiFailure(env, e);
+    if (helpers.apiErrors) helpers.apiErrors.push(String(e && e.message || e));
     throw e;
   }
 }
@@ -364,6 +369,10 @@ export async function loadFacts(env, url, data, fx, helpers, matchId) {
   if (facts.source !== 'cms') facts.gaps.push('No CMS match record, so only the final score can be used.');
   facts.fixtureId = (saved && saved.fixture_id) || fx.id || (saved && saved.facts_json && JSON.parse(saved.facts_json).fixtureId) || null;
   facts.apiCheckedAt = saved && saved.facts_json ? JSON.parse(saved.facts_json).apiCheckedAt || null : null;
+  if (saved && saved.facts_json) {
+    const previous = storedApiResult(JSON.parse(saved.facts_json));
+    if (previous) facts.apiResult = previous;
+  }
   facts.changed = true;
   await saveFacts(env, matchId, facts.fixtureId, facts);
   return facts;
@@ -374,7 +383,54 @@ function fixtureAgeMs(fx) {
   return Number.isFinite(then) ? Date.now() - then : Infinity;
 }
 
+const API_FAILURES = ['rate_limited', 'budget_exhausted', 'error', 'unavailable'];
+
+function classifyApiError(message) {
+  const text = String(message || '');
+  const status = /429|rate.?limit|too many/i.test(text) ? 'rate_limited'
+    : /budget of .* is used up/i.test(text) ? 'budget_exhausted' : 'error';
+  return { status, message: text };
+}
+
+// Include results recorded by deployments before structured refresh status existed.
+function storedApiResult(facts) {
+  if (facts.apiResult) return facts.apiResult;
+  if (!facts.apiCheckedAt) return null;
+  const gaps = (facts.gaps || []).filter(g => /API-Football|API_FOOTBALL_KEY|CMS match record kept as the main source/.test(g));
+  const last = gaps[gaps.length - 1] || '';
+  if (/API-Football (events could not be loaded|fixture lookup failed):/.test(last)) return classifyApiError(last);
+  if (/API-Football returned no events or line-ups/.test(last)) return { status: 'empty', message: last };
+  if (facts.source === 'api' || /CMS match record kept/.test(last)) return { status: 'updated', message: last || 'API-Football data loaded.' };
+  return { status: 'unavailable', message: last || 'Previous API-Football refresh result is unknown.' };
+}
+
 async function applyApiFacts(env, data, fx, helpers, facts, matchId) {
+  const eligible = FINISHED.includes(fx.status) && fixtureAgeMs(fx) <= API_STOP_MS
+    && !(facts.apiCheckedAt && Date.now() - Date.parse(facts.apiCheckedAt) < API_RETRY_MS);
+  const previousErrors = helpers.apiErrors ? helpers.apiErrors.length : 0;
+  const result = await loadApiFacts(env, data, fx, helpers, facts, matchId);
+  if (!eligible) return result;
+  const errors = helpers.apiErrors ? helpers.apiErrors.slice(previousErrors) : [];
+  let outcome;
+  if (errors.length) {
+    outcome = classifyApiError(errors[errors.length - 1]);
+  } else if (!result.fixtureId || !env.API_FOOTBALL_KEY || !helpers.askFootballApi) {
+    outcome = { status: 'unavailable', message: result.lookup || (!env.API_FOOTBALL_KEY ? 'No API_FOOTBALL_KEY, so API-Football was not checked.' : 'API-Football is unavailable for this fixture.') };
+  } else if (result.lastApiEmpty) {
+    outcome = { status: 'empty', message: 'API-Football returned no events or line-ups for this fixture.' };
+  } else {
+    outcome = { status: 'updated', message: 'API-Football data loaded.' };
+  }
+  outcome.checkedAt = result.apiCheckedAt;
+  if (outcome.status === 'rate_limited') {
+    const budget = await budgetState(env);
+    outcome.retryAfter = budget.backoffUntil > Date.now() ? new Date(budget.backoffUntil).toISOString() : null;
+  }
+  result.apiResult = outcome;
+  return result;
+}
+
+async function loadApiFacts(env, data, fx, helpers, facts, matchId) {
   if (!FINISHED.includes(fx.status)) return facts;
   if (fixtureAgeMs(fx) > API_STOP_MS) {
     facts.gaps = (facts.gaps || []).filter(g => !/API-Football/.test(g));
@@ -382,6 +438,7 @@ async function applyApiFacts(env, data, fx, helpers, facts, matchId) {
     return facts;
   }
   if (facts.apiCheckedAt && Date.now() - Date.parse(facts.apiCheckedAt) < API_RETRY_MS) return facts;
+  facts.lastApiEmpty = false;
   const lookup = await fixtureIdFor(env, data, fx, helpers, facts.fixtureId);
   facts.fixtureId = lookup.id;
   facts.lookup = lookup.note;
@@ -396,6 +453,7 @@ async function applyApiFacts(env, data, fx, helpers, facts, matchId) {
     const lines = await cachedApi(env, helpers, `fx-lineups-${lookup.id}`, `/fixtures/lineups?fixture=${lookup.id}`);
     if (!(events && events.length) && !(lines && lines.length)) {
       facts.gaps.push('API-Football returned no events or line-ups for this fixture, so the CMS record was kept.');
+      facts.lastApiEmpty = true;
       console.error('empty API-Football events and line-ups', matchId, lookup.id);
       return facts;
     }
@@ -567,27 +625,95 @@ export async function refreshPlayMatchData(env, helpers) {
   try {
     const data = await helpers.football(env, url) || { fixtures: [], team: 5355, season: 2026 };
     const play = helpers.play || await helpers.readJson(env, url, '/content/play.json') || {};
-    helpers = { ...helpers, play };
+    helpers = { ...helpers, play, apiErrors: [] };
     const cfg = extraConfig(play);
     const squad = await helpers.readJson(env, url, '/content/squad.json') || { players: [] };
     let checked = 0;
+    const fixtures = [];
+    const initialBudget = await budgetState(env);
     for (const fx of data.fixtures || []) {
       if (!FINISHED.includes(fx.status)) continue;
       if (fixtureAgeMs(fx) > API_STOP_MS) continue;
       const id = `${fx.date}-${String((fx.home.id === data.team ? fx.away.name : fx.home.name) || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
       let facts = await loadFacts(env, url, data, fx, helpers, id);
       const before = JSON.stringify({ fixtureId: facts.fixtureId, source: facts.source, goals: facts.townGoals, lineup: facts.lineup });
+      const skipped = !!(facts.apiCheckedAt && Date.now() - Date.parse(facts.apiCheckedAt) < API_RETRY_MS);
       facts = await applyApiFacts(env, data, fx, helpers, facts, id);
+      const outcome = storedApiResult(facts) || { status: 'unavailable', message: 'No API-Football result was recorded.' };
+      const effective = outcome.status;
+      const nextCheck = facts.apiCheckedAt ? new Date(Date.parse(facts.apiCheckedAt) + API_RETRY_MS).toISOString() : null;
+      const fixture = {
+        id, fixtureId: facts.fixtureId || null,
+        status: skipped ? 'skipped' : effective,
+        message: skipped ? 'Not checked again yet. Previous refresh: ' + (outcome.message || effective) : (outcome.message || ''),
+        rateLimited: effective === 'rate_limited',
+        retryAfter: skipped ? nextCheck : (API_FAILURES.includes(effective) ? nextCheck : null),
+        checkedAt: facts.apiCheckedAt || null,
+        source: facts.source,
+      };
+      if (skipped) fixture.previousStatus = effective;
+      fixtures.push(fixture);
       const after = JSON.stringify({ fixtureId: facts.fixtureId, source: facts.source, goals: facts.townGoals, lineup: facts.lineup });
       facts.changed = before !== after || facts.changed;
       await saveFacts(env, id, facts.fixtureId, facts);
       if (facts.changed) await recomputeMatch(env, id, facts, cfg, squad);
       checked += 1;
     }
-    return { ok: true, checked };
+    const budget = await budgetState(env);
+    const backoff = budget.backoffUntil > Date.now() ? new Date(budget.backoffUntil).toISOString() : null;
+    for (const f of fixtures) {
+      if (f.rateLimited && backoff && (!f.retryAfter || backoff > f.retryAfter)) f.retryAfter = backoff;
+    }
+    const failed = fixtures.filter(f => API_FAILURES.includes(f.previousStatus || f.status));
+    const rateLimited = failed.some(f => f.rateLimited);
+    const retries = failed.map(f => f.retryAfter).filter(t => t && Date.parse(t) > Date.now()).sort();
+    const result = {
+      ok: failed.length === 0,
+      checked,
+      rateLimited,
+      retryAfter: retries.length ? retries[retries.length - 1] : null,
+      backoffUntil: backoff,
+      requestsUsed: initialBudget.day === budget.day ? Math.max(0, budget.used - initialBudget.used) : budget.used,
+      fixtures,
+    };
+    if (failed.length) result.reason = rateLimited
+      ? 'API-Football rate limited the refresh. Some fixtures have not been refreshed successfully.'
+      : 'Some fixtures could not be refreshed from API-Football.';
+    return result;
   } finally {
     await clearRefreshLock(env);
   }
+}
+
+export async function playRefreshStatus(env) {
+  const out = { fixtures: [], budget: null };
+  if (!env.FANS) return out;
+  try {
+    const budget = await budgetState(env);
+    const backoff = budget.backoffUntil > Date.now() ? new Date(budget.backoffUntil).toISOString() : null;
+    out.budget = { used: budget.used, limit: PLAY_API_BUDGET, backoffUntil: backoff };
+    const rows = await env.FANS.prepare('SELECT match_id, fixture_id, facts_json, source FROM play_match_facts ORDER BY match_id DESC').all();
+    for (const row of rows.results || []) {
+      if (fixtureAgeMs({ date: String(row.match_id).slice(0, 10) }) > API_STOP_MS) continue;
+      let facts;
+      try { facts = JSON.parse(row.facts_json); } catch (e) { continue; }
+      const result = storedApiResult(facts);
+      if (!result) continue;
+      const checkedAt = result.checkedAt || facts.apiCheckedAt || null;
+      const next = Math.max(
+        checkedAt ? Date.parse(checkedAt) + API_RETRY_MS : 0,
+        result.status === 'rate_limited' ? budget.backoffUntil : 0
+      );
+      out.fixtures.push({
+        id: row.match_id, status: result.status, message: result.message || '',
+        checkedAt, retryAfter: next > Date.now() ? new Date(next).toISOString() : null,
+      });
+    }
+  } catch (e) {
+    if (!missingTable(e)) throw e;
+    out.unavailable = true;
+  }
+  return out;
 }
 
 export async function matchDataWarnings(env, url, data, helpers) {
