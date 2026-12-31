@@ -178,7 +178,22 @@ content:
       - { name: predictorSponsorLogo, label: Predictor league sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
       - { name: managerSponsorName, label: Manager challenge sponsor name (leave blank until a sponsor is confirmed), type: string }
       - { name: managerSponsorLogo, label: Manager challenge sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
+      - { name: shieldSponsorName, label: Supporters' Shield sponsor name (leave blank until a sponsor is confirmed), type: string }
+      - { name: shieldSponsorLogo, label: Supporters' Shield sponsor logo (leave blank to hide the slot), type: image, options: { media: photos } }
       - { name: motmWindowHours, label: Hours that Man of the Match stays open after full time, type: number }
+      - { name: puzzleSolvePoints, label: Daily puzzle points for a solve, type: number }
+      - { name: puzzleGuessPenalty, label: Daily puzzle points taken off for each extra guess, if the puzzle later allows more than one guess, type: number }
+      - { name: puzzleMinSolvePoints, label: Lowest puzzle points for a solve after extra guesses, type: number }
+      - { name: puzzleStreakEvery, label: Award the puzzle streak bonus every this many days, type: number }
+      - { name: puzzleStreakBonus, label: Puzzle streak bonus points, type: number }
+      - { name: predictorExactPoints, label: Predictor points for an exact score, type: number }
+      - { name: predictorResultPoints, label: Predictor points for the correct result, type: number }
+      - { name: managerPointsPerHit, label: Manager challenge points for each correct starter, type: number }
+      - { name: shieldPuzzleScale, label: Supporters' Shield multiplier for puzzle points, type: number }
+      - { name: shieldPredictorScale, label: Supporters' Shield multiplier for predictor points, type: number }
+      - { name: shieldManagerScale, label: Supporters' Shield multiplier for manager points, type: number }
+      - { name: seasonStart, label: First day of the Play It season (YYYY-MM-DD), type: date }
+      - { name: seasonEnd, label: Last day of the Play It season (YYYY-MM-DD), type: date }
       - name: historyQuestions
         label: Club-history puzzle questions. Only verified questions enter the live daily rotation.
         type: object

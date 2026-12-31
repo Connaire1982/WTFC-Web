@@ -20,7 +20,7 @@ const REPO = 'https://raw.githubusercontent.com/Connaire1982/WTFC-Web/main';
 const CACHE_SECONDS = 300;
 const TYPES = { json: 'application/json', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', pdf: 'application/pdf', svg: 'image/svg+xml', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', ics: 'text/calendar' };
 const PROD_HOSTS = new Set(['warrenpointtownfc.co.uk', 'www.warrenpointtownfc.co.uk', 'warrenpointtownfc.pages.dev']);
-const PAGES = ['/', '/play', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
+const PAGES = ['/', '/play', '/play/tables', '/play/puzzle', '/play/predict', '/play/manager', '/play/xi', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
 
 const pollMemory = globalThis.__wtfcPolls || (globalThis.__wtfcPolls = new Map());
 

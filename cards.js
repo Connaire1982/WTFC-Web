@@ -175,11 +175,38 @@ async function puzzleCard({ title, result, streak, dateLabel, sponsor }) {
   return blob(c);
 }
 
+async function shieldCard({ nickname, rank, points, played, puzzle, predictor, manager, scopeLabel, dateLabel, sponsor }) {
+  const [c, g] = canvas();
+  const [, crest, logo] = await Promise.all([fonts(), img('/logo.svg'), sponsor && local(sponsor.logo) ? img(sponsor.logo) : null]);
+  g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
+  g.fillStyle = NAVY; rr(g, 40, 40, W - 80, H - 80, 36); g.fill();
+  if (crest) g.drawImage(crest, 80, 80, 140, 140);
+  text(g, "Supporters' Shield", 250, 140, 58, 740);
+  text(g, scopeLabel || '', 252, 186, 30, 700, { font: BODY, weight: 600, color: SKY });
+  text(g, nickname || 'Warrenpoint Town fan', 80, 340, 56, 920, { color: GOLD });
+  text(g, rank ? `Rank ${rank}` : 'Unranked', 80, 430, 72, 920);
+  text(g, `${points || 0} points`, 80, 520, 56, 920, { color: SKY });
+  text(g, `Played ${played || 0}`, 80, 590, 36, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  text(g, `Puzzle ${puzzle || 0}   Predictor ${predictor || 0}   Manager ${manager || 0}`, 80, 660, 32, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  text(g, 'Free to play. Tables show nicknames only.', 80, 740, 30, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  if (dateLabel) text(g, dateLabel, 80, 790, 28, 920, { font: BODY, weight: 600, color: SKY });
+  if (logo) {
+    const h = 90, w = Math.min(280, logo.width * h / logo.height);
+    g.fillStyle = '#fff'; rr(g, 80, 840, w + 24, h + 24, 16); g.fill();
+    g.drawImage(logo, 92, 852, w, h);
+    if (sponsor.name) text(g, sponsor.name, 80, 980, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  } else if (sponsor && sponsor.name) {
+    text(g, sponsor.name, 80, 880, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  }
+  text(g, `#BackThePoint  ·  ${SITE}/play/tables`, W / 2, 1240, 28, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
+  return blob(c);
+}
+
 // Phones get the share sheet; browsers without it download the JPG.
 const canShare = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } };
 const save = (b, name) => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { rating, teamScore, card, team, puzzleCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
+window.WTFC = { rating, teamScore, card, team, puzzleCard, shieldCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();

@@ -17,16 +17,25 @@ These files add tables only. They do not change or delete the existing `signups`
 - `motm_votes` – Man of the Match votes
 - `manager_picks` – weekly manager challenge XIs
 
+`0002_play_tables.sql` adds only:
+
+- `play_table_cache` – short-lived Supporters' Shield and game-table summaries
+- extra indexes on the existing Play It result tables
+
+If `0002` is not applied yet, `/play/tables` still calculates from the `0001` tables.
+
 ## Apply locally
 
 ```
 npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0001_play_games.sql
+npx wrangler d1 execute wtfc-fans-dev --local --file=migrations/0002_play_tables.sql
 ```
 
 ## Apply to a remote development database
 
 ```
 npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0001_play_games.sql
+npx wrangler d1 execute wtfc-fans-dev --remote --file=migrations/0002_play_tables.sql
 ```
 
 Do not run these against production until Connaire has reviewed the preview.

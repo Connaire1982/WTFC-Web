@@ -2,8 +2,8 @@
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WORD = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attacker' };
 const path = location.pathname.replace(/\/$/, '') || '/play';
-const view = path === '/play/puzzle' ? 'puzzle' : path === '/play/predict' ? 'predict' : path === '/play/manager' ? 'manager' : path === '/play/xi' ? 'xi' : 'hub';
-['hub', 'puzzle', 'predict', 'manager', 'xi'].forEach(id => { const el = $(id); if (el) el.hidden = id !== view; });
+const view = path === '/play/puzzle' ? 'puzzle' : path === '/play/predict' ? 'predict' : path === '/play/manager' ? 'manager' : path === '/play/xi' ? 'xi' : path === '/play/tables' ? 'tables' : 'hub';
+['hub', 'puzzle', 'predict', 'manager', 'xi', 'tables'].forEach(id => { const el = $(id); if (el) el.hidden = id !== view; });
 
 const store = {
   get(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } },
@@ -55,6 +55,10 @@ function table(rows) {
   if (!rows || !rows.length) return '<p class="note">No scored predictions yet.</p>';
   return `<table class="board"><thead><tr><th>#</th><th>Nickname</th><th>Points</th><th>Played</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.rank}</td><td>${esc(r.nickname)}</td><td>${r.points}</td><td>${r.played}</td></tr>`).join('')}</tbody></table>`;
 }
+function leagueTable(rows, shield) {
+  if (!rows || !rows.length) return '<p class="note">No scored games in this table yet.</p>';
+  return `<table class="board"><thead><tr><th>#</th><th>Nickname</th><th>Played</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.you ? 'you' : ''}"><td>${r.rank}</td><td><span class="who">${esc(r.nickname)}${r.you ? ' · You' : ''}</span>${shield ? `<span class="sub">Puzzle ${r.puzzle || 0} · Predictor ${r.predictor || 0} · Manager ${r.manager || 0}</span>` : ''}</td><td>${r.played}</td><td>${r.points}</td></tr>`).join('')}</tbody></table>`;
+}
 
 let squad = [], matches = 0, fixture = null, status = null;
 const by = n => squad.find(p => p.name === n);
@@ -72,6 +76,7 @@ async function boot() {
   if (view === 'predict') predict();
   if (view === 'manager') manager();
   if (view === 'xi') xi();
+  if (view === 'tables') tables();
 }
 
 function hub() {
@@ -197,6 +202,65 @@ function manager() {
   $('mshare').onclick = () => made && WTFC.share(made, 'manager-challenge-xi.jpg', 'My Warrenpoint Town manager challenge XI. Free to play at warrenpointtownfc.co.uk/play/manager #BackThePoint');
   $('msave').onclick = () => made && WTFC.save(made, 'manager-challenge-xi.jpg');
   draw();
+}
+
+async function tables() {
+  const params = new URLSearchParams(location.search);
+  let game = ['shield', 'puzzle', 'predictor', 'manager'].includes(params.get('game')) ? params.get('game') : 'shield';
+  let scope = params.get('scope') === 'season' ? 'season' : 'month';
+  const titles = { shield: "Supporters' Shield", puzzle: 'Puzzle table', predictor: 'Predictor table', manager: 'Manager table' };
+  const drawTabs = () => {
+    document.querySelectorAll('#tabletabs [data-game]').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === game ? 'true' : 'false'));
+    document.querySelectorAll('#tablescope [data-scope]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scope === scope ? 'true' : 'false'));
+    document.querySelector('#tables h1').textContent = titles[game];
+    document.title = `${titles[game]} | Warrenpoint Town FC`;
+  };
+  const load = async () => {
+    drawTabs();
+    $('tablemsg').hidden = true;
+    $('shieldspon').hidden = game !== 'shield';
+    const d = await api(`/api/play/tables?game=${encodeURIComponent(game)}&scope=${encodeURIComponent(scope)}`);
+    if (!d.ok) {
+      $('tableboard').innerHTML = '';
+      $('tableme').hidden = true;
+      $('shieldcard').hidden = true;
+      $('tablemsg').hidden = false;
+      $('tablemsg').textContent = d.error || 'League tables need Play It storage. Please try again later.';
+      return;
+    }
+    if (game === 'shield') showSponsor('shieldspon', d.sponsor);
+    else { $('shieldspon').hidden = true; $('shieldspon').innerHTML = ''; }
+    $('tablewhen').textContent = `${d.window && d.window.label ? d.window.label : ''} · updated ${d.todayLabel || ''}`.replace(/^ · /, '');
+    $('tableboard').innerHTML = leagueTable(d.board, game === 'shield');
+    $('tablerule').textContent = d.tieBreak || '';
+    $('tablexi').textContent = d.xiNote || '';
+    if (d.me) {
+      $('tableme').hidden = false;
+      $('tableme').innerHTML = `<b>Your position: ${d.me.rank}</b><span>${esc(d.me.nickname)} · ${d.me.points} points · played ${d.me.played}</span>${game === 'shield' ? `<span class="note">Puzzle ${d.me.puzzle || 0} · Predictor ${d.me.predictor || 0} · Manager ${d.me.manager || 0}</span>` : ''}`;
+    } else {
+      $('tableme').hidden = false;
+      $('tableme').innerHTML = '<b>Your position</b><span>Play a scored game on this device to appear in the table.</span>';
+    }
+    const canShare = game === 'shield' && d.me;
+    $('shieldcard').hidden = !canShare;
+    window.__shieldShare = canShare ? {
+      nickname: d.me.nickname, rank: d.me.rank, points: d.me.points, played: d.me.played,
+      puzzle: d.me.puzzle, predictor: d.me.predictor, manager: d.me.manager,
+      scopeLabel: d.window && d.window.label, dateLabel: d.todayLabel, sponsor: d.sponsor,
+      text: `I'm ${d.me.rank} in the Warrenpoint Town Supporters' Shield (${d.window && d.window.label}): ${d.me.points} points. Free to play at warrenpointtownfc.co.uk/play/tables #BackThePoint`,
+    } : null;
+    const next = `/play/tables?game=${encodeURIComponent(game)}&scope=${encodeURIComponent(scope)}`;
+    if (location.pathname + location.search !== next) history.replaceState(null, '', next);
+  };
+  $('tabletabs').onclick = e => { const b = e.target.closest('[data-game]'); if (!b) return; game = b.dataset.game; load(); };
+  $('tablescope').onclick = e => { const b = e.target.closest('[data-scope]'); if (!b) return; scope = b.dataset.scope; load(); };
+  $('shieldcard').onclick = async () => {
+    const s = window.__shieldShare; if (!s || !window.WTFC || !WTFC.shieldCard) return;
+    const b = await WTFC.shieldCard(s); window.__shieldBlob = b; $('spic').src = URL.createObjectURL(b); $('spic').alt = `Shield position ${s.rank} for ${s.nickname}`; $('sout').showModal();
+  };
+  $('sshare').onclick = () => window.__shieldBlob && WTFC.share(window.__shieldBlob, 'supporters-shield.jpg', window.__shieldShare.text);
+  $('ssave').onclick = () => window.__shieldBlob && WTFC.save(window.__shieldBlob, 'supporters-shield.jpg');
+  await load();
 }
 
 function xi() {
