@@ -10,6 +10,7 @@
    "venue": null,
    "league": "Friendlies Clubs",
    "leagueId": 667,
+   "leagueType": "",
    "home": {
     "id": 11114,
     "name": "Limavady United",
@@ -31,6 +32,7 @@
    "venue": null,
    "league": "Friendlies Clubs",
    "leagueId": 667,
+   "leagueType": "",
    "home": {
     "id": 697,
     "name": "Crusaders FC",
@@ -52,6 +54,7 @@
    "venue": null,
    "league": "Friendlies Clubs",
    "leagueId": 667,
+   "leagueType": "",
    "home": {
     "id": 2266,
     "name": "Cliftonville FC",
@@ -73,6 +76,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5343,
     "name": "H&W Welders",
@@ -94,6 +98,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -115,6 +120,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -136,6 +142,7 @@
    "venue": "The Showgrounds",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5346,
     "name": "Newry City AFC",
@@ -157,6 +164,7 @@
    "venue": "Lakeview Park",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5345,
     "name": "Loughgall",
@@ -178,6 +186,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -199,6 +208,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -220,6 +230,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5353,
     "name": "Institute",
@@ -241,6 +252,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 17241,
     "name": "Rathfriland",
@@ -262,6 +274,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -283,6 +296,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -304,6 +318,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5339,
     "name": "Ballinamallard United",
@@ -325,6 +340,7 @@
    "venue": "Milltown",
    "league": "League Cup",
    "leagueId": 559,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -346,6 +362,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -367,6 +384,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 11118,
     "name": "Newington Youth",
@@ -388,6 +406,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -409,6 +428,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -430,6 +450,7 @@
    "venue": null,
    "league": "League Cup",
    "leagueId": 559,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -451,6 +472,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -472,6 +494,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5338,
     "name": "Ards",
@@ -493,6 +516,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -514,6 +538,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 11110,
     "name": "Armagh City",
@@ -535,6 +560,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -556,6 +582,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 22541,
     "name": "Strabane Athletic",
@@ -577,6 +604,7 @@
    "venue": null,
    "league": "Irish Cup",
    "leagueId": 757,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -598,6 +626,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -619,6 +648,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5342,
     "name": "Dundela",
@@ -640,6 +670,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5349,
     "name": "Queen's University",
@@ -661,6 +692,7 @@
    "venue": "Mourneview Park",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 2275,
     "name": "Glenavon FC",
@@ -682,6 +714,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -703,6 +736,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 11109,
     "name": "Annagh United",
@@ -724,6 +758,7 @@
    "venue": "Milltown",
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 5355,
     "name": "Warrenpoint Town",
@@ -745,6 +780,7 @@
    "venue": null,
    "league": "Championship",
    "leagueId": 407,
+   "leagueType": "",
    "home": {
     "id": 11117,
     "name": "Moyola Park",
@@ -954,5 +990,5 @@
   }
  ],
  "tableName": "Championship",
- "updated": "2027-01-01T01:55:36+00:00"
+ "updated": "2027-01-01T13:42:19+00:00"
 }
