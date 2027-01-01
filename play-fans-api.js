@@ -1,10 +1,10 @@
 // Extra Play It fan APIs: wallet, history quiz, check-in, rewards, prizes flag.
 
 import { walletView, recordShare, creditWallet } from './play-loyalty.js';
-import { currentRound, publicRound, gradeHistory } from './play-history.js';
+import { currentRound, historyReady, publicRound, gradeHistory } from './play-history.js';
 import { checkinConfig, cmsMatch, ensureCheckinCode, inCheckinWindow, passport, stampCheckin } from './play-checkin.js';
 import { statsKeyOk } from './play-stats.js';
-import { issueEligibleRewards, playerRewards, rewardConfig } from './play-rewards.js';
+import { issueEligibleRewards, rewardsReady, playerRewards, rewardConfig } from './play-rewards.js';
 import { prizesEnabled, prizeEligible, recordPrizeEntry } from './play-prizes.js';
 import { beatPredictor, beatPuzzle, challengeFor, publicChallenge, recordChallengePlay } from './play-sponsor.js';
 import { qrSvg } from './play-qr.js';
@@ -33,6 +33,7 @@ export async function fansApi(request, env, url, ctx) {
   }
 
   if (path === '/api/play/history') {
+    if (!historyReady(play)) return json(404, { ok: false, error: 'The History quiz is not open yet.' });
     const round = currentRound(play);
     if (request.method === 'GET') {
       let saved = null;
@@ -107,6 +108,7 @@ export async function fansApi(request, env, url, ctx) {
   }
 
   if (path === '/api/play/rewards' && request.method === 'GET') {
+    if (!rewardsReady(play)) return json(404, { ok: false, error: 'There are no streak rewards at the moment.' });
     if (player) await issueEligibleRewards(env, player.id, play);
     return json(200, {
       ok: true,

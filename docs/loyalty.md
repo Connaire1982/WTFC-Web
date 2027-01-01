@@ -27,7 +27,7 @@ All tables live on the existing `FANS` D1 binding.
 
 The Supporters' Shield still uses the existing six-game rules. Loyalty points reuse those scores and also count History quiz and check-in points. Predictor points can appear in the wallet as game points. They never unlock a discount or a prize.
 
-Existing `signups` rows stay confirmed. New sign-ups stay in `signup_pending` until the confirmation link is used.
+Existing `signups` rows stay confirmed. With `EMAIL_SENDING_ENABLED` set, new sign-ups stay in `signup_pending` until the confirmation link is used. Without it there is no email to confirm, so a ticked consent box goes straight into `signups`. Before switching it on, put the confirmation and unsubscribe wording back in `privacy.html`.
 
 ## Interfaces
 
@@ -63,8 +63,8 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 
 1. Review the preview. Do not apply these migrations to production `wtfc-fans` until Connaire has reviewed.
 2. Keep `PRIZES_ENABLED` unset until a solicitor has reviewed `docs/prize-terms-draft.md`.
-3. Replace History quiz placeholders with verified CMS questions. Do not invent club facts.
-4. Add real shop discount codes to the CMS pool before a streak reward is advertised.
+3. The History quiz stays hidden until the CMS has at least one question marked verified and not a placeholder. Do not invent club facts.
+4. Streak rewards stay hidden until the CMS pool has codes the shop accepts. This repo is public, so anyone can read codes stored in `content/play.json`.
 5. Leave Cloudflare Email Sending off on preview. On production, set `EMAIL_SENDING_ENABLED`, `EMAIL_FROM` and the `EMAIL` binding only after the domain is onboarded.
 6. Leave `CRM_PROVIDER` as `held` until Brevo or HubSpot is chosen.
 7. Open `/play/poster?match=<id>` with `STATS_KEY`. Refresh the short-lived code on matchday. The QR token does not work outside the kick-off window.
@@ -72,4 +72,4 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 9. Update the privacy notice date if the wording changes again.
 10. After a development deploy, run `POST /api/play/refresh` with `STATS_KEY`. The response includes `snapshotsRebuilt`. A failed rebuild returns HTTP 503. `Retry-After` is the later of `backoffUntil` and each fixture `retryAfter`. `backoffUntil` is the API-Football pause. A fixture `retryAfter` can be later when that fixture is still inside its own pause.
 11. `/api/play/hub` reads the stored monthly snapshot, one week-count query, one player-state query and one wallet query. It does not award badges or rebuild tables on read. Apply `0013_wallet_backfill.sql` and `0014_badge_backfill.sql`, or run `POST /api/play/refresh`, before fans use the preview so existing players already have wallet rows and the badges their past play qualifies for. If a wallet row is still missing, the hub fallback uses one aggregate query and writes that total.
-12. The scheduled job rebuilds the current month and season snapshots at the start of each run, including month rollover. A tables or hub read with no snapshot returns a cheap empty or stored game-points board and does not rebuild on the request.
+12. Cloudflare Pages has no scheduled trigger, so a hub or tables visit rescores in the background, at most every 10 minutes (`autoRescore`). Where a schedule is set up, the scheduled job rebuilds the current month and season snapshots at the start of each run, including month rollover. A tables or hub read with no snapshot returns a cheap empty or stored game-points board and does not rebuild on the request.

@@ -91,7 +91,7 @@ function wireNewsletter(form) {
       ok = r.ok && data.ok === true;
       if (out) {
         out.style.display = 'block';
-        out.textContent = ok ? (data.message || 'Check your email and confirm the sign-up. You are not on the list until you click the link.') : "The sign-up didn't go through. Please try again later.";
+        out.textContent = ok ? (data.message || 'Thanks, your sign-up has been received.') : "The sign-up didn't go through. Please try again later.";
       }
       if (ok) form.reset();
       return;

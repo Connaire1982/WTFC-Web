@@ -46,6 +46,14 @@ export function emailSendingEnabled(env, url) {
   return isLiveMailHost(url) && (flag === '1' || flag === 'true' || flag === 'yes') && !!env.EMAIL;
 }
 
+// Confirmation links need a working email service. Until EMAIL_SENDING_ENABLED is set, a sign-up
+// with the consent box ticked goes straight on the list, so nobody waits for an email that never comes.
+// With the flag set, preview hosts use the outbox and the live site needs the EMAIL binding too.
+export function confirmationsOn(env, url) {
+  if (isLiveMailHost(url)) return emailSendingEnabled(env, url);
+  return /^(1|true|yes)$/i.test(String((env && env.EMAIL_SENDING_ENABLED) || ''));
+}
+
 export class OutboxEmailSender {
   constructor(env) { this.env = env; this.name = 'outbox'; }
   async send(message) {
@@ -126,6 +134,31 @@ function mailBodies(kind, links) {
   const text = `You are unsubscribed from Warrenpoint Town FC emails.\n\nIf this was a mistake, sign up again and confirm the new email.\n\nUnsubscribe: ${links.unsubscribe}`;
   const html = `<p>You are unsubscribed from Warrenpoint Town FC emails.</p><p>If this was a mistake, sign up again and confirm the new email.</p><p><a href="${links.unsubscribe}">Unsubscribe</a></p>`;
   return { subject: 'You are unsubscribed from Warrenpoint Town FC emails', text, html };
+}
+
+export async function directSignup(env, body) {
+  const email = line(body.email, 200).toLowerCase();
+  if (body.consent !== true || !EMAIL_RE.test(email)) return { ok: false, status: 400, error: 'Please check the sign-up form.' };
+  const now = new Date();
+  const stamp = now.toISOString();
+  const old = new Date(now);
+  old.setFullYear(old.getFullYear() - 2);
+  await env.FANS.batch([
+    env.FANS.prepare(
+      `INSERT INTO signups (email, name, consent_text, source, consented_at, last_seen_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT(email) DO UPDATE SET last_seen_at = ?5`
+    ).bind(email, line(body.name, 24), CONSENT, allowedSource(body.source) || 'play-it', stamp),
+    env.FANS.prepare('DELETE FROM signups WHERE last_seen_at < ?1').bind(old.toISOString()),
+  ]);
+  const playerId = line(body.playerId, 36);
+  if (body.linkPlayer === true && /^[0-9a-f-]{36}$/i.test(playerId)) {
+    await env.FANS.prepare(
+      `INSERT INTO signup_meta (email, player_id, status, unsubscribe_token_hash, confirmed_at, unsubscribed_at)
+       VALUES (?1, ?2, 'confirmed', ?3, ?4, NULL)
+       ON CONFLICT(email) DO NOTHING`
+    ).bind(email, playerId, await sha256(randomToken()), stamp).run();
+  }
+  return { ok: true, message: "Thanks, you're on the club email list." };
 }
 
 export async function requestSignup(env, url, body, sender, crm) {

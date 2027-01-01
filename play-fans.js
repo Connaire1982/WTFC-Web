@@ -49,14 +49,14 @@
         }),
       });
       const data = await r.json().catch(() => ({}));
-      if (out) out.textContent = data.ok ? (data.message || 'Check your email and confirm the sign-up.') : (data.error || 'The sign-up did not go through.');
+      if (out) out.textContent = data.ok ? (data.message || 'Thanks, your sign-up has been received.') : (data.error || 'The sign-up did not go through.');
       if (data.ok) form.reset();
     });
   });
 
   async function history() {
     const d = await api('/api/play/history');
-    if (!d.ok) { $('histmsg').hidden = false; $('histmsg').textContent = d.error || 'History quiz storage is not ready yet.'; return; }
+    if (!d.ok) { $('histmsg').hidden = false; $('histmsg').textContent = d.error || 'History quiz storage is not ready yet.'; $('histlead').hidden = true; return; }
     const round = d.round || { questions: [] };
     const roundLabel = /^\d{4}-\d{2}-\d{2}$/.test(round.roundId) ? ddmmyyyy(round.roundId) : String(round.roundId || '').replace(/^week-/, '');
     const pointWord = (d.points || 1) === 1 ? 'point' : 'points';
@@ -115,6 +115,7 @@
 
   async function rewards() {
     const d = await api('/api/play/rewards');
+    if (!d.ok) { $('rewardlist').innerHTML = `<p class="need">${esc(d.error || 'Streak rewards are not available just now.')}</p>`; $('rewardlead').hidden = true; $('rewardterms').hidden = true; return; }
     $('rewardterms').innerHTML = `<h2>Terms</h2><p>${esc(d.terms || '')}</p>`;
     const have = d.rewards || [];
     $('rewardlist').innerHTML = (d.milestones || []).map(m => {

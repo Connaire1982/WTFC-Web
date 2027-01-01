@@ -18,6 +18,11 @@ export function rewardConfig(play) {
   }));
 }
 
+// Streak discounts stay hidden until the club adds codes its shop accepts.
+export function rewardsReady(play) {
+  return ((play && play.shopDiscountPool) || []).some(c => c && String(c.code || '').trim());
+}
+
 export class HeldShopDiscountProvider {
   constructor(env) { this.env = env; this.name = 'held-pool'; }
   async issue(playerId, milestone) {
@@ -60,6 +65,7 @@ async function historyStreak(env, playerId) {
 }
 
 export async function issueEligibleRewards(env, playerId, play, provider) {
+  if (!rewardsReady(play)) return [];
   await seedPoolFromCms(env, play);
   const shop = provider || createShopDiscountProvider(env);
   const issued = [];

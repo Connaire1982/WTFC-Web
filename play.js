@@ -217,6 +217,8 @@ async function showGameCard(opts) {
 }
 
 async function hub() {
+  const features = (status && status.features) || {};
+  document.querySelectorAll('[data-feature]').forEach(el => { el.hidden = !features[el.dataset.feature]; });
   matchCard($('hubgame'), status && status.next);
   if (status && status.nextHome) $('hubhome').innerHTML = `Next home match: <a href="/match/${esc(status.nextHome.id)}">${esc(status.nextHome.opponent)} on ${esc(status.nextHome.dateLabel)}</a>.`;
   if (status && status.store && status.store !== 'd1') { $('hubstore').hidden = false; $('hubstore').textContent = 'Leaderboards and saved predictions will appear once Play It storage is ready. The daily puzzle still works on this device.'; }

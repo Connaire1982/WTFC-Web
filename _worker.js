@@ -12,11 +12,11 @@
 // POST /api/contact, POST /api/signup, GET /api/calendar.ics, GET/POST /api/polls,
 // and /api/play/* for the Play It games hub.
 
-import { playApi, rebuildPlaySnapshots, rescorePlay } from './play-api.js';
+import { autoRescore, playApi, rebuildPlaySnapshots, rescorePlay } from './play-api.js';
 import { backfillMissingWallets } from './play-loyalty.js';
 import { playStats, recordPageView } from './play-stats.js';
 import { refreshPlayMatchData } from './play-extra.js';
-import { confirmSignup, createCrmSync, createEmailSender, requestSignup, unsubscribeSignup } from './play-mail.js';
+import { confirmationsOn, confirmSignup, createCrmSync, createEmailSender, directSignup, requestSignup, unsubscribeSignup } from './play-mail.js';
 import { prizesEnabled } from './play-prizes.js';
 import { qrSvg } from './play-qr.js';
 import { statsKeyOk } from './play-stats.js';
@@ -27,7 +27,7 @@ const REPO = 'https://raw.githubusercontent.com/Connaire1982/WTFC-Web/main';
 const CACHE_SECONDS = 300;
 const TYPES = { json: 'application/json', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', pdf: 'application/pdf', svg: 'image/svg+xml', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', ics: 'text/calendar' };
 const PROD_HOSTS = new Set(['warrenpointtownfc.co.uk', 'www.warrenpointtownfc.co.uk', 'warrenpointtownfc.pages.dev']);
-const PAGES = ['/', '/play', '/play/tables', '/play/puzzle', '/play/predict', '/play/manager', '/play/history', '/play/passport', '/play/rewards', '/play/checkin', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
+const PAGES = ['/', '/play', '/play/tables', '/play/puzzle', '/play/predict', '/play/manager', '/play/passport', '/play/checkin', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
 
 const pollMemory = globalThis.__wtfcPolls || (globalThis.__wtfcPolls = new Map());
 
@@ -213,8 +213,9 @@ async function signup(request, env, url) {
   if (!d || typeof d !== 'object') return reply(400, false);
   if (d.website) return reply(200, true);
   try {
-    const result = await requestSignup(env, url, d, createEmailSender(env, url), createCrmSync(env));
-    return reply(result.ok ? 200 : (result.status || 400), result.ok, result.ok ? { pending: true, message: result.message } : { error: result.error });
+    const confirm = confirmationsOn(env, url);
+    const result = confirm ? await requestSignup(env, url, d, createEmailSender(env, url), createCrmSync(env)) : await directSignup(env, d);
+    return reply(result.ok ? 200 : (result.status || 400), result.ok, result.ok ? { pending: confirm, message: result.message } : { error: result.error });
   } catch (e) {
     console.error('signup failed', String(e));
     return reply(502, false, { error: 'Sign-up storage is not ready yet.' });
@@ -500,7 +501,7 @@ function cleanPath(pathname) {
   return pathname;
 }
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = cleanPath(url.pathname);
   if (path === '/api/football') return footballFeed(env, url);
@@ -512,7 +513,12 @@ async function handle(request, env) {
   if (path === '/api/polls') return polls(request, env, url);
   if (path.startsWith('/api/play')) {
     const play = await playApi(request, env, url, { football, readJson, askFootballApi });
-    if (play) return play;
+    if (play) {
+      if (ctx && request.method === 'GET' && (path === '/api/play/hub' || path === '/api/play/tables')) {
+        ctx.waitUntil(autoRescore(env, url, { football, readJson }).catch(e => console.error('auto rescore failed', String(e))));
+      }
+      return play;
+    }
   }
   if (path === '/sitemap.xml') return sitemap(env, url);
   if (path === '/robots.txt') return robots(url);
@@ -551,9 +557,9 @@ async function handle(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    return injectPreview(await injectBeacon(await handle(request, env), env), url);
+    return injectPreview(await injectBeacon(await handle(request, env, ctx), env), url);
   },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil((async () => {

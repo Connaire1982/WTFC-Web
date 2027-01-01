@@ -7,6 +7,8 @@ import { recordShareEvent } from './play-stats.js';
 import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
 import { afterGamePlay, fansApi, sponsorPublic } from './play-fans-api.js';
 import { recordShare, walletSummary, creditScoredPlayers, backfillMissingWallets } from './play-loyalty.js';
+import { historyReady } from './play-history.js';
+import { rewardsReady } from './play-rewards.js';
 import { prizesEnabled, prizeEligible } from './play-prizes.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -570,6 +572,7 @@ export async function playApi(request, env, url, helpers) {
       last: publicMatch(last, football.team, play, fixturesCms),
       points: pointsConfig(play),
       prizesEnabled: prizesEnabled(env),
+      features: { history: historyReady(play), rewards: rewardsReady(play) },
       sponsors: {
         puzzle: { name: play.puzzleSponsorName || '', logo: play.puzzleSponsorLogo || '' },
         predictor: { name: play.predictorSponsorName || '', logo: play.predictorSponsorLogo || '' },
@@ -1016,11 +1019,40 @@ export async function rebuildPlaySnapshots(env, football, play, fixturesCms) {
   ]);
 }
 
+// Pages has no scheduled trigger, so a hub or tables visit rescores in the background, at most
+// every 10 minutes across all visitors. It never calls API-Football.
+const RESCORE_MINUTES = 10;
+export async function autoRescore(env, url, helpers) {
+  if (!env.FANS) return false;
+  const now = Date.now();
+  try {
+    const claim = await env.FANS.prepare(
+      'INSERT INTO play_api_lock (lock_id, locked_until) VALUES (?1, ?2) ON CONFLICT(lock_id) DO UPDATE SET locked_until = ?2 WHERE play_api_lock.locked_until < ?3'
+    ).bind('play-rescore', new Date(now + RESCORE_MINUTES * 60000).toISOString(), new Date(now).toISOString()).run();
+    if (!claim.meta || !claim.meta.changes) return false;
+  } catch (e) {
+    if (missingTable(e)) return false;
+    throw e;
+  }
+  const [football, play, fixturesCms] = await Promise.all([
+    helpers.football(env, url),
+    helpers.readJson(env, url, '/content/play.json'),
+    helpers.readJson(env, url, '/content/fixtures.json'),
+  ]);
+  if (!football || !play) return false;
+  await rescorePlay(env, url, football, { ...helpers, play, fixturesCms: fixturesCms || { matches: [] }, url });
+  return true;
+}
+
 export async function rescorePlay(env, url, football, helpers) {
   const play = helpers.play || {};
   const fixturesCms = helpers.fixturesCms || {};
   await scorePredictions(env, football, play, fixturesCms);
   await scoreManagers(env, url, football, helpers);
+  for (const fx of football.fixtures || []) {
+    const since = minutesSinceKick(fx);
+    if (since >= 0 && since < 180 && !FINISHED.includes(fx.status)) await lockFantasySquads(env, matchId(fx, football.team), fx);
+  }
   await scoreExtraGames(env, url, football, helpers, matchId, findFixture, f => isFriendlyFixture(f, football.team, play, fixturesCms));
   await rebuildPlaySnapshots(env, football, play, fixturesCms);
   try {

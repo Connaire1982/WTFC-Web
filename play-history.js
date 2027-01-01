@@ -14,6 +14,11 @@ export function historyConfig(play) {
   return { cadence, questions: questions.filter(q => q && q.question && q.answer && (q.options || []).length) };
 }
 
+// The quiz stays hidden until the club has at least one verified question in the CMS.
+export function historyReady(play) {
+  return historyConfig(play).questions.some(q => q.placeholder !== true && q.verified === true);
+}
+
 export function currentRound(play, date) {
   const cfg = historyConfig(play);
   const day = date || londonDate();
