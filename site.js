@@ -86,12 +86,19 @@ function wireNewsletter(form) {
     if (!consent.checked) { consent.focus(); if (out) { out.style.display = 'block'; out.textContent = 'Please tick the box to sign up.'; } return; }
     let ok = false;
     try {
-      const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), name: (form.elements.name && form.elements.name.value) || '', consent: true, website: form.elements.website ? form.elements.website.value : '' }) });
-      ok = r.ok && (await r.json()).ok === true;
+      const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), name: (form.elements.name && form.elements.name.value) || '', consent: true, source: form.dataset.source || 'homepage', website: form.elements.website ? form.elements.website.value : '' }) });
+      const data = await r.json().catch(() => ({}));
+      ok = r.ok && data.ok === true;
+      if (out) {
+        out.style.display = 'block';
+        out.textContent = ok ? (data.message || 'Thanks, your sign-up has been received.') : "The sign-up didn't go through. Please try again later.";
+      }
+      if (ok) form.reset();
+      return;
     } catch (err) {}
     if (out) {
       out.style.display = 'block';
-      out.textContent = ok ? "Thanks. You're on the list for club news, tickets and offers." : "The sign-up didn't go through. Please try again later.";
+      out.textContent = "The sign-up didn't go through. Please try again later.";
     }
     if (ok) form.reset();
   });

@@ -189,10 +189,10 @@ async function predictorRows(env, window, skipIds) {
      FROM predictions p
      JOIN play_players pl ON pl.player_id = p.player_id
      WHERE p.points IS NOT NULL
-       AND substr(p.match_id, 1, 10) >= ?1 AND substr(p.match_id, 1, 10) <= ?2
+       AND p.match_id >= ?1 AND p.match_id <= ?2
        ${skip.sql.replaceAll('match_id', 'p.match_id')}
      GROUP BY p.player_id, pl.nickname`
-  ).bind(window.start, window.end, ...skip.binds).all()).results || [];
+  ).bind(window.start, window.end + '\uffff', ...skip.binds).all()).results || [];
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
@@ -203,10 +203,10 @@ async function managerRows(env, cfg, window, skipIds) {
      FROM manager_picks m
      JOIN play_players pl ON pl.player_id = m.player_id
      WHERE m.hits IS NOT NULL
-       AND substr(m.match_id, 1, 10) >= ?2 AND substr(m.match_id, 1, 10) <= ?3
+       AND m.match_id >= ?2 AND m.match_id <= ?3
        ${skip.sql.replaceAll('match_id', 'm.match_id')}
      GROUP BY m.player_id, pl.nickname`
-  ).bind(cfg.managerPointsPerHit, window.start, window.end, ...skip.binds).all()).results || [];
+  ).bind(cfg.managerPointsPerHit, window.start, window.end + '\uffff', ...skip.binds).all()).results || [];
   return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
 }
 
@@ -218,10 +218,10 @@ async function scoredRows(env, table, window, skipIds) {
        FROM ${table} t
        JOIN play_players pl ON pl.player_id = t.player_id
        WHERE t.points IS NOT NULL
-         AND substr(t.match_id, 1, 10) >= ?1 AND substr(t.match_id, 1, 10) <= ?2
+         AND t.match_id >= ?1 AND t.match_id <= ?2
          ${skip.sql.replaceAll('match_id', 't.match_id')}
        GROUP BY t.player_id, pl.nickname`
-    ).bind(window.start, window.end, ...skip.binds).all()).results || [];
+    ).bind(window.start, window.end + '\uffff', ...skip.binds).all()).results || [];
     return rows.map(r => ({ player_id: r.player_id, nickname: r.nickname, points: Number(r.pts) || 0, played: Number(r.played) || 0 }));
   } catch (e) {
     if (/no such table|D1_ERROR/i.test(String(e && e.message || e))) return [];
@@ -248,6 +248,44 @@ function combineShield(puzzle, predictor, manager, scorer, fantasy, bingo, cfg) 
   add(fantasy, 'fantasy', cfg.shieldFantasyScale);
   add(bingo, 'bingo', cfg.shieldBingoScale);
   return [...map.values()];
+}
+
+export async function readTableSnapshot(env, scope, period) {
+  try {
+    const row = await env.FANS.prepare('SELECT payload, updated_at FROM play_table_snapshots WHERE scope = ?1 AND period = ?2').bind(scope, period).first();
+    if (!row) return null;
+    return { ...JSON.parse(row.payload), snapshot: true, updated_at: row.updated_at };
+  } catch (e) {
+    if (missingTable(e)) return null;
+    throw e;
+  }
+}
+
+export async function writeTableSnapshot(env, built) {
+  const scope = built.scope === 'season' ? 'season' : 'month';
+  const period = built.window && built.window.key;
+  if (!period) return;
+  const now = new Date().toISOString();
+  try {
+    await env.FANS.prepare(
+      'INSERT INTO play_table_snapshots (scope, period, payload, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(scope, period) DO UPDATE SET payload = ?3, updated_at = ?4'
+    ).bind(scope, period, JSON.stringify(built), now).run();
+    const games = built.games || {};
+    const stmts = [];
+    for (const game of ['puzzle', 'predictor', 'manager', 'scorer', 'fantasy', 'bingo', 'shield']) {
+      for (const row of games[game] || []) {
+        stmts.push(env.FANS.prepare(
+          `INSERT INTO play_player_game_points (player_id, scope, period, game, nickname, points, played, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+           ON CONFLICT(player_id, scope, period, game) DO UPDATE SET nickname = ?5, points = ?6, played = ?7, updated_at = ?8`
+        ).bind(row.player_id, scope, period, game, row.nickname || '', Number(row.points) || 0, Number(row.played) || 0, now));
+      }
+    }
+    if (stmts.length && env.FANS.batch) await env.FANS.batch(stmts);
+    else for (const stmt of stmts) await stmt.run();
+  } catch (e) {
+    if (!missingTable(e)) console.error('play table snapshot write failed', String(e));
+  }
 }
 
 export async function buildTables(env, football, play, scope, month, skipIds) {
@@ -284,7 +322,60 @@ export async function buildTables(env, football, play, scope, month, skipIds) {
     xiNote: 'Manager challenge is the scored XI game. Pick your team now opens there.',
   };
   await cachePut(env, key, payload);
+  await writeTableSnapshot(env, payload);
   return { ...payload, cached: false };
+}
+
+function emptyTables(play, football, scope, month) {
+  const cfg = pointsConfig(play);
+  const window = scope === 'season' ? seasonWindow(football, cfg) : monthWindow(month);
+  return {
+    scope: scope === 'season' ? 'season' : 'month',
+    window,
+    todayLabel: ddmmyyyy(londonDate()),
+    points: cfg,
+    games: { puzzle: [], predictor: [], manager: [], scorer: [], fantasy: [], bingo: [], shield: [] },
+    tieBreak: 'Most points, then most played, then nickname A to Z. A remaining tie uses the anonymous player id, which is never shown.',
+    xiNote: 'Manager challenge is the scored XI game. Pick your team now opens there.',
+    snapshot: false,
+    pending: true,
+  };
+}
+
+async function loadGamePointBoard(env, play, football, scope, month) {
+  const built = emptyTables(play, football, scope, month);
+  try {
+    const rows = (await env.FANS.prepare(
+      'SELECT player_id, game, nickname, points, played FROM play_player_game_points WHERE scope = ?1 AND period = ?2'
+    ).bind(built.scope, built.window.key).all()).results || [];
+    if (!rows.length) return null;
+    const games = { puzzle: [], predictor: [], manager: [], scorer: [], fantasy: [], bingo: [], shield: [] };
+    for (const row of rows) {
+      if (!games[row.game]) continue;
+      games[row.game].push({
+        player_id: row.player_id,
+        nickname: row.nickname,
+        points: Number(row.points) || 0,
+        played: Number(row.played) || 0,
+      });
+    }
+    for (const game of Object.keys(games)) {
+      games[game].sort((a, b) => b.points - a.points || b.played - a.played || String(a.nickname).localeCompare(String(b.nickname)));
+    }
+    return { ...built, games, pending: false, snapshot: false };
+  } catch (e) {
+    if (missingTable(e)) return null;
+    throw e;
+  }
+}
+
+export async function loadTables(env, football, play, scope, month, skipIds) {
+  const window = scope === 'season' ? seasonWindow(football, pointsConfig(play)) : monthWindow(month);
+  const snap = await readTableSnapshot(env, scope === 'season' ? 'season' : 'month', window.key);
+  if (snap && snap.games) return snap;
+  const cheap = await loadGamePointBoard(env, play, football, scope, month);
+  if (cheap) return cheap;
+  return emptyTables(play, football, scope, month);
 }
 
 export function tablesResponse(built, game, youId, play) {
