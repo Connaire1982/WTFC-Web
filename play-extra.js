@@ -587,13 +587,28 @@ async function matchNeedsScore(env, matchId) {
 export async function scoreExtraGames(env, url, data, helpers, matchIdFn, findFixture, isFriendly) {
   const cfg = extraConfig(helpers.play);
   const squad = await helpers.readJson(env, url, '/content/squad.json') || { players: [] };
+  if (!helpers._cmsMatches) helpers._cmsMatches = await helpers.readJson(env, url, '/content/matches.json') || { matches: [] };
+  const cachedHelpers = {
+    ...helpers,
+    readJson: async (e, u, path) => path === '/content/matches.json' ? helpers._cmsMatches : helpers.readJson(e, u, path),
+  };
   await dropBackfilledFantasyLocks(env, data, matchIdFn);
   try {
     for (const fx of data.fixtures || []) {
       if (!FINISHED.includes(fx.status) || isFriendly(fx)) continue;
       const id = matchIdFn(fx, data.team);
-      const facts = await loadFacts(env, url, data, fx, helpers, id);
-      if (facts.changed || await matchNeedsScore(env, id)) await recomputeMatch(env, id, facts, cfg, squad);
+      const facts = await loadFacts(env, url, data, fx, cachedHelpers, id);
+      if (facts.changed || await matchNeedsScore(env, id)) {
+        await recomputeMatch(env, id, facts, cfg, squad);
+        try {
+          const { creditScoredPlayers } = await import('./play-loyalty.js');
+          await creditScoredPlayers(env, helpers.play, 'scorer', id);
+          await creditScoredPlayers(env, helpers.play, 'fantasy', id);
+          await creditScoredPlayers(env, helpers.play, 'bingo', id);
+        } catch (e) {
+          if (!missingTable(e)) console.error('wallet credit after extra games failed', String(e));
+        }
+      }
     }
   } catch (e) {
     if (!missingTable(e)) console.error('match facts refresh failed', String(e));
@@ -621,9 +636,14 @@ async function clearRefreshLock(env) {
 
 export async function refreshPlayMatchData(env, helpers) {
   if (!(await takeRefreshLock(env))) return { ok: false, reason: 'A Play It refresh is already running.' };
-  const url = new URL('https://warrenpointtownfc.co.uk/');
+  const url = helpers.url || new URL('https://preview.invalid/');
   try {
-    const data = await helpers.football(env, url) || { fixtures: [], team: 5355, season: 2026 };
+    let data = null;
+    if (helpers.readJson) {
+      const file = await helpers.readJson(env, url, '/data/football.json');
+      if (file && Array.isArray(file.fixtures)) data = file;
+    }
+    if (!data) data = (helpers.football && await helpers.football(env, url)) || { fixtures: [], team: 5355, season: 2026 };
     const play = helpers.play || await helpers.readJson(env, url, '/content/play.json') || {};
     helpers = { ...helpers, play, apiErrors: [] };
     const cfg = extraConfig(play);

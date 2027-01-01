@@ -238,6 +238,90 @@ content:
           - { name: verified, label: Verified (must be ticked to appear in the live puzzle), type: boolean }
           - { name: needsConfirmation, label: Needs confirmation (keeps the question out of the live rotation), type: boolean }
           - { name: note, label: Note, type: text }
+      - { name: historyQuizCadence, label: History quiz cadence (daily or weekly), type: select, options: { values: [daily, weekly] } }
+      - { name: historyQuizPoints, label: History quiz points per correct answer, type: number }
+      - name: historyQuizQuestions
+        label: History quiz questions. Seed only clearly marked placeholders until the club adds verified questions. Never invent club facts.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.question}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: question, label: Question, type: string, required: true }
+          - { name: options, label: Options, type: string, list: true }
+          - { name: answer, label: Correct answer, type: string, required: true }
+          - { name: explanation, label: Explanation shown after the round, type: text }
+          - { name: placeholder, label: Placeholder (tick until this is a real club question), type: boolean }
+          - { name: verified, label: Verified, type: boolean }
+      - name: badges
+        label: Loyalty badges shown in Play It
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name}"
+        fields:
+          - { name: id, label: Id, type: string, required: true }
+          - { name: name, label: Name, type: string, required: true }
+          - { name: kind, label: Kind, type: select, options: { values: [play, streak, share] } }
+          - { name: rule, label: Rule (first-game, all-six, history-first, puzzle-streak, share-card, first-stamp), type: string }
+          - { name: threshold, label: Streak threshold, type: number }
+          - { name: enabled, label: Enabled, type: boolean }
+      - { name: checkinWindowBeforeMinutes, label: Minutes before kick-off that a check-in code becomes valid, type: number }
+      - { name: checkinWindowAfterMinutes, label: Minutes after kick-off that a check-in code stays valid, type: number }
+      - { name: checkinPoints, label: Loyalty points for one matchday stamp, type: number }
+      - name: checkinMatches
+        label: Home league or cup fixtures for QR check-in. Change rotateNonce to rotate the poster code. Friendlies are ignored.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} {fields.opponent}"
+        fields:
+          - { name: matchId, label: Match id (date-opponent), type: string }
+          - { name: date, label: Date, type: date }
+          - { name: opponent, label: Opponent, type: string }
+          - { name: enabled, label: Check-in enabled, type: boolean }
+          - { name: rotateNonce, label: Rotate nonce (change this value to rotate the QR code), type: string }
+      - name: streakRewards
+        label: Streak rewards. Skill or participation streaks on puzzle or history quiz only.
+        type: object
+        list:
+          fields:
+            - { name: id, label: Id, type: string }
+            - { name: game, label: Game, type: select, options: { values: [puzzle, history] } }
+            - { name: days, label: Streak length, type: number }
+            - { name: label, label: Label, type: string }
+            - { name: percentOff, label: Percent off (small discount only, max 15), type: number }
+      - { name: streakRewardTerms, label: Streak reward terms shown on the rewards page, type: text }
+      - name: shopDiscountPool
+        label: Held shop discount codes. The shop platform is not connected yet.
+        type: object
+        list:
+          fields:
+            - { name: code, label: Code, type: string }
+            - { name: label, label: Label, type: string }
+            - { name: percentOff, label: Percent off, type: number }
+      - name: sponsorChallenges
+        label: Sponsor challenges for the Daily puzzle or Predictor. Beat-the-sponsor on the Predictor is display only and never awards a prize.
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.name} {fields.game}"
+        fields:
+          - { name: id, label: Id, type: string }
+          - { name: game, label: Game, type: select, options: { values: [puzzle, predictor] } }
+          - { name: name, label: Sponsor name, type: string }
+          - { name: logo, label: Sponsor logo, type: image, options: { media: photos } }
+          - { name: startDate, label: Start date, type: date }
+          - { name: endDate, label: End date, type: date }
+          - { name: beatEnabled, label: Show Beat the sponsor, type: boolean }
+          - { name: sponsorPuzzleCorrect, label: Did the sponsor solve the puzzle? (true or false), type: string }
+          - { name: sponsorHomeGoals, label: Sponsor predictor Warrenpoint goals, type: number }
+          - { name: sponsorAwayGoals, label: Sponsor predictor opponent goals, type: number }
       - name: unverifiedHistory
         label: History questions that still need confirmation. These stay out of the live puzzle.
         type: object

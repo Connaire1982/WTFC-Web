@@ -1,12 +1,20 @@
 // Private Play It sponsor stats. Aggregates only. No cookies, IP addresses or player ids on this page.
 
 import { matchDataWarnings, playRefreshStatus } from './play-extra.js';
+import { listOutbox } from './play-mail.js';
+import { sponsorReport } from './play-sponsor.js';
 
 const londonDate = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 function ddmmyyyy(iso) {
   const [y, m, d] = String(iso || '').slice(0, 10).split('-');
   return d && m && y ? `${d}-${m}-${y}` : '';
+}
+function ukStamp(value) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(value));
+  const get = type => (parts.find(p => p.type === type) || {}).value || '';
+  return `${get('day')}-${get('month')}-${get('year')} ${get('hour')}:${get('minute')}`;
 }
 function addDays(iso, n) {
   const d = new Date(iso + 'T12:00:00Z');
@@ -29,7 +37,7 @@ function unauthorized() {
   return new Response('Authentication required', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Play It stats"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }
 
-function statsKeyOk(request, env) {
+export function statsKeyOk(request, env) {
   const want = String(env.STATS_KEY || '');
   if (!want) return false;
   const header = request.headers.get('X-Stats-Key') || '';
@@ -145,6 +153,8 @@ async function gather(env) {
     avgStreak: Math.round(avgStreak * 10) / 10,
     views, cards, clicks,
     days,
+    outbox: await listOutbox(env, 25),
+    sponsors: await sponsorReport(env),
   };
 }
 
@@ -212,6 +222,9 @@ h1{font-size:clamp(40px,7vw,64px)}h2{font-size:30px;margin:22px 0 8px}
 .bar{flex:1;display:flex;align-items:flex-end;gap:1px;height:80px}.bar i,.bar b{display:block;width:50%;background:var(--sky);border-radius:2px 2px 0 0}.bar b{background:var(--gold)}
 table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid #ffffff1f;text-align:left}th{color:var(--gold)}
 .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:999px;background:var(--sky);color:var(--deep);text-decoration:none;font-weight:700}
+.outbox{display:grid;gap:12px}
+.outbox article{background:var(--navy);border-radius:14px;padding:12px;overflow-wrap:anywhere}
+.outbox a{display:inline-block;margin:4px 8px 0 0}
 </style>
 </head>
 <body>
@@ -255,8 +268,18 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   <tr><th>Share-card generations</th><td>${stats.cards}</td></tr>
   <tr><th>Share clicks</th><td>${stats.clicks}</td></tr>
  </tbody></table>
+ <h2>Sponsor challenges</h2>
+ <p class="note">Totals only: plays, unique players and beat-the-sponsor rate. No nicknames, emails or player ids.</p>
+ ${(stats.sponsors || []).length ? `<table><thead><tr><th>Challenge</th><th>Game</th><th>Plays</th><th>Unique players</th><th>Beat rate</th></tr></thead><tbody>${stats.sponsors.map(s => `<tr><td>${esc(s.challengeId)}</td><td>${esc(s.game)}</td><td>${s.plays}</td><td>${s.uniquePlayers}</td><td>${s.beatRate}%</td></tr>`).join('')}</tbody></table>` : '<p class="note">No sponsor challenge plays yet.</p>'}
+ <p><a class="btn" href="/play/stats?format=sponsor">Download sponsor CSV</a></p>
+ <h2>Dev email outbox</h2>
+ <p class="note">Preview and local hosts store transactional emails here instead of sending them. Production sending stays off unless EMAIL_SENDING_ENABLED is set.</p>
+ ${(stats.outbox || []).length ? `<div class="outbox">${stats.outbox.map(m => {
+    const links = [...String(m.text_body || '').matchAll(/https?:\/\/[^\s]+/g)].map(x => x[0]);
+    return `<article><p><strong>${esc(m.subject)}</strong></p><p class="note">${esc(ukStamp(m.created_at))} · ${esc(m.recipient)} · ${esc(m.kind)}</p>${links.map(href => `<a href="${esc(href)}">${esc(href.includes('/play/unsubscribe') ? 'Unsubscribe link' : href.includes('/play/confirm') ? 'Confirm link' : 'Email link')}</a>`).join('')}</article>`;
+  }).join('')}</div>` : '<p class="note">The outbox is empty.</p>'}
  <h2>How the numbers are counted</h2>
- <p class="note">Active players are counted by anonymous player id from puzzle results, predictions, Man of the Match votes and manager XIs. New players are ids first stored in the last 30 days. Returning players are active ids that were already on record. Page views are daily totals for /play pages, with no IP address, cookie or player id stored. Share cards and share clicks are daily totals only. No personal data is shown on this page.</p>
+ <p class="note">Active players are counted by anonymous player id from puzzle results, predictions, Man of the Match votes and manager XIs. New players are ids first stored in the last 30 days. Returning players are active ids that were already on record. Page views are daily totals for /play pages, with no IP address, cookie or player id stored. Share cards and share clicks are daily totals only. Sponsor challenge figures are totals only.</p>
 </main>
 </body>
 </html>`;
@@ -318,6 +341,10 @@ export async function playStats(request, env, url) {
       console.error('refresh status read failed', String(e));
     }
     if (url.searchParams.get('format') === 'csv') return csv(toCsv(stats));
+    if (url.searchParams.get('format') === 'sponsor') {
+      const rows = ['challenge_id,game,plays,unique_players,beat_rate', ...(stats.sponsors || []).map(s => `${s.challengeId},${s.game},${s.plays},${s.uniquePlayers},${s.beatRate}`)];
+      return csv(rows.join('\n') + '\n');
+    }
     return html(200, page(stats));
   } catch (e) {
     console.error('play stats failed', String(e));

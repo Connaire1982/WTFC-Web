@@ -46,6 +46,26 @@ If `0004` is not applied yet, the original games and tables keep working. Pick t
 
 If `0005` is not applied yet, scoring still uses CMS records and does not call API-Football from page loads.
 
+`0006_loyalty.sql` adds the loyalty wallet, ledger and badges.
+
+`0007_signup_mail.sql` adds double opt-in, suppression, the dev email outbox and a held CRM table. It creates `signups` only if that table is missing.
+
+`0008_checkin.sql` adds matchday QR codes and stamps.
+
+`0009_rewards_sponsors_history.sql` adds streak rewards, sponsor challenge totals and History quiz results.
+
+`0010_prizes.sql` adds prize-entry rows. Public prize pages stay off unless `PRIZES_ENABLED` is set.
+
+`0011_checkin_perf.sql` adds short-lived check-in token expiry, an unsubscribe-mail flag, and indexes for hub and table queries.
+
+`0012_table_snapshots.sql` adds precomputed monthly and season table snapshots, per-player game points, and a score-run log. Hub and tables read these rows instead of scoring on every request.
+
+`0013_wallet_backfill.sql` creates wallet rows for existing players from the ledger or earlier game results, and awards the default badges that past play already qualifies for. It is safe to run more than once.
+
+`0014_badge_backfill.sql` awards those same badges for databases that already applied `0013` before badge backfill was added. It is safe to run more than once.
+
+If these files are not applied yet, the existing Play It games keep working.
+
 ## Apply locally
 
 ```

@@ -151,6 +151,60 @@
       "note": ""
     }
   ],
+  "historyQuizCadence": "daily",
+  "historyQuizPoints": 1,
+  "historyQuizQuestions": [
+    {
+      "id": "placeholder-history-1",
+      "question": "PLACEHOLDER: replace this History quiz question in the CMS. This is not a club fact.",
+      "options": ["Placeholder A", "Placeholder B", "Placeholder C", "Placeholder D"],
+      "answer": "Placeholder A",
+      "explanation": "PLACEHOLDER explanation. Do not treat this as club history.",
+      "placeholder": true,
+      "verified": false
+    },
+    {
+      "id": "placeholder-history-2",
+      "question": "PLACEHOLDER: second History quiz question for the club to replace.",
+      "options": ["Placeholder A", "Placeholder B", "Placeholder C", "Placeholder D"],
+      "answer": "Placeholder B",
+      "explanation": "PLACEHOLDER explanation. Do not treat this as club history.",
+      "placeholder": true,
+      "verified": false
+    },
+    {
+      "id": "placeholder-history-3",
+      "question": "PLACEHOLDER: third History quiz question for the club to replace.",
+      "options": ["Placeholder A", "Placeholder B", "Placeholder C", "Placeholder D"],
+      "answer": "Placeholder C",
+      "explanation": "PLACEHOLDER explanation. Do not treat this as club history.",
+      "placeholder": true,
+      "verified": false
+    }
+  ],
+  "badges": [
+    { "id": "first-game", "name": "First game", "kind": "play", "rule": "first-game", "enabled": true },
+    { "id": "all-six", "name": "All six games", "kind": "play", "rule": "all-six", "enabled": true },
+    { "id": "history-first", "name": "History quiz", "kind": "play", "rule": "history-first", "enabled": true },
+    { "id": "streak-7", "name": "7-day puzzle streak", "kind": "streak", "rule": "puzzle-streak", "threshold": 7, "enabled": true },
+    { "id": "streak-30", "name": "30-day puzzle streak", "kind": "streak", "rule": "puzzle-streak", "threshold": 30, "enabled": true },
+    { "id": "share-card", "name": "Share card used", "kind": "share", "rule": "share-card", "enabled": true },
+    { "id": "first-stamp", "name": "First Milltown stamp", "kind": "play", "rule": "first-stamp", "enabled": true }
+  ],
+  "checkinWindowBeforeMinutes": 90,
+  "checkinWindowAfterMinutes": 120,
+  "checkinPoints": 2,
+  "checkinMatches": [],
+  "streakRewards": [
+    { "id": "puzzle-streak-7", "game": "puzzle", "days": 7, "label": "7-day puzzle streak", "percentOff": 10 }
+  ],
+  "streakRewardTerms": "Small club shop discounts only, for Daily puzzle or History quiz streaks. No prize draws, jackpots, cash or cash equivalents. One reward per milestone per player. Predictor and other forecast games never earn a discount.",
+  "shopDiscountPool": [
+    { "code": "POINT7A", "label": "10% off club shop", "percentOff": 10 },
+    { "code": "POINT7B", "label": "10% off club shop", "percentOff": 10 },
+    { "code": "POINT7C", "label": "10% off club shop", "percentOff": 10 }
+  ],
+  "sponsorChallenges": [],
   "unverifiedHistory": [
     {
       "id": "nifl-champions-year",

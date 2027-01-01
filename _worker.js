@@ -12,9 +12,14 @@
 // POST /api/contact, POST /api/signup, GET /api/calendar.ics, GET/POST /api/polls,
 // and /api/play/* for the Play It games hub.
 
-import { playApi } from './play-api.js';
+import { playApi, rebuildPlaySnapshots, rescorePlay } from './play-api.js';
+import { backfillMissingWallets } from './play-loyalty.js';
 import { playStats, recordPageView } from './play-stats.js';
 import { refreshPlayMatchData } from './play-extra.js';
+import { confirmSignup, createCrmSync, createEmailSender, requestSignup, unsubscribeSignup } from './play-mail.js';
+import { prizesEnabled } from './play-prizes.js';
+import { qrSvg } from './play-qr.js';
+import { statsKeyOk } from './play-stats.js';
 
 const TOPICS = ['Tickets and matchdays', 'Playing for the club', 'Volunteering', 'Sponsorship', 'Clubhouse hire', 'Shop', 'Membership / season ticket', 'Youth football', 'Ladies football', 'Walking football', 'Milltown redevelopment', 'Something else'];
 
@@ -22,7 +27,7 @@ const REPO = 'https://raw.githubusercontent.com/Connaire1982/WTFC-Web/main';
 const CACHE_SECONDS = 300;
 const TYPES = { json: 'application/json', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', pdf: 'application/pdf', svg: 'image/svg+xml', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', ics: 'text/calendar' };
 const PROD_HOSTS = new Set(['warrenpointtownfc.co.uk', 'www.warrenpointtownfc.co.uk', 'warrenpointtownfc.pages.dev']);
-const PAGES = ['/', '/play', '/play/tables', '/play/puzzle', '/play/predict', '/play/manager', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
+const PAGES = ['/', '/play', '/play/tables', '/play/puzzle', '/play/predict', '/play/manager', '/play/history', '/play/passport', '/play/rewards', '/play/checkin', '/ratings', '/privacy', '/sponsorship', '/shop', '/youth', '/ladies', '/milltown', '/clubhouse', '/membership', '/partners'];
 
 const pollMemory = globalThis.__wtfcPolls || (globalThis.__wtfcPolls = new Map());
 
@@ -195,7 +200,6 @@ async function contact(request, env, url) {
   }
 }
 
-const CONSENT = "Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.";
 async function signup(request, env, url) {
   if (request.method !== 'POST') return reply(405, false);
   if (request.headers.get('Origin') !== url.origin) return reply(403, false);
@@ -208,19 +212,74 @@ async function signup(request, env, url) {
   } catch (e) { return reply(400, false); }
   if (!d || typeof d !== 'object') return reply(400, false);
   if (d.website) return reply(200, true);
-  const email = line(d.email, 200).toLowerCase(), name = line(d.name, 24);
-  if (d.consent !== true || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return reply(400, false);
-  const now = new Date(), old = new Date(now); old.setFullYear(old.getFullYear() - 2);
   try {
-    await env.FANS.batch([
-      env.FANS.prepare('INSERT INTO signups (email, name, consent_text, source, consented_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT(email) DO UPDATE SET last_seen_at = ?5').bind(email, name, CONSENT, line(d.source, 40) || 'play-it', now.toISOString()),
-      env.FANS.prepare('DELETE FROM signups WHERE last_seen_at < ?1').bind(old.toISOString()),
-    ]);
-    return reply(200, true);
+    const result = await requestSignup(env, url, d, createEmailSender(env, url), createCrmSync(env));
+    return reply(result.ok ? 200 : (result.status || 400), result.ok, result.ok ? { pending: true, message: result.message } : { error: result.error });
   } catch (e) {
     console.error('signup failed', String(e));
-    return reply(502, false);
+    return reply(502, false, { error: 'Sign-up storage is not ready yet.' });
   }
+}
+
+function noticePage(title, body) {
+  return new Response(`<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title} | Warrenpoint Town FC</title><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#000a3f;color:#fff;font:18px/1.5 Figtree,sans-serif}main{max-width:640px;margin:auto;padding:24px 16px}h1{font:400 42px/1 "Bebas Neue",sans-serif}a{color:#3DC2FF}</style></head><body><main><p><a href="/play">Play It</a></p><h1>${title}</h1>${body}</main></body></html>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+async function confirmPage(env, url) {
+  if (!env.FANS) return noticePage('Confirm email', '<p>Sign-up storage is not ready yet.</p>');
+  try {
+    const result = await confirmSignup(env, url.searchParams.get('token') || '', createCrmSync(env));
+    return noticePage(result.ok ? 'Email confirmed' : 'Could not confirm', result.ok ? '<p>Thanks. You are on the club email list. You can unsubscribe from any email we send.</p>' : `<p>${result.error}</p>`);
+  } catch (e) {
+    return noticePage('Confirm email', '<p>Sign-up storage is not ready yet.</p>');
+  }
+}
+
+async function unsubscribePage(env, url) {
+  if (!env.FANS) return noticePage('Unsubscribe', '<p>Sign-up storage is not ready yet.</p>');
+  try {
+    const result = await unsubscribeSignup(env, url.searchParams.get('token') || '', createEmailSender(env, url), createCrmSync(env), url);
+    return noticePage(result.ok ? 'Unsubscribed' : 'Could not unsubscribe', result.ok ? '<p>You have been taken off the club email list. We will not add you again unless you sign up and confirm a new opt-in.</p>' : `<p>${result.error}</p>`);
+  } catch (e) {
+    return noticePage('Unsubscribe', '<p>Sign-up storage is not ready yet.</p>');
+  }
+}
+
+async function posterPage(request, env, url, helpers) {
+  if (!env.STATS_KEY) return notFound(env, url);
+  if (!statsKeyOk(request, env)) {
+    return new Response('Authentication required', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Play It staff"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+  }
+  const fake = new Request(url.origin + '/api/play/poster' + url.search, { headers: request.headers });
+  const apiUrl = new URL(fake.url);
+  const api = await playApi(fake, env, apiUrl, helpers);
+  if (!api || !api.ok) {
+    let err = 'Poster is not ready.';
+    try { const d = await api.json(); err = d.error || err; } catch (e) {}
+    return noticePage('Matchday poster', `<p>${err}</p>`);
+  }
+  const data = await api.json();
+  const match = data.match || {};
+  const svg = data.svg || qrSvg(data.url, 320);
+  return new Response(`<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Matchday check-in poster | Warrenpoint Town FC</title><style>
+  @page{size:A4;margin:16mm}body{margin:0;background:#000D52;color:#fff;font:18px/1.4 Figtree,system-ui,sans-serif;text-align:center}
+  main{padding:28px 18px}h1{font:400 64px/0.9 "Bebas Neue",Impact,sans-serif;margin:8px 0} .gold{color:#FFDB7D} .sky{color:#3DC2FF}
+  .qr{display:inline-block;background:#fff;padding:16px;border-radius:16px;margin:18px 0} img.crest{width:88px}
+  @media print{body{background:#000D52;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@600&display=swap" rel="stylesheet"></head>
+  <body><main>
+  <img class="crest" src="/logo.svg" alt="Warrenpoint Town FC">
+  <p class="gold">Milltown matchday check-in</p>
+  <h1>SCAN AT THE TURNSTILE</h1>
+  <p>Warrenpoint Town v ${String(match.opponent || '').replace(/[<>]/g, '')}</p>
+  <p>${String(match.dateLabel || '')} · ${String(match.time || '')}</p>
+  <div class="qr">${svg}</div>
+  <p>Scan with your phone. One stamp per fan, aged 13 or over.</p>
+  <p class="sky">Free to play. Optional club emails stay separate.</p>
+  <p>Code valid from ${data.windowBefore} minutes before kick-off until ${data.windowAfter} minutes after.</p>
+  <p>This poster code expires at ${String(data.expiresAt || '').replace('T', ' ').slice(0, 16)} UTC. Refresh it on matchday if it has expired.</p>
+  <p><a href="/play/poster?match=${encodeURIComponent(match.id || '')}&refresh=1" style="color:#3DC2FF">Refresh matchday code</a></p>
+  </main></body></html>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }
 
 function icsEscape(s) {
@@ -447,6 +506,8 @@ async function handle(request, env) {
   if (path === '/api/football') return footballFeed(env, url);
   if (path === '/api/contact') return contact(request, env, url);
   if (path === '/api/signup') return signup(request, env, url);
+  if (path === '/api/signup/confirm') return confirmPage(env, url);
+  if (path === '/api/signup/unsubscribe') return unsubscribePage(env, url);
   if (path === '/api/calendar.ics' || path === '/calendar/season.ics') return calendar(env, url);
   if (path === '/api/polls') return polls(request, env, url);
   if (path.startsWith('/api/play')) {
@@ -464,6 +525,10 @@ async function handle(request, env) {
   if (path.startsWith('/match/')) return matchPage(env, url);
   if (path === '/play/stats') return playStats(request, env, url);
   if (path === '/play/xi') return Response.redirect(url.origin + '/play/manager', 301);
+  if (path === '/play/confirm') return confirmPage(env, url);
+  if (path === '/play/unsubscribe') return unsubscribePage(env, url);
+  if (path === '/play/poster') return posterPage(request, env, url, { football, readJson });
+  if (path === '/play/prizes' && !prizesEnabled(env)) return notFound(env, url);
   if (path === '/play' || path.startsWith('/play/')) {
     if (request.method === 'GET') await recordPageView(env, path);
     const html = await env.ASSETS.fetch(new Request(url.origin + '/play.html'));
@@ -491,6 +556,17 @@ export default {
     return injectPreview(await injectBeacon(await handle(request, env), env), url);
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(refreshPlayMatchData(env, { football, readJson, askFootballApi }));
+    ctx.waitUntil((async () => {
+      const helpers = { football, readJson, askFootballApi };
+      const url = new URL('https://warrenpointtownfc.co.uk/');
+      helpers.url = url;
+      const data = await football(env, url) || { fixtures: [], team: 5355, season: 2026 };
+      helpers.play = await readJson(env, url, '/content/play.json') || {};
+      helpers.fixturesCms = await readJson(env, url, '/content/fixtures.json') || { matches: [] };
+      await backfillMissingWallets(env, helpers.play);
+      await rebuildPlaySnapshots(env, data, helpers.play, helpers.fixturesCms);
+      await refreshPlayMatchData(env, helpers);
+      await rescorePlay(env, url, data, helpers);
+    })());
   },
 };
