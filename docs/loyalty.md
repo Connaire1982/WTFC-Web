@@ -57,6 +57,7 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 6. `migrations/0011_checkin_perf.sql`
 7. `migrations/0012_table_snapshots.sql`
 8. `migrations/0013_wallet_backfill.sql`
+9. `migrations/0014_badge_backfill.sql`
 
 ## Go-live checklist
 
@@ -70,5 +71,5 @@ Apply to a separate development D1 first, after `0001` to `0005`:
 8. Confirm `/play/stats` still needs `STATS_KEY`, and that sponsor CSV totals contain no personal data.
 9. Update the privacy notice date if the wording changes again.
 10. After a development deploy, run `POST /api/play/refresh` with `STATS_KEY`. The response includes `snapshotsRebuilt`. A failed rebuild returns HTTP 503. `Retry-After` is the later of `backoffUntil` and each fixture `retryAfter`. `backoffUntil` is the API-Football pause. A fixture `retryAfter` can be later when that fixture is still inside its own pause.
-11. `/api/play/hub` reads the stored monthly snapshot, one week-count query, one player-state query and one wallet query. It does not award badges or rebuild tables on read. Apply `0013_wallet_backfill.sql`, or run `POST /api/play/refresh`, before fans use the preview so existing players already have wallet rows. If a wallet row is still missing, the hub fallback uses one aggregate query and writes that total.
+11. `/api/play/hub` reads the stored monthly snapshot, one week-count query, one player-state query and one wallet query. It does not award badges or rebuild tables on read. Apply `0013_wallet_backfill.sql` and `0014_badge_backfill.sql`, or run `POST /api/play/refresh`, before fans use the preview so existing players already have wallet rows and the badges their past play qualifies for. If a wallet row is still missing, the hub fallback uses one aggregate query and writes that total.
 12. The scheduled job rebuilds the current month and season snapshots at the start of each run, including month rollover. A tables or hub read with no snapshot returns a cheap empty or stored game-points board and does not rebuild on the request.

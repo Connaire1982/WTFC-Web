@@ -353,9 +353,24 @@ export async function backfillMissingWallets(env, play) {
        GROUP BY p.player_id`
     ).bind(now).run();
     const after = Number((await env.FANS.prepare('SELECT COUNT(*) AS n FROM play_wallet').first() || {}).n) || 0;
-    return { created: Math.max(0, after - before) };
+    const badges = await backfillMissingBadges(env, play);
+    return { created: Math.max(0, after - before), badgesAwarded: badges.awarded };
   } catch (e) {
     if (missingTable(e)) return { created: 0, unavailable: true };
+    throw e;
+  }
+}
+
+export async function backfillMissingBadges(env, play) {
+  if (!env.FANS) return { awarded: 0 };
+  try {
+    const before = Number((await env.FANS.prepare('SELECT COUNT(*) AS n FROM play_player_badges').first() || {}).n) || 0;
+    const players = await all(env, 'SELECT player_id FROM play_players');
+    for (const row of players) await awardBadges(env, row.player_id, play);
+    const after = Number((await env.FANS.prepare('SELECT COUNT(*) AS n FROM play_player_badges').first() || {}).n) || 0;
+    return { awarded: Math.max(0, after - before) };
+  } catch (e) {
+    if (missingTable(e)) return { awarded: 0, unavailable: true };
     throw e;
   }
 }

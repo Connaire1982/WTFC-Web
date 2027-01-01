@@ -1,5 +1,5 @@
--- One-off loyalty wallet backfill for players who earned points before wallets existed.
--- Idempotent: existing wallet and ledger rows are left unchanged.
+-- One-off loyalty wallet and badge backfill for players who played before wallets existed.
+-- Idempotent: existing wallet, ledger and badge rows are left unchanged.
 -- Apply to a separate development database first:
 --   wrangler d1 execute <DEV_DB_NAME> --local --file=migrations/0013_wallet_backfill.sql
 --   wrangler d1 execute <DEV_DB_NAME> --remote --file=migrations/0013_wallet_backfill.sql
@@ -61,3 +61,49 @@ FROM play_players p
 LEFT JOIN play_ledger l ON l.player_id = p.player_id
 WHERE p.player_id NOT IN (SELECT player_id FROM play_wallet)
 GROUP BY p.player_id;
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT p.player_id, 'first-game', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM play_players p
+WHERE EXISTS (SELECT 1 FROM puzzle_results r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM predictions r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM manager_picks r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM scorer_picks r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM fantasy_squads r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM bingo_picks r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM history_quiz_results r WHERE r.player_id = p.player_id)
+   OR EXISTS (SELECT 1 FROM checkin_stamps r WHERE r.player_id = p.player_id);
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT p.player_id, 'all-six', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM play_players p
+WHERE EXISTS (SELECT 1 FROM puzzle_results r WHERE r.player_id = p.player_id)
+  AND EXISTS (SELECT 1 FROM predictions r WHERE r.player_id = p.player_id)
+  AND EXISTS (SELECT 1 FROM manager_picks r WHERE r.player_id = p.player_id)
+  AND EXISTS (SELECT 1 FROM scorer_picks r WHERE r.player_id = p.player_id)
+  AND EXISTS (SELECT 1 FROM fantasy_squads r WHERE r.player_id = p.player_id)
+  AND EXISTS (SELECT 1 FROM bingo_picks r WHERE r.player_id = p.player_id);
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT DISTINCT player_id, 'history-first', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM history_quiz_results;
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT player_id, 'streak-7', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM puzzle_results
+GROUP BY player_id
+HAVING MAX(streak) >= 7;
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT player_id, 'streak-30', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM puzzle_results
+GROUP BY player_id
+HAVING MAX(streak) >= 30;
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT player_id, 'share-card', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM play_player_shares;
+
+INSERT OR IGNORE INTO play_player_badges (player_id, badge_id, awarded_at)
+SELECT DISTINCT player_id, 'first-stamp', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+FROM checkin_stamps;
