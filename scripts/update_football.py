@@ -32,6 +32,7 @@ for f in api(f'/fixtures?team={TEAM}&season={SEASON}'):
         'status': f['fixture']['status']['short'],
         'venue': (f['fixture'].get('venue') or {}).get('name'),
         'league': f['league']['name'], 'leagueId': f['league']['id'],
+        'leagueType': f['league'].get('type') or '',
         'home': {k: f['teams']['home'][k] for k in ('id', 'name', 'logo')},
         'away': {k: f['teams']['away'][k] for k in ('id', 'name', 'logo')},
         'gh': f['goals']['home'], 'ga': f['goals']['away'],

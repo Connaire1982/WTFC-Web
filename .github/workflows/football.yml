@@ -24,3 +24,13 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Update fixtures and results'
           git push
+      - name: Refresh Play It match facts
+        env:
+          PLAY_REFRESH_URL: ${{ secrets.PLAY_REFRESH_URL }}
+          STATS_KEY: ${{ secrets.STATS_KEY }}
+        run: |
+          if [ -z "$PLAY_REFRESH_URL" ] || [ -z "$STATS_KEY" ]; then
+            echo 'Play It refresh skipped: PLAY_REFRESH_URL or STATS_KEY is not set.'
+            exit 0
+          fi
+          curl -fsS -X POST "$PLAY_REFRESH_URL" -H "X-Stats-Key: $STATS_KEY"

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play It | Warrenpoint Town FC</title>
-<meta name="description" content="Free Warrenpoint Town games: daily puzzle, predictor league, pick your team and the weekly manager challenge.">
+<meta name="description" content="Free Warrenpoint Town games: daily puzzle, predictor, manager challenge, pick the scorer, Fantasy Point and matchday bingo.">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&family=Rock+Salt&display=swap" rel="stylesheet">
+<style>@font-face{font-family:"Bebas Neue";src:url("/fonts/BebasNeue-Bold.otf") format("opentype");font-weight:400;font-display:swap}@font-face{font-family:"Rock Salt";src:url("/fonts/RockSalt-Regular.ttf") format("truetype");font-display:swap}</style>
 <style>
 :root{color-scheme:dark;--navy:#000D52;--deep:#000a3f;--sky:#3DC2FF;--gold:#FFDB7D;--green:#00FF87;--soft:#b3bfe6;--pale:#DCE6F2}
 *{box-sizing:border-box;min-width:0}
@@ -19,7 +20,7 @@ body{margin:0;background:var(--deep);color:#fff;font:17px/1.5 Figtree,system-ui,
 h1,h2,h3{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;margin:0}
 h1{font-size:clamp(40px,7vw,68px)}h2{font-size:32px}h3{font-size:26px}
 a{color:var(--sky)}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:0 max(4vw,16px);border-bottom:1px solid #ffffff1f}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:8px max(4vw,16px);border-bottom:1px solid #ffffff1f}
 header a{color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;font:400 26px "Bebas Neue",sans-serif;min-height:48px;white-space:nowrap}
 header img{width:48px;height:48px}header nav{display:flex;gap:14px;flex-wrap:wrap}header nav a{font:600 16px Figtree,sans-serif}
 main{max-width:1100px;margin:auto;padding:24px 16px 60px}
@@ -28,6 +29,79 @@ main{max-width:1100px;margin:auto;padding:24px 16px 60px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .card{display:grid;gap:8px;background:var(--navy);border-radius:16px;padding:18px;text-decoration:none;color:#fff;min-height:150px}
 .card small{color:var(--soft)}
+.poster{position:relative;overflow:hidden;border-radius:0;margin:0 -16px;padding:18px 16px 14px;min-height:min(76dvh,640px);max-height:min(88dvh,720px);display:flex;flex-direction:column;justify-content:flex-start;background:linear-gradient(90deg,#000D52 0%,#000D52f2 34%,#000D5288 58%,#000D5233 100%),linear-gradient(-45deg,#000D52 0%,#3DC2FF 48%,#00FF87 100%);color:#fff}
+.posterbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.posterbg .stripe{position:absolute;inset:-30% -20%;background:linear-gradient(118deg,transparent 36%,#ffffff18 46%,#3DC2FF2e 50%,transparent 60%),linear-gradient(118deg,transparent 62%,#00FF8722 68%,transparent 74%)}
+.posterbg .crestbg{position:absolute;right:-18%;top:6%;width:min(92%,520px);height:auto;opacity:.2;filter:drop-shadow(0 0 18px #3DC2FF55)}
+.poster h1{position:relative;z-index:1;margin:4px 0 8px;max-width:96%;font-size:clamp(92px,26vw,148px);letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 #000D52,0 8px 24px #000D52cc}
+.poster .heroplayer{position:absolute;top:38px;right:-10%;height:68%;width:auto;z-index:2;pointer-events:none}
+.poster .heroplayer img{display:block;height:100%;width:auto;max-width:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #3DC2FF) drop-shadow(0 0 16px #3DC2FF) drop-shadow(0 0 28px #00FF87aa) drop-shadow(12px 18px 16px #000814cc)}
+.poster .copy{position:relative;z-index:3;margin-top:auto;max-width:54%;background:#000D52;border-radius:16px;padding:12px 14px}
+.poster .copy img{display:block;width:56px;height:56px}
+.poster .script{font-family:"Rock Salt",cursive;color:var(--gold);font-size:clamp(16px,3.4vw,26px);display:block;margin:6px 0 8px;line-height:1.35}
+.poster .lead{color:#fff;font-size:16px;font-weight:600;line-height:1.4;margin:8px 0 0}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;position:relative;z-index:3}
+.counts div{background:#000D52;border-radius:12px;padding:10px 8px}
+.counts b{display:block;font:400 22px/1 "Bebas Neue",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.counts span{font-size:16px;font-weight:600;color:#fff}
+.clock{font-variant-numeric:tabular-nums}
+.clock.is-soon,.chip.is-soon{background:var(--gold);color:var(--navy)}
+.counts .clock.is-soon{color:var(--navy);background:var(--gold);border-radius:8px;padding:2px 4px}
+.chip.is-last,.clock.is-last{background:var(--green);color:var(--navy)}
+@media(prefers-reduced-motion:no-preference){.chip.is-last,.clock.is-last{animation:pulsechip 1s ease-in-out infinite}}
+@keyframes pulsechip{0%,100%{background:var(--green);color:var(--navy)}50%{background:var(--gold);color:var(--navy)}}
+.needplay{background:#000D52;border:2px solid var(--gold);border-radius:16px;padding:14px;color:#fff}
+.needplay b{display:block;font:400 28px/1 "Bebas Neue",sans-serif;color:var(--gold)}
+.needplay p{margin:6px 0 0;font-size:16px;font-weight:600}
+.gcard.done{order:2;opacity:.92}
+.gcard .tick{position:absolute;top:12px;right:12px;z-index:2;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--navy);display:grid;place-items:center;font-weight:700}
+.gcard small{display:block;background:#000D52;color:#fff;font-size:16px;font-weight:600;line-height:1.35;border-radius:10px;padding:8px 10px}
+.chip{font:700 14px Figtree,sans-serif}
+.flame{display:inline-flex;align-items:center;gap:6px;background:#000D52;border-radius:999px;padding:6px 12px;font-weight:700}
+.gcard{position:relative;overflow:hidden;min-height:210px;border-radius:18px;padding:16px;display:grid;align-content:end;gap:6px;text-decoration:none;color:#fff;background:linear-gradient(-45deg,#000D52,#12307a,#3DC2FF)}
+.gcard picture,.gcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.78}
+.gcard::after{content:"";position:absolute;inset:0;background:linear-gradient(-45deg,#000D52f2 0%,#000D5299 58%,#000D5233 100%);z-index:0}
+.gcard > *{position:relative;z-index:1}
+.gcard h2{font-size:34px;color:#fff;text-shadow:0 1px 0 #000D52}
+.chip{justify-self:start;background:var(--gold);color:var(--navy);border-radius:999px;padding:4px 10px;font:700 14px Figtree,sans-serif}
+.gcard.puzzle{background:linear-gradient(-45deg,#000D52,#3DC2FF,#00FF87)}
+.gcard.predict{background:linear-gradient(-45deg,#000D52,#123a8a,#FFDB7D)}
+.gcard.manager{background:linear-gradient(-45deg,#000a3f,#000D52,#3DC2FF)}
+.gcard.manager img{object-fit:contain;object-position:bottom right;opacity:1;padding:8px 0 0}
+.gaffer{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:10px;align-items:stretch;height:280px;overflow:hidden;background:linear-gradient(-45deg,#000D52,#123a8a,#3DC2FF);border-radius:16px;padding:12px}
+.gaffer picture{grid-column:2;grid-row:1;width:118px;align-self:end}
+.gaffer > div{grid-column:1;grid-row:1;min-width:0;align-self:stretch;overflow:hidden;background:#000D52;border-radius:14px;padding:12px}
+.gaffer img{width:118px;height:auto;max-height:220px;object-fit:contain;object-position:bottom;display:block}
+.gaffer h1{font-size:36px;color:#fff}
+.gaffer .lead,.gaffer .note{color:#fff;font-size:15px;line-height:1.35}
+.gaffer .pointsline{color:var(--gold);font-size:14px}
+@media(max-width:560px){
+.gaffer{height:auto;grid-template-columns:minmax(0,1fr) 88px;gap:4px;padding:8px}
+.gaffer>div{overflow:visible;padding:10px 12px}
+.gaffer picture,.gaffer img{width:88px}
+.gaffer h1{font-size:32px;line-height:.95}
+.gaffer .lead{display:block;overflow:visible;font-size:14px;line-height:1.3;margin:6px 0 0;-webkit-line-clamp:unset}
+.gaffer .pointsline{line-height:1.3;margin:6px 0 0}
+}
+.gcard.scorer{background:linear-gradient(-45deg,#000D52,#00FF87,#3DC2FF)}
+.gcard.fantasy{background:linear-gradient(-45deg,#000D52,#FFDB7D,#3DC2FF)}
+.gcard.bingo{background:linear-gradient(-45deg,#000a3f,#3DC2FF,#FFDB7D)}
+.house{display:flex;align-items:center;gap:14px;background:var(--navy);border-radius:16px;padding:14px}
+.house b,.house .note{display:block}
+.ring{--p:0;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) calc(var(--p)*360deg),#ffffff22 0);flex:none}
+.ring b{width:52px;height:52px;border-radius:50%;background:var(--navy);display:grid;place-items:center;font:400 22px "Bebas Neue",sans-serif}
+.badge{display:inline-block;background:#FFDB7D;color:var(--navy);border-radius:999px;padding:4px 10px;margin:0 6px 6px 0;font:700 13px Figtree,sans-serif}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px}
+.podium li{display:grid;gap:4px;background:#ffffff12;border-radius:12px;padding:10px 8px;min-height:72px;animation:rise .6s ease both}
+.podium .p1{min-height:104px;color:var(--gold);background:#FFDB7D22}
+.podium .p2{min-height:88px}
+.podium span{font-size:13px;line-height:1.25}
+.podium b{justify-self:start;font:400 28px/1 "Bebas Neue",sans-serif}
+.confetti{position:fixed;inset:0;z-index:30;pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.podium li,.gcard{animation:none}}
+@media(max-width:560px){.poster{min-height:min(74dvh,620px);max-height:min(86dvh,680px);padding:14px 14px 12px}.poster h1{font-size:clamp(84px,24vw,112px)}.poster .heroplayer{top:34px;height:68%;right:-16%}.poster .copy{max-width:52%;padding:10px 12px}.posterbg .crestbg{width:118%;right:-28%;top:10%}.counts{grid-template-columns:1fr 1fr 1fr}.podium span{font-size:12px}}
+@media(min-width:821px){.poster{min-height:700px;max-height:none;padding:28px 28px 20px}.poster h1{font-size:clamp(140px,13vw,188px);max-width:88%;margin-bottom:12px}.poster .heroplayer{top:22px;height:88%;right:-5%}.poster .heroplayer img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #3DC2FF) drop-shadow(0 0 22px #3DC2FF) drop-shadow(0 0 36px #00FF87bb) drop-shadow(16px 24px 20px #000814cc)}.poster .copy{max-width:42%;padding:16px 18px}.poster .copy img{width:72px;height:72px}.posterbg .crestbg{width:min(78%,700px);right:2%;top:2%;opacity:.22}}
 .game{display:flex;align-items:center;gap:14px;background:var(--navy);border-radius:16px;padding:14px 16px}
 .game img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:50%;padding:7px}.game b{display:block;font:400 28px/1.05 "Bebas Neue",sans-serif}.game small{color:var(--soft);font-size:15px}
 .sponsor{display:flex;align-items:center;gap:12px;background:#ffffff10;border-radius:14px;padding:10px 14px}
@@ -44,6 +118,27 @@ input,select{font:17px Figtree,sans-serif;min-height:50px;padding:0 14px;border-
 .opts button{min-height:50px;border-radius:12px;border:2px solid #33479f;background:var(--navy);color:#fff;font:600 17px Figtree,sans-serif;cursor:pointer;text-align:left;padding:0 14px}
 .opts button[aria-pressed=true],.opts button.ok{background:var(--sky);border-color:var(--sky);color:var(--deep)}
 .board{width:100%;border-collapse:collapse} .board th,.board td{padding:8px 6px;border-bottom:1px solid #ffffff1f;text-align:left} .board th{color:var(--gold);font-weight:600}
+.board tr.you td{background:#3dc2ff22;color:#fff}
+.board .who{display:block;font-weight:600}.board .sub{display:block;color:var(--soft);font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden}
+.how{background:var(--navy);border-radius:16px;padding:16px;display:grid;gap:10px}
+.how h2{font-size:32px}
+.how ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.how summary{cursor:pointer;font:400 32px/1 "Bebas Neue",sans-serif;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.pointsline{color:var(--gold);font-weight:600;margin:0}
+.tabs,.scopes{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button,.scopes button{min-height:46px;padding:0 15px;border-radius:999px;border:2px solid #33479f;background:none;color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true],.scopes button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--deep)}
+.mebox{background:var(--navy);border-radius:16px;padding:16px;display:grid;gap:8px}
+.mebox b{font:400 28px/1.05 "Bebas Neue",sans-serif}
+.shieldhub{display:grid;gap:10px;background:var(--navy);border-radius:16px;padding:18px;text-decoration:none;color:#fff}
+.shieldhub h2{font-size:36px}
+.shieldhub ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.shieldhub li{display:flex;justify-content:space-between;gap:10px}
+.saved{background:#3dc2ff22;border-radius:14px;padding:14px;color:#fff}
+.saved b{display:block;font:400 26px/1.05 "Bebas Neue",sans-serif;color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;min-width:min(320px,calc(100vw - 24px));background:var(--sky);color:var(--deep);border-radius:14px;padding:12px 16px;font-weight:700;text-align:center;box-shadow:0 8px 24px #0008}
+.toast.bad{background:var(--gold)}
 .need{background:#ffffff10;border-radius:14px;padding:14px;color:var(--gold)}
 .xi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:20px 40px;align-items:start}
 .side{display:grid;gap:22px}
@@ -68,10 +163,11 @@ dialog::backdrop{background:#00051ecc}
 .list button{display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:56px;padding:4px 14px 4px 6px;border:0;border-radius:12px;background:#ffffff14;color:#fff;text-align:left;font:400 24px "Bebas Neue",sans-serif;cursor:pointer}
 .list button:hover{background:#ffffff2b}.list img{width:44px;height:44px;border-radius:50%;background:var(--pale);object-fit:cover;object-position:top}.list img.c{object-fit:contain;padding:7px}
 .list b{color:var(--sky);font-weight:400}.list small.r{font:400 22px "Bebas Neue",sans-serif;color:var(--gold)}.list small{font:600 13px Figtree,sans-serif;color:var(--soft)}
-#out img,#pout img,#mout img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);border-radius:12px}
-#out .do,#pout .do,#mout .do{justify-content:center;margin-top:14px}
+#out img,#pout img,#mout img,#sout img,#gout img{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);border-radius:12px}
+#out .do,#pout .do,#mout .do,#sout .do,#gout .do{justify-content:center;margin-top:14px}
 .stack{display:grid;gap:16px}
-@media(max-width:480px){.slot u{left:-13px;top:-12px;min-width:24px;height:24px;padding:0 2px;font-size:15px}.slot em{right:-12px;top:-11px;width:22px;height:22px;font-size:16px}}
+@media(max-width:480px){.slot u{left:-13px;top:-12px;min-width:24px;height:24px;padding:0 2px;font-size:15px}.slot em{right:-12px;top:-11px;width:22px;height:22px;font-size:16px}.board th,.board td{padding:8px 4px}.board .sub{font-size:11px}}
+@media(max-width:560px){header{flex-wrap:wrap}header nav{width:100%}}
 @media(max-width:820px){.xi{grid-template-columns:minmax(0,1fr);gap:20px}.xi>.finish{order:3}}
 @media(min-width:821px){.finish{grid-column:1}.field{grid-column:2;grid-row:1/span 2}}
 </style>
@@ -79,18 +175,50 @@ dialog::backdrop{background:#00051ecc}
 <body>
 <header>
  <a href="/"><img src="/logo.svg" alt="">Warrenpoint Town</a>
- <nav><a href="/play">Play It</a><a href="/#squad">Player cards</a></nav>
+ <nav><a href="/play">Play It</a><a href="/play/tables">Tables</a><a href="/#squad">Player cards</a></nav>
 </header>
 <main>
  <section id="hub" class="hub">
-  <div><h1>Play It</h1><p class="lead">Free games for Warrenpoint Town fans. Come back between matches for a daily puzzle, score predictions and your own starting XI. No account needed.</p></div>
+  <div class="poster">
+   <div class="posterbg" aria-hidden="true">
+    <span class="stripe"></span>
+    <img class="crestbg" src="/img/play/crest-600.webp" alt="" width="600" height="600">
+   </div>
+   <h1>PLAY IT</h1>
+   <picture class="heroplayer">
+    <source type="image/webp" srcset="/img/play/cutout_06-hero-480.webp 480w, /img/play/cutout_06-hero-720.webp 720w, /img/play/cutout_06-hero.webp 829w" sizes="(max-width:560px) 78vw, 46vw">
+    <img class="cut" src="/img/play/cutout_06-hero.webp" alt="" width="829" height="1380" fetchpriority="high">
+   </picture>
+   <div class="copy">
+    <img src="/img/play/crest-240.webp" alt="" width="72" height="72">
+    <span class="script">Play every day, Milltown!</span>
+    <p class="lead">Free games for Warrenpoint Town fans. Bragging rights only.</p>
+    <p class="flame">Streak <b id="streakflame">0</b></p>
+   </div>
+   <div class="counts">
+    <div><b id="fansweek">—</b><span>Fans this week</span></div>
+    <div><b id="puzzleft">—</b><span>Puzzle closes in</span></div>
+    <div><b id="kickleft">—</b><span>Next kick-off</span></div>
+   </div>
+  </div>
+  <a class="shieldhub" href="/play/tables">
+   <h2>Supporters' Shield</h2>
+   <p class="lead">This month's combined table. All six games count.</p>
+   <div id="hubshield">Loading table…</div>
+   <span class="btn p">Open the tables</span>
+  </a>
+  <div class="needplay" id="needplay" hidden></div>
+  <div class="house" id="fullhouse">Loading this week's games…</div>
+  <div id="hubbadges"></div>
   <div class="game" id="hubgame"><div><b>Next match</b><small>Loading…</small></div></div>
   <p id="hubhome" class="note"></p>
   <div class="cards">
-   <a class="card" href="/play/puzzle"><h2>Daily Point puzzle</h2><small>A new puzzle each day, with a streak you can share.</small></a>
-   <a class="card" href="/play/predict"><h2>Predictor league</h2><small>Predict the score before kick-off. Monthly and season tables.</small></a>
-   <a class="card" href="/play/manager"><h2>Manager challenge</h2><small>Pick an XI for the next fixture and see how many starters you got.</small></a>
-   <a class="card" href="/play/xi"><h2>Pick your team</h2><small>Choose a formation, pick a player for each place and share your team.</small></a>
+   <a class="gcard puzzle" data-game="puzzle" href="/play/puzzle"><picture><source type="image/avif" srcset="/img/play/fb_05-480.avif"><img src="/img/play/fb_05-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="puzzle">New</span><h2>Daily Point puzzle</h2><small>A new puzzle each day, with a streak you can share.</small></a>
+   <a class="gcard predict" data-game="predict" href="/play/predict"><picture><source type="image/avif" srcset="/img/play/fb_04-480.avif"><img src="/img/play/fb_04-480.webp" alt="" loading="lazy" width="480" height="384"></picture><span class="chip" data-chip="predict">Open</span><h2>Predictor league</h2><small>Predict the score before kick-off.</small></a>
+   <a class="gcard manager" data-game="manager" href="/play/manager"><picture><source type="image/webp" srcset="/img/play/gary-boyle-420.webp 420w, /img/play/gary-boyle-720.webp 720w"><img id="managercardpic" src="/img/play/gary-boyle-720.webp" alt="Warrenpoint Town manager Gary Boyle" loading="lazy" width="420" height="390"></picture><span class="chip" data-chip="manager">Open</span><h2>Manager challenge</h2><small id="managerhook">Think like the gaffer. Pick Gary Boyle's XI.</small></a>
+   <a class="gcard scorer" data-game="scorer" href="/play/scorer"><picture><source type="image/avif" srcset="/img/play/fb_01-480.avif"><img src="/img/play/fb_01-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="scorer">Open</span><h2>Pick the scorer</h2><small>Name one Warrenpoint player to score.</small></a>
+   <a class="gcard fantasy" data-game="fantasy" href="/play/fantasy"><picture><source type="image/avif" srcset="/img/play/fb_06-480.avif"><img src="/img/play/fb_06-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="fantasy">New</span><h2>Fantasy Point</h2><small>Five players, a captain, and transfers.</small></a>
+   <a class="gcard bingo" data-game="bingo" href="/play/bingo"><picture><source type="image/avif" srcset="/img/play/fb_12-480.avif"><img src="/img/play/fb_12-480.webp" alt="" loading="lazy" width="480" height="600"></picture><span class="chip" data-chip="bingo">Open</span><h2>Matchday bingo</h2><small>Pick 3 match events. Free to play, for fun only.</small></a>
   </div>
   <div class="stack">
    <label>Leaderboard nickname<input id="nick" maxlength="24" autocomplete="off" placeholder="Nickname, not your real name"><span class="bad" id="nickb" role="alert" hidden></span></label>
@@ -102,20 +230,23 @@ dialog::backdrop{background:#00051ecc}
 
  <section id="puzzle" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Daily Point puzzle</h1><p class="lead" id="puzzdate">Loading today's puzzle…</p></div>
+  <div><h1>Daily Point puzzle</h1><p class="lead" id="puzzdate">Loading today's puzzle…</p><p class="pointsline" id="puzzpts"></p></div>
   <div class="sponsor" id="puzzspon" hidden></div>
   <p id="streak" class="lead"></p>
+  <div class="saved" id="puzzentry" hidden></div>
   <div id="puzzbox" class="stack"></div>
   <p class="need" id="puzzmsg" hidden></p>
   <div class="do" id="puzzshare" hidden><button class="btn p" type="button" id="puzzcard">Make a result card</button><button class="btn g" type="button" id="puzztext">Share result</button></div>
+  <p><a class="btn g" href="/play/tables?game=puzzle">Puzzle table</a></p>
  </section>
 
  <section id="predict" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Predictor league</h1><p class="lead">Predict Warrenpoint Town's score before kick-off. Predictions lock on the server at kick-off. Exact score 5 points, correct result 3 points.</p></div>
+  <div><h1>Predictor league</h1><p class="lead">Predict Warrenpoint Town's score before kick-off. Predictions lock on the server at kick-off. League and cup games count. Friendlies do not.</p><p class="pointsline" id="predpts"></p></div>
   <div class="sponsor" id="predspon" hidden></div>
   <div class="game" id="predgame"><div><b>Next match</b><small>Loading…</small></div></div>
   <p id="predhome"></p>
+  <div class="saved" id="predentry" hidden></div>
   <form id="predform" class="stack">
    <label>Warrenpoint Town<input name="home" type="number" min="0" max="19" required></label>
    <label>Opponents<input name="away" type="number" min="0" max="19" required></label>
@@ -123,6 +254,7 @@ dialog::backdrop{background:#00051ecc}
   </form>
   <p class="need" id="predmsg" hidden></p>
   <p><a class="btn g" id="predmatch" href="/#fixtures">Open match centre</a></p>
+  <p><a class="btn g" href="/play/tables?game=predictor">Predictor table</a></p>
   <h2>This month</h2>
   <div id="monthboard"></div>
   <h2>Season</h2>
@@ -131,9 +263,10 @@ dialog::backdrop{background:#00051ecc}
 
  <section id="manager" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div><h1>Manager challenge</h1><p class="lead">Pick an XI for the next fixture. After the match we compare your picks with the official starting line-up.</p></div>
+  <div class="gaffer"><picture><source type="image/webp" srcset="/img/play/gary-boyle-420.webp 420w, /img/play/gary-boyle-720.webp 720w"><img id="gafferpic" src="/img/play/gary-boyle-420.webp" alt="Warrenpoint Town manager Gary Boyle" width="112" height="104"></picture><div><h1>Manager challenge</h1><p class="lead" id="gafferhook">Think like the gaffer. Pick Gary Boyle's XI. Bragging rights only.</p><p class="lead">Pick an XI from the squad. League and cup games count.</p><p class="pointsline" id="manpts"></p></div></div>
   <div class="sponsor" id="manspon" hidden></div>
   <div class="game" id="mangame"><div><b>Next match</b><small>Loading…</small></div></div>
+  <div class="saved" id="manentry" hidden></div>
   <div class="do"><button class="btn g" type="button" id="mancopy">Copy last XI</button></div>
   <div class="xi">
    <div class="side">
@@ -144,44 +277,88 @@ dialog::backdrop{background:#00051ecc}
     <p id="mcount" aria-live="polite"></p>
     <p class="need" id="manmsg" hidden></p>
     <div class="do"><button class="btn p" type="button" id="mansave">Save my XI</button><button class="btn g" type="button" id="mancard">Share picture</button></div>
+    <p><a class="btn g" href="/play/tables?game=manager">Manager table</a></p>
    </div>
   </div>
  </section>
 
- <section id="xi" hidden>
+ <section id="scorer" class="stack" hidden>
   <p><a href="/play">Back to Play It</a></p>
-  <div class="xi">
-   <div class="side">
-    <div><h1>Play it: pick your team</h1><p class="lead">You're the manager. Choose a formation, pick a player for each position and share your team.</p></div>
-    <div class="game" id="game"><div><b>Next match</b><small>Loading…</small></div></div>
-    <label>Nickname (shown on the picture)<input id="who" maxlength="24" autocomplete="off" placeholder="Nickname"><span class="bad" id="whob" role="alert" hidden></span></label>
-    <label>Team name (optional)<input id="tn" maxlength="28" autocomplete="off" placeholder="For example, Milltown Marvels"><span class="bad" id="tnb" role="alert" hidden></span></label>
-    <div><h2 id="fh">Formation</h2><div class="forms" id="forms" role="group" aria-labelledby="fh"></div></div>
-   </div>
-   <div class="field"><div class="pitch" id="pitch"></div></div>
-   <div class="side finish">
-    <div class="score"><output id="score">–</output><div><b>Team score</b><span id="count" aria-live="polite"></span><a href="/ratings" style="display:block;color:var(--sky);font-size:15px">How ratings work</a></div></div>
-    <p id="msg" role="status" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
-    <div class="do"><button class="btn p" id="go">Make my picture</button><button class="btn g" id="clear">Start again</button></div>
-    <p class="note">Your team and picture stay on this device. The team score is the average of your players' ratings, with a set score for New players. The club only gets your name and email if you sign up. <a href="/privacy">Privacy notice</a></p>
-   </div>
+  <div><h1>Pick the scorer</h1><p class="lead">Before kick-off, pick one Warrenpoint player to score. League and cup games count. Friendlies do not. Own goals do not count for the pick.</p><p class="pointsline" id="scorerpts"></p></div>
+  <div class="sponsor" id="scorerspon" hidden></div>
+  <div class="game" id="scorergame"><div><b>Next match</b><small>Loading…</small></div></div>
+  <div class="saved" id="scorerentry" hidden></div>
+  <div class="opts" id="scoreropts"></div>
+  <p class="need" id="scorermsg" hidden></p>
+  <div class="do"><button class="btn p" type="button" id="scorercard" hidden>Share pick card</button></div>
+  <p><a class="btn g" href="/play/tables?game=scorer">Scorer table</a></p>
+ </section>
+
+ <section id="fantasy" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Fantasy Point</h1><p class="lead">Pick 5 Warrenpoint players within the budget, choose a captain, and make transfers between league or cup matches. Changes lock at kick-off. Friendlies do not count.</p><p class="pointsline" id="fantasypts"></p></div>
+  <div class="sponsor" id="fantasyspon" hidden></div>
+  <div class="game" id="fantasygame"><div><b>Next match</b><small>Loading…</small></div></div>
+  <div class="saved" id="fantasyentry" hidden></div>
+  <p class="note" id="fantasybudget"></p>
+  <div class="opts" id="fantasyopts"></div>
+  <label>Captain<select id="fantasycap"></select></label>
+  <div class="do"><button class="btn p" type="button" id="fantasysave">Save squad</button><button class="btn g" type="button" id="fantasycard" hidden>Share squad card</button></div>
+  <p class="need" id="fantasymsg" hidden></p>
+  <p class="note" id="fantasygaps"></p>
+  <p><a class="btn g" href="/play/tables?game=fantasy">Fantasy table</a></p>
+ </section>
+
+ <section id="bingo" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Matchday bingo</h1><p class="lead">Pick 3 events for the next league or cup match. This is free-to-play fun for bragging rights. Friendlies do not count.</p><p class="pointsline" id="bingopts"></p></div>
+  <div class="sponsor" id="bingospon" hidden></div>
+  <div class="game" id="bingogame"><div><b>Next match</b><small>Loading…</small></div></div>
+  <div class="saved" id="bingoentry" hidden></div>
+  <div class="opts" id="bingoopts"></div>
+  <div class="do"><button class="btn p" type="button" id="bingosave">Save my 3</button><button class="btn g" type="button" id="bingocard" hidden>Share bingo card</button></div>
+  <p class="need" id="bingomsg" hidden></p>
+  <p><a class="btn g" href="/play/tables?game=bingo">Bingo table</a></p>
+ </section>
+
+ <section id="tables" class="stack" hidden>
+  <p><a href="/play">Back to Play It</a></p>
+  <div><h1>Supporters' Shield</h1><p class="lead">Each game has its own table. All six games combine into one Supporters' Shield. Games are free. Tables show nicknames only. Top the Shield for bragging rights at Milltown.</p></div>
+  <details class="how" id="howpoints" open>
+   <summary>How points work</summary>
+   <div id="howbody">Loading the current points…</div>
+  </details>
+  <div class="sponsor" id="shieldspon" hidden></div>
+  <div class="scopes" id="tablescope" role="group" aria-label="Table period">
+   <button type="button" data-scope="month" aria-pressed="true">This month</button>
+   <button type="button" data-scope="season" aria-pressed="false">Season</button>
   </div>
+  <div class="tabs" id="tabletabs" role="tablist" aria-label="Tables">
+   <button type="button" role="tab" data-game="shield" aria-pressed="true">Shield</button>
+   <button type="button" role="tab" data-game="puzzle" aria-pressed="false">Puzzle</button>
+   <button type="button" role="tab" data-game="predictor" aria-pressed="false">Predictor</button>
+   <button type="button" role="tab" data-game="manager" aria-pressed="false">Manager</button>
+   <button type="button" role="tab" data-game="scorer" aria-pressed="false">Scorer</button>
+   <button type="button" role="tab" data-game="fantasy" aria-pressed="false">Fantasy</button>
+   <button type="button" role="tab" data-game="bingo" aria-pressed="false">Bingo</button>
+  </div>
+  <p class="note" id="tablewhen"></p>
+  <div class="mebox" id="tableme" hidden></div>
+  <div id="tableboard"></div>
+  <p class="note" id="tablerule"></p>
+  <p class="need" id="tablemsg" hidden></p>
+  <div class="do"><button class="btn p" type="button" id="shieldcard" hidden>Share my Shield position</button></div>
  </section>
 </main>
-<dialog id="pick" aria-labelledby="ph"><div class="top"><h2 id="ph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="opts" style="margin-bottom:12px"></div><div class="list" id="list"></div></dialog>
-<dialog id="join" aria-labelledby="jh"><div class="top"><h2 id="jh">Get news from the 'Point</h2><button class="x" aria-label="Close">×</button></div>
- <form id="jf" novalidate style="display:grid;gap:16px"><label>Your email address<input name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></label>
- <label class="tick"><input name="consent" type="checkbox" required><span>Yes, Warrenpoint Town FC can email me club news, tickets and offers. I'm 13 or over.</span></label>
- <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
- <p id="jerr" role="alert" hidden style="margin:0;color:var(--gold);font-weight:600"></p>
- <button class="btn p" id="jgo">Sign up and make my picture</button><button class="btn g" type="button" id="jno">No thanks, just make my picture</button>
- <p class="note">You can stop the emails at any time. Marketing consent is optional and separate from the games. <a href="/privacy" target="_blank">Privacy notice</a></p></form></dialog>
-<dialog id="out" aria-labelledby="oh"><div class="top"><h2 id="oh">Your starting XI</h2><button class="x" aria-label="Close">×</button></div><img id="pic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="share">Share</button><button class="btn g" id="save">Save picture</button></div></dialog>
+<dialog id="mpick" aria-labelledby="mph"><div class="top"><h2 id="mph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="do" id="mopts" style="margin-bottom:12px"></div><div class="list" id="mlist"></div></dialog>
 <dialog id="pout" aria-labelledby="poh"><div class="top"><h2 id="poh">Puzzle result</h2><button class="x" aria-label="Close">×</button></div><img id="ppic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="pshare">Share</button><button class="btn g" id="psave">Save picture</button></div></dialog>
 <dialog id="mout" aria-labelledby="moh"><div class="top"><h2 id="moh">Your manager XI</h2><button class="x" aria-label="Close">×</button></div><img id="mpic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="mshare">Share</button><button class="btn g" id="msave">Save picture</button></div></dialog>
-<dialog id="mpick" aria-labelledby="mph"><div class="top"><h2 id="mph">Pick a player</h2><button class="x" aria-label="Close">×</button></div><div class="list" id="mlist"></div></dialog>
-<script src="/cards.js?v=215fd08658"></script>
+<dialog id="sout" aria-labelledby="soh"><div class="top"><h2 id="soh">My Shield position</h2><button class="x" aria-label="Close">×</button></div><img id="spic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="sshare">Share</button><button class="btn g" id="ssave">Save picture</button></div></dialog>
+<dialog id="gout" aria-labelledby="goh"><div class="top"><h2 id="goh">Share card</h2><button class="x" aria-label="Close">×</button></div><img id="gpic" alt="" width="1080" height="1350"><div class="do"><button class="btn p" id="gshare">Share</button><button class="btn g" id="gsave">Save picture</button><button class="btn g" id="gstory">Story size</button></div></dialog>
+<div id="toast" class="toast" hidden role="status"></div>
+<script src="/countdown.js"></script>
+<script src="/cards.js?v=28fe77a031"></script>
 <script src="/words.js?v=4a9dd03c81"></script>
-<script src="/play.js?v=0664e6877a"></script>
+<script src="/play.js?v=554c829496"></script>
 </body>
 </html>

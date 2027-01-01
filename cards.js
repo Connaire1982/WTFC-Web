@@ -107,15 +107,20 @@ function arrange(ps, formation) {
   return { picks: out, left };
 }
 
-async function team({ formation, picks, captain, manager, teamName, fixture, matches, sponsor }) {
+async function team({ formation, picks, captain, manager, teamName, fixture, matches, sponsor, gaffer }) {
   const score = teamScore(picks, matches);
   const [c, g] = canvas();
   const ps = picks.map(p => p && local(p.photo) ? img(p.photo) : null);
-  const [, crest, opp, ...ph] = await Promise.all([fonts(), img('/logo.svg'), fixture && fixture.logo ? img(fixture.logo, true) : null, ...ps]);
-  g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
+  const gafferSrc = gaffer && local(gaffer.photo) ? gaffer.photo : '/img/play/gary-boyle-720.webp';
+  const [, crest, opp, gafferPic, ...ph] = await Promise.all([fonts(), img('/logo.svg'), fixture && fixture.logo ? img(fixture.logo, true) : null, img(gafferSrc), ...ps]);
+  const grad = g.createLinearGradient(0, H, W, 0);
+  grad.addColorStop(0, NAVY); grad.addColorStop(.55, SKY); grad.addColorStop(1, GREEN);
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#000D52cc'; g.fillRect(0, 0, W, H);
+  if (gafferPic) g.drawImage(gafferPic, W - 280, 8, 250, 232);
   if (crest) g.drawImage(crest, 40, 34, 150, 150);
   const wide = 820 - (opp ? 160 : 0) - (score ? 160 : 0);
-  text(g, teamName ? teamName : manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, wide);
+  text(g, teamName ? teamName : manager ? `${manager}'s starting XI` : 'My starting XI', 214, 104, 78, Math.min(wide, 560));
   text(g, fixture ? `${fixture.home ? 'v' : 'away to'} ${fixture.opp}  ·  ${fixture.when}` : 'Warrenpoint Town', 216, 146, 30, wide, { font: BODY, weight: 600, color: SKY });
   text(g, `Formation ${formation}${teamName && manager ? `  ·  Picked by ${manager}` : ''}`, 216, 182, 26, wide, { font: BODY, weight: 600, color: GOLD });
   if (opp) { g.fillStyle = '#fff'; g.beginPath(); g.arc(964, 109, 70, 0, 7); g.fill(); const k = 96 / Math.max(opp.width, opp.height); g.drawImage(opp, 964 - opp.width * k / 2, 109 - opp.height * k / 2, opp.width * k, opp.height * k); }
@@ -175,11 +180,67 @@ async function puzzleCard({ title, result, streak, dateLabel, sponsor }) {
   return blob(c);
 }
 
+async function shieldCard({ nickname, rank, points, played, puzzle, predictor, manager, scopeLabel, dateLabel, sponsor }) {
+  const [c, g] = canvas();
+  const [, crest, logo] = await Promise.all([fonts(), img('/logo.svg'), sponsor && local(sponsor.logo) ? img(sponsor.logo) : null]);
+  g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
+  g.fillStyle = NAVY; rr(g, 40, 40, W - 80, H - 80, 36); g.fill();
+  if (crest) g.drawImage(crest, 80, 80, 140, 140);
+  text(g, "Supporters' Shield", 250, 140, 58, 740);
+  text(g, scopeLabel || '', 252, 186, 30, 700, { font: BODY, weight: 600, color: SKY });
+  text(g, nickname || 'Warrenpoint Town fan', 80, 340, 56, 920, { color: GOLD });
+  text(g, rank ? `Rank ${rank}` : 'Unranked', 80, 430, 72, 920);
+  text(g, `${points || 0} points`, 80, 520, 56, 920, { color: SKY });
+  text(g, `Played ${played || 0}`, 80, 590, 36, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  text(g, `Puzzle ${puzzle || 0}   Predictor ${predictor || 0}   Manager ${manager || 0}`, 80, 660, 32, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  text(g, 'Free to play. Tables show nicknames only.', 80, 740, 30, 920, { font: BODY, weight: 600, color: '#cfe3f3' });
+  if (dateLabel) text(g, dateLabel, 80, 790, 28, 920, { font: BODY, weight: 600, color: SKY });
+  if (logo) {
+    const h = 90, w = Math.min(280, logo.width * h / logo.height);
+    g.fillStyle = '#fff'; rr(g, 80, 840, w + 24, h + 24, 16); g.fill();
+    g.drawImage(logo, 92, 852, w, h);
+    if (sponsor.name) text(g, sponsor.name, 80, 980, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  } else if (sponsor && sponsor.name) {
+    text(g, sponsor.name, 80, 880, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  }
+  text(g, `#BackThePoint  ·  ${SITE}/play/tables`, W / 2, 1240, 28, 0, { align: 'center', font: BODY, weight: 600, color: '#cfe3f3' });
+  return blob(c);
+}
+
 // Phones get the share sheet; browsers without it download the JPG.
 const canShare = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } };
 const save = (b, name) => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
 const share = async (b, name, words) => { try { await navigator.share({ files: [new File([b], name, { type: 'image/jpeg' })], text: words }); } catch (e) { if (e.name !== 'AbortError') save(b, name); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-window.WTFC = { rating, teamScore, card, team, puzzleCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
+async function posterCard(o = {}) {
+  await fonts();
+  const story = !!o.story;
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = story ? 1920 : 1350;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, c.height, c.width, 0);
+  grad.addColorStop(0, NAVY); grad.addColorStop(.5, SKY); grad.addColorStop(1, GREEN);
+  g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#000D52cc'; g.fillRect(0, 0, c.width, c.height);
+  const crest = await img('/img/play/crest-240.webp');
+  if (crest) g.drawImage(crest, 64, 48, 120, 120);
+  text(g, o.title || 'PLAY IT', 210, 130, 64, 800);
+  g.font = '36px "Rock Salt", cursive'; g.fillStyle = GOLD; g.fillText('Play every day, Milltown!', 64, story ? 280 : 230);
+  text(g, o.line || '', 64, story ? 420 : 360, 52, 940, { color: GOLD });
+  text(g, o.sub || '', 64, story ? 500 : 440, 32, 940, { font: BODY, weight: 600, color: '#e7f6ff' });
+  if (o.badges && o.badges.length) text(g, o.badges.join(' · '), 64, story ? 580 : 520, 30, 940, { font: BODY, weight: 600, color: GREEN });
+  const sponsor = o.sponsor || {};
+  const logo = sponsor.logo ? await img(local(sponsor.logo)) : null;
+  const y = story ? 1680 : 1120;
+  if (logo) {
+    const h = 80, w = Math.min(260, logo.width * h / logo.height);
+    g.fillStyle = '#fff'; rr(g, 64, y, w + 20, h + 20, 14); g.fill();
+    g.drawImage(logo, 74, y + 10, w, h);
+  } else if (sponsor.name) text(g, sponsor.name, 64, y + 40, 28, 900, { font: BODY, weight: 600, color: GOLD });
+  text(g, `#BackThePoint  ·  ${SITE}/play`, 540, c.height - 48, 28, 0, { align: 'center', font: BODY, weight: 600, color: '#e7f6ff' });
+  return blob(c);
+}
+
+window.WTFC = { rating, teamScore, card, team, puzzleCard, shieldCard, posterCard, slots, area, fits, arrange, FORMATIONS, canShare, save, share, slug, surname, local, has };
 })();

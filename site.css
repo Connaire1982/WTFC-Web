@@ -31,6 +31,22 @@ nav a:hover,nav a[aria-current=page]{background:#ffffff1a}
 #menu{display:none;margin-left:auto;background:none;border:0;color:#fff;width:48px;height:48px;font-size:28px;cursor:pointer}
 @media(max-width:1180px){#menu{display:block}nav{display:none;position:absolute;inset:68px 0 auto 0;flex-direction:column;background:var(--deep);padding:8px max(5vw,16px) 20px}nav.open{display:flex}nav a{padding:14px 8px;border-bottom:1px solid #ffffff1f}}
 
+.playpromo{background:linear-gradient(-45deg,#000D52 0%,#3DC2FF 55%,#00FF87 100%);color:#fff}
+.playpromo .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:end}
+.playpromo h2{font-size:clamp(64px,10vw,120px);color:#fff}
+.playpromo .wrap > div{background:#000D52;border-radius:18px;padding:18px}
+.playpromo .script{color:var(--gold)}
+.playpromo .lede{color:#fff;font-size:16px;font-weight:600}
+.playpromo img{width:min(360px,80%);height:auto;justify-self:end}
+.clock{font-variant-numeric:tabular-nums}
+.promolock{display:inline-block;margin:12px 0;background:#000D52;color:#fff;font-weight:700;font-size:18px;border-radius:10px;padding:6px 10px}
+.promolock.is-soon{background:var(--gold);color:var(--navy)}
+.promolock.is-last{background:var(--green);color:var(--navy)}
+@media(prefers-reduced-motion:no-preference){.promolock.is-last,.count.is-last{animation:pulsechip 1s ease-in-out infinite}}
+@keyframes pulsechip{0%,100%{background:var(--green);color:var(--navy)}50%{background:var(--gold);color:var(--navy)}}
+.count.clock{display:block;background:var(--navy);color:var(--gold);border-radius:10px;padding:10px;font:400 36px/1 "Bebas Neue",sans-serif;text-align:center}
+.count.clock.is-soon{background:var(--gold);color:var(--navy)}
+@media(max-width:820px){.playpromo .wrap{grid-template-columns:1fr}.playpromo img{justify-self:center}}
 .hero{position:relative;color:#fff;overflow:hidden;padding-bottom:0;background:linear-gradient(90deg,#000D52f2 0%,#000D52b8 45%,#000D5240 100%),linear-gradient(0deg,#000D52 0%,#000D5200 40%),url(/img/milltown.jpg) center 70%/cover,var(--navy)}
 @media(max-width:820px){.hero{background:linear-gradient(0deg,#000D52 35%,#000D5299 70%,#000D5240),url(/img/milltown.jpg) center top/cover,var(--navy)}}
 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:end;min-height:min(78vh,680px);padding-bottom:clamp(28px,5vw,56px)}

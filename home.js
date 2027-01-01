@@ -95,14 +95,19 @@ const cnt = document.getElementById('count');
 function tick() {
   if (!cnt) return;
   cnt.style.display = next ? '' : 'none';
-  if (!next) return;
-  const [h,m] = (next.t || '15:00').split(':').map(Number);
-  const t = day(next.d); t.setHours(h, m);
-  let s = Math.max(0, (t - new Date()) / 1000);
-  const parts = [[Math.floor(s/86400),'days'],[Math.floor(s%86400/3600),'hours'],[Math.floor(s%3600/60),'mins'],[Math.floor(s%60),'secs']];
-  cnt.innerHTML = parts.map(([v,l]) => `<div>${v}<small>${l}</small></div>`).join('');
+  if (!next || !window.WTFCCount) return;
+  const target = `${next.d}T${next.t || '15:00'}:00`;
+  WTFCCount.watch(cnt, target, {
+    zero: 'Kick-off',
+    label: clock => clock,
+  });
+  const promo = document.getElementById('promolock');
+  if (promo) WTFCCount.watch(promo, target, {
+    zero: 'Locked',
+    label: (clock, state) => state === 'last' ? `Last chance! · ${clock}` : state === 'soon' ? `Closing soon · ${clock}` : `Play It locks in ${clock}`,
+  });
 }
-tick(); setInterval(tick, 1000);
+tick();
 
 function applyNext() {
   if (!next) return;
