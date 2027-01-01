@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDb, addPlayer } from './d1-helper.mjs';
-import { creditWallet, syncWallet, walletView } from '../play-loyalty.js';
+import { creditWallet, syncWallet, walletSummary, walletView } from '../play-loyalty.js';
+import { playApi } from '../play-api.js';
 
 test('wallet recalculation never double-awards the same puzzle result', async () => {
   const { db, FANS } = makeDb();
@@ -38,4 +39,27 @@ test('wallet view reads the stored total instead of rewriting the ledger', async
   const view = await walletView({ FANS }, id, {});
   assert.equal(view.points, 1);
   assert.equal(db.prepare('SELECT updated_at FROM play_ledger WHERE player_id = ?').get(id).updated_at, before);
+});
+
+test('hub backfills a missing wallet from earlier game results', async () => {
+  const { db, FANS } = makeDb();
+  const id = addPlayer(db);
+  db.prepare('INSERT INTO puzzle_results (player_id, puzzle_date, solved, attempts, streak, created_at) VALUES (?, ?, 1, 1, 1, ?)').run(id, '2026-12-30', '2026-12-30T12:00:00.000Z');
+  db.prepare('INSERT INTO predictions (player_id, match_id, home_goals, away_goals, points, created_at, updated_at) VALUES (?, ?, 2, 1, 5, ?, ?)').run(id, '2026-12-26-newry-city', '2026-12-26T12:00:00.000Z', '2026-12-26T12:00:00.000Z');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM play_wallet WHERE player_id = ?').get(id).n, 0);
+  const play = { puzzleSolvePoints: 1, puzzleGuessPenalty: 0, puzzleMinSolvePoints: 1, puzzleStreakEvery: 7, puzzleStreakBonus: 1 };
+  const summary = await walletSummary({ FANS }, id, play);
+  assert.equal(summary.points, 6);
+  assert.equal(db.prepare('SELECT points FROM play_wallet WHERE player_id = ?').get(id).points, 6);
+
+  db.prepare('DELETE FROM play_wallet WHERE player_id = ?').run(id);
+  const url = new URL('https://preview.example/api/play/hub');
+  const hub = await playApi(new Request(url, { headers: { 'X-Play-Id': id } }), { FANS }, url, {
+    football: async () => ({ team: 5355, season: 2026, fixtures: [] }),
+    readJson: async (_e, _u, path) => path === '/content/play.json' ? play : { matches: [], fixtures: [] },
+  });
+  const body = await hub.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.wallet.points, 6);
+  assert.equal(db.prepare('SELECT points FROM play_wallet WHERE player_id = ?').get(id).points, 6);
 });

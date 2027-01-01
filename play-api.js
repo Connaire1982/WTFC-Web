@@ -2,7 +2,7 @@
 // Uses the existing FANS D1 binding. If the new tables are missing, returns a friendly error
 // and never throws into /play or match pages.
 
-import { buildTables, invalidateTableCache, loadTables, pointsConfig, predictorPoints, readTableSnapshot, tablesResponse } from './play-tables.js';
+import { buildTables, invalidateTableCache, loadTables, pointsConfig, predictorPoints, tablesResponse } from './play-tables.js';
 import { recordShareEvent } from './play-stats.js';
 import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
 import { afterGamePlay, fansApi, sponsorPublic } from './play-fans-api.js';
@@ -487,7 +487,7 @@ export async function playApi(request, env, url, helpers) {
             return { n: ids.size };
           }),
           playerId ? hubPlayerState(env, playerId, mid, londonDate(), week) : Promise.resolve(null),
-          readTableSnapshot(env, 'month', month),
+          loadTables(env, football, play, 'month', month, friendlyMatchIds(football, play, fixturesCms)),
           playerId ? walletSummary(env, playerId, play) : Promise.resolve(null),
         ]);
         fansWeek = Number(weekCount && weekCount.n) || 0;

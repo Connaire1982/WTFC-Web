@@ -247,10 +247,21 @@ export async function walletSummary(env, playerId, play) {
     ).bind(playerId).first();
     const defs = badgeConfig(play);
     const byId = new Map(defs.map(b => [b.id, b]));
-    const ids = String((row && row.badges) || '').split(',').filter(Boolean);
+    const badgeList = ids => String(ids || '').split(',').filter(Boolean).map(id => ({ id, name: (byId.get(id) || {}).name || id }));
+    if (row && row.points != null) {
+      return { points: Number(row.points) || 0, badges: badgeList(row.badges) };
+    }
+    const ledger = await env.FANS.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(points), 0) AS points FROM play_ledger WHERE player_id = ?1').bind(playerId).first();
+    if (ledger && Number(ledger.n) > 0) {
+      const points = await refreshWallet(env, playerId, new Date().toISOString());
+      return { points, badges: badgeList(row && row.badges), backfilled: true };
+    }
+    const synced = await syncWallet(env, playerId, play);
     return {
-      points: Number(row && row.points) || 0,
-      badges: ids.map(id => ({ id, name: (byId.get(id) || {}).name || id })),
+      points: Number(synced.points) || 0,
+      badges: (synced.badges || []).map(b => ({ id: b.id, name: b.name || b.id })),
+      backfilled: true,
+      unavailable: !!synced.unavailable,
     };
   } catch (e) {
     if (missingTable(e)) return { points: 0, badges: [], unavailable: true };

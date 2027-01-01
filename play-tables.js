@@ -326,12 +326,56 @@ export async function buildTables(env, football, play, scope, month, skipIds) {
   return { ...payload, cached: false };
 }
 
-export async function loadTables(env, football, play, scope, month, skipIds) {
+function emptyTables(play, football, scope, month) {
   const cfg = pointsConfig(play);
   const window = scope === 'season' ? seasonWindow(football, cfg) : monthWindow(month);
+  return {
+    scope: scope === 'season' ? 'season' : 'month',
+    window,
+    todayLabel: ddmmyyyy(londonDate()),
+    points: cfg,
+    games: { puzzle: [], predictor: [], manager: [], scorer: [], fantasy: [], bingo: [], shield: [] },
+    tieBreak: 'Most points, then most played, then nickname A to Z. A remaining tie uses the anonymous player id, which is never shown.',
+    xiNote: 'Manager challenge is the scored XI game. Pick your team now opens there.',
+    snapshot: false,
+    pending: true,
+  };
+}
+
+async function loadGamePointBoard(env, play, football, scope, month) {
+  const built = emptyTables(play, football, scope, month);
+  try {
+    const rows = (await env.FANS.prepare(
+      'SELECT player_id, game, nickname, points, played FROM play_player_game_points WHERE scope = ?1 AND period = ?2'
+    ).bind(built.scope, built.window.key).all()).results || [];
+    if (!rows.length) return null;
+    const games = { puzzle: [], predictor: [], manager: [], scorer: [], fantasy: [], bingo: [], shield: [] };
+    for (const row of rows) {
+      if (!games[row.game]) continue;
+      games[row.game].push({
+        player_id: row.player_id,
+        nickname: row.nickname,
+        points: Number(row.points) || 0,
+        played: Number(row.played) || 0,
+      });
+    }
+    for (const game of Object.keys(games)) {
+      games[game].sort((a, b) => b.points - a.points || b.played - a.played || String(a.nickname).localeCompare(String(b.nickname)));
+    }
+    return { ...built, games, pending: false, snapshot: false };
+  } catch (e) {
+    if (missingTable(e)) return null;
+    throw e;
+  }
+}
+
+export async function loadTables(env, football, play, scope, month, skipIds) {
+  const window = scope === 'season' ? seasonWindow(football, pointsConfig(play)) : monthWindow(month);
   const snap = await readTableSnapshot(env, scope === 'season' ? 'season' : 'month', window.key);
   if (snap && snap.games) return snap;
-  return buildTables(env, football, play, scope, month, skipIds);
+  const cheap = await loadGamePointBoard(env, play, football, scope, month);
+  if (cheap) return cheap;
+  return emptyTables(play, football, scope, month);
 }
 
 export function tablesResponse(built, game, youId, play) {

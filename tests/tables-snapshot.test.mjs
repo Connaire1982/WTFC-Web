@@ -66,6 +66,34 @@ test('precomputed tables match the on-the-fly calculation for seed data', async 
   assert.deepEqual(publicGames(loaded), publicGames(live));
 });
 
+test('a missing month snapshot does not rebuild tables on the request', async () => {
+  const { db, FANS } = makeDb();
+  seed(db);
+  const env = { FANS };
+  const h = helpers();
+  const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit' }).format(new Date());
+  assert.equal(await readTableSnapshot(env, 'month', month), null);
+  const tablesUrl = new URL('https://preview.example/api/play/tables');
+  const hubUrl = new URL('https://preview.example/api/play/hub');
+  const tablesStart = Date.now();
+  const tables = await playApi(new Request(tablesUrl), env, tablesUrl, h);
+  const tablesMs = Date.now() - tablesStart;
+  const hubStart = Date.now();
+  const hub = await playApi(new Request(hubUrl), env, hubUrl, h);
+  const hubMs = Date.now() - hubStart;
+  const tablesBody = await tables.json();
+  const hubBody = await hub.json();
+  assert.equal(tables.status, 200);
+  assert.equal(hub.status, 200);
+  assert.equal(tablesBody.ok, true);
+  assert.equal(hubBody.ok, true);
+  assert.equal(await readTableSnapshot(env, 'month', month), null);
+  assert.ok(tablesMs < 300, `tables took ${tablesMs}ms`);
+  assert.ok(hubMs < 300, `hub took ${hubMs}ms`);
+  assert.ok(tablesBody.serverMs < 300, `tables serverMs ${tablesBody.serverMs}`);
+  assert.ok(hubBody.serverMs < 300, `hub serverMs ${hubBody.serverMs}`);
+});
+
 test('hub and tables reads stay under 300ms on local seed data', async () => {
   const { db, FANS } = makeDb();
   seed(db);
