@@ -1,13 +1,8 @@
 (() => {
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function podiumName(rank, nickname, you) {
-  const parts = String(nickname || '').trim().split(/\s+/).filter(Boolean);
-  const last = parts.pop() || '';
-  const prev = parts.pop() || '';
-  const head = parts.join(' ');
-  const tail = [prev, last].filter(Boolean).join(' ');
+function podiumName(nickname, you) {
   const long = String(nickname || '').length > 22 ? ' long' : '';
-  return `<span class="podiumname${long}">${rank}. ${head ? `${esc(head)} ` : ''}<span class="tail">${esc(tail)}${you ? ' · You' : ''}</span></span>`;
+  return `<span class="podiumname${long}">${esc(nickname)}</span>${you ? '<span class="youbadge">You</span>' : ''}`;
 }
 const WORD = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attacker' };
 const path = location.pathname.replace(/\/$/, '') || '/play';
@@ -301,7 +296,7 @@ async function hub() {
   const top = hubd.podium || [];
   const me = hubd.me ? `<p class="note">Your position: ${hubd.me.rank} · ${esc(hubd.me.nickname)} · ${hubd.me.points} point${hubd.me.points === 1 ? '' : 's'}</p>` : '<p class="note">Play a scored game to appear in the Shield.</p>';
   const order = [top[1], top[0], top[2]].filter(Boolean);
-  if ($('hubshield')) $('hubshield').innerHTML = `${order.length ? `<ol class="podium">${order.map(r => `<li class="p${r.rank}">${podiumName(r.rank, r.nickname, r.you)}<b>${r.points}</b></li>`).join('')}</ol>` : '<p class="note">No Shield points yet this month.</p>'}${me}`;
+  if ($('hubshield')) $('hubshield').innerHTML = `${order.length ? `<ol class="podium">${order.map(r => `<li class="p${r.rank}">${podiumName(r.nickname, r.you)}<b>${r.points}</b></li>`).join('')}</ol>` : '<p class="note">No Shield points yet this month.</p>'}${me}`;
 }
 
 async function puzzle() {

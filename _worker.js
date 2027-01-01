@@ -13,6 +13,7 @@
 // and /api/play/* for the Play It games hub.
 
 import { playApi, rebuildPlaySnapshots, rescorePlay } from './play-api.js';
+import { backfillMissingWallets } from './play-loyalty.js';
 import { playStats, recordPageView } from './play-stats.js';
 import { refreshPlayMatchData } from './play-extra.js';
 import { confirmSignup, createCrmSync, createEmailSender, requestSignup, unsubscribeSignup } from './play-mail.js';
@@ -562,6 +563,7 @@ export default {
       const data = await football(env, url) || { fixtures: [], team: 5355, season: 2026 };
       helpers.play = await readJson(env, url, '/content/play.json') || {};
       helpers.fixturesCms = await readJson(env, url, '/content/fixtures.json') || { matches: [] };
+      await backfillMissingWallets(env, helpers.play);
       await rebuildPlaySnapshots(env, data, helpers.play, helpers.fixturesCms);
       await refreshPlayMatchData(env, helpers);
       await rescorePlay(env, url, data, helpers);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDb, addPlayer } from './d1-helper.mjs';
-import { creditWallet, syncWallet, walletSummary, walletView } from '../play-loyalty.js';
+import { backfillMissingWallets, creditWallet, syncWallet, walletSummary, walletView } from '../play-loyalty.js';
 import { playApi } from '../play-api.js';
 
 test('wallet recalculation never double-awards the same puzzle result', async () => {
@@ -62,4 +62,19 @@ test('hub backfills a missing wallet from earlier game results', async () => {
   assert.equal(body.ok, true);
   assert.equal(body.wallet.points, 6);
   assert.equal(db.prepare('SELECT points FROM play_wallet WHERE player_id = ?').get(id).points, 6);
+});
+
+test('one-off wallet backfill creates missing wallets for every player', async () => {
+  const { db, FANS } = makeDb();
+  const a = addPlayer(db, '11111111-1111-4111-8111-111111111111');
+  const b = addPlayer(db, '22222222-2222-4222-8222-222222222222');
+  db.prepare('INSERT INTO puzzle_results (player_id, puzzle_date, solved, attempts, streak, created_at) VALUES (?, ?, 1, 1, 1, ?)').run(a, '2026-12-30', '2026-12-30T12:00:00.000Z');
+  db.prepare('INSERT INTO predictions (player_id, match_id, home_goals, away_goals, points, created_at, updated_at) VALUES (?, ?, 2, 1, 5, ?, ?)').run(b, '2026-12-26-newry-city', '2026-12-26T12:00:00.000Z', '2026-12-26T12:00:00.000Z');
+  const play = { puzzleSolvePoints: 1, puzzleGuessPenalty: 0, puzzleMinSolvePoints: 1, puzzleStreakEvery: 7, puzzleStreakBonus: 1 };
+  const first = await backfillMissingWallets({ FANS }, play);
+  const second = await backfillMissingWallets({ FANS }, play);
+  assert.equal(first.created, 2);
+  assert.equal(second.created, 0);
+  assert.equal(db.prepare('SELECT points FROM play_wallet WHERE player_id = ?').get(a).points, 1);
+  assert.equal(db.prepare('SELECT points FROM play_wallet WHERE player_id = ?').get(b).points, 5);
 });

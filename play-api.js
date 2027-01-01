@@ -6,7 +6,7 @@ import { buildTables, invalidateTableCache, loadTables, pointsConfig, predictorP
 import { recordShareEvent } from './play-stats.js';
 import { bingoCanVerify, extraConfig, loadFacts, lockFantasySquads, playerPrice, refreshPlayMatchData, scoreExtraGames } from './play-extra.js';
 import { afterGamePlay, fansApi, sponsorPublic } from './play-fans-api.js';
-import { recordShare, walletSummary, creditScoredPlayers } from './play-loyalty.js';
+import { recordShare, walletSummary, creditScoredPlayers, backfillMissingWallets } from './play-loyalty.js';
 import { prizesEnabled, prizeEligible } from './play-prizes.js';
 
 const londonTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -915,6 +915,7 @@ export async function playApi(request, env, url, helpers) {
       let snapshotsRebuilt = false;
       let snapshotsError = null;
       try {
+        await backfillMissingWallets(env, play);
         await rescorePlay(env, url, football, helpers);
         snapshotsRebuilt = true;
       } catch (e) {
